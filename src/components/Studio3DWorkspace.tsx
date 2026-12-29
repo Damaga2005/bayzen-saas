@@ -1,0 +1,791 @@
+import React, { useRef, useState } from 'react';
+import {
+  Camera,
+  Check,
+  Crosshair,
+  Eye,
+  Layers,
+  Lightbulb,
+  Package,
+  RotateCw,
+  Search,
+  Sliders,
+  Sparkles,
+  Upload,
+  Wrench,
+} from 'lucide-react';
+import {
+  BRAND_PACKS,
+  CALIPER_COLORS,
+  PAINT_SWATCHES,
+  WHEEL_COLORS,
+} from '../data/carPacks';
+import type {
+  BayEnvironment,
+  BrandPackId,
+  CameraPreset,
+  Car3DConfig,
+  CarModelSpec,
+  DamagePin,
+  PaintFinish,
+  SpoilerType,
+  WheelStyle,
+} from '../types/workshop';
+import { Car3DViewport, type Car3DViewportHandle } from './Car3DViewport';
+
+interface Studio3DWorkspaceProps {
+  activeModel: CarModelSpec;
+  config: Car3DConfig;
+  pins: DamagePin[];
+  activeBayLabel?: string;
+  onSelectModel: (model: CarModelSpec, applyDefaults?: boolean) => void;
+  onImportCustomGlb?: (file: File) => void;
+  onChangeConfig: (patch: Partial<Car3DConfig>) => void;
+  onAddPinAt: (pos: [number, number, number]) => void;
+  onApplyToBay?: () => void;
+  onNotify: (msg: string) => void;
+}
+
+const FINISH_OPTIONS: { id: PaintFinish; label: string }[] = [
+  { id: 'gloss', label: 'Brillo' },
+  { id: 'metallic', label: 'Metal.' },
+  { id: 'satin', label: 'Satin.' },
+  { id: 'matte', label: 'Mate' },
+  { id: 'chrome', label: 'Cromo' },
+];
+
+const WHEEL_STYLES: { id: WheelStyle; label: string }[] = [
+  { id: 'sport5', label: '5 Radios' },
+  { id: 'mesh', label: 'Mesh Y' },
+  { id: 'turbine', label: 'Aero' },
+  { id: 'forged', label: 'Forged' },
+];
+
+const SPOILER_OPTIONS: { id: SpoilerType; label: string }[] = [
+  { id: 'none', label: 'Limpio' },
+  { id: 'ducktail', label: 'Ducktail' },
+  { id: 'gt-wing', label: 'GT Wing' },
+];
+
+const ENV_OPTIONS: { id: BayEnvironment; label: string }[] = [
+  { id: 'detailing-studio', label: 'Detailing LED' },
+  { id: 'workshop', label: 'Box Taller' },
+  { id: 'showroom', label: 'Showroom' },
+];
+
+const CAM_PRESETS: { id: CameraPreset; label: string }[] = [
+  { id: 'exterior34', label: 'Exterior 3/4' },
+  { id: 'front', label: 'Frontal' },
+  { id: 'side', label: 'Lateral' },
+  { id: 'rear', label: 'Trasera' },
+  { id: 'top', label: 'Cenital' },
+  { id: 'chassis', label: 'Chasis' },
+];
+
+export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
+  activeModel,
+  config,
+  pins,
+  activeBayLabel,
+  onSelectModel,
+  onImportCustomGlb,
+  onChangeConfig,
+  onAddPinAt,
+  onApplyToBay,
+  onNotify,
+}) => {
+  const viewportRef = useRef<Car3DViewportHandle>(null);
+  const [selectedBrand, setSelectedBrand] = useState<BrandPackId | 'all'>('all');
+  const [onlyExact3D, setOnlyExact3D] = useState<boolean>(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [pinMode, setPinMode] = useState(false);
+  const [activeCam, setActiveCam] = useState<CameraPreset>('exterior34');
+  const [variantIdx, setVariantIdx] = useState(0);
+
+  const variants = activeModel.oem.variants ?? [];
+  const activeVariant = variants[variantIdx] ?? variants[0];
+
+  const totalExact3D = BRAND_PACKS.reduce(
+    (sum, p) => sum + p.models.filter((m) => m.hasExactGlb !== false).length,
+    0
+  );
+
+  const filteredPacks = BRAND_PACKS.filter((pack) =>
+    selectedBrand === 'all' ? true : pack.id === selectedBrand
+  )
+    .map((pack) => ({
+      ...pack,
+      models: pack.models.filter(
+        (m) =>
+          (!onlyExact3D || m.hasExactGlb !== false) &&
+          `${m.brandName} ${m.modelName} ${m.trim}`
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase())
+      ),
+    }))
+    .filter((pack) => pack.models.length > 0);
+
+  const handleCam = (preset: CameraPreset) => {
+    setActiveCam(preset);
+    if (preset === 'chassis' && config.liftHeight < 0.4) {
+      onChangeConfig({ liftHeight: 0.75, wireframeChassis: true });
+    } else if (preset !== 'chassis' && config.wireframeChassis) {
+      onChangeConfig({ wireframeChassis: false });
+    }
+    viewportRef.current?.setCameraPreset(preset);
+  };
+
+  const handleSnapshot = () => {
+    const dataUrl = viewportRef.current?.captureSnapshot();
+    if (!dataUrl) return;
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = `bayzen-3d-${activeModel.id}.png`;
+    link.click();
+    onNotify(`Captura 3D guardada: ${activeModel.brandName} ${activeModel.modelName}`);
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full">
+      {/* LEFT: Brand Packs Catalog */}
+      <div className="lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 flex flex-col max-h-[calc(100vh-112px)]">
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-[#C84B24]" />
+            <h2 className="font-display font-bold text-sm text-[#1A1918]">
+              Packs 3D de Marcas
+            </h2>
+          </div>
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F5F3EF] text-[#76716A]">
+            {BRAND_PACKS.length} marcas · {BRAND_PACKS.reduce((s, p) => s + p.models.length, 0)} GLB
+          </span>
+        </div>
+
+        {onImportCustomGlb && (
+          <label className="mb-2.5 flex items-center justify-center gap-1.5 w-full py-1.5 px-3 rounded-xl border border-dashed border-[#C84B24]/60 bg-[#FFF8F5] hover:bg-[#FFF1EA] text-[#C84B24] text-xs font-semibold cursor-pointer transition">
+            <Upload className="w-3.5 h-3.5" />
+            Importar .GLB / .GLTF propio
+            <input
+              type="file"
+              accept=".glb,.gltf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onImportCustomGlb(file);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        )}
+
+        {/* Exact 3D vs All Models Filter */}
+        <div className="grid grid-cols-2 gap-1 bg-[#F5F3EF] p-1 rounded-xl text-[11px] font-semibold mb-2.5">
+          <button
+            type="button"
+            onClick={() => setOnlyExact3D(true)}
+            className={`py-1 rounded-lg transition ${
+              onlyExact3D ? 'bg-white text-emerald-700 shadow-2xs' : 'text-[#76716A]'
+            }`}
+          >
+            Solo 3D Exacto ({totalExact3D})
+          </button>
+          <button
+            type="button"
+            onClick={() => setOnlyExact3D(false)}
+            className={`py-1 rounded-lg transition ${
+              !onlyExact3D ? 'bg-white text-[#1A1918] shadow-2xs' : 'text-[#76716A]'
+            }`}
+          >
+            Todos ({BRAND_PACKS.reduce((s, p) => s + p.models.length, 0)})
+          </button>
+        </div>
+
+        {/* Search */}
+        <div className="relative mb-2.5">
+          <Search className="w-3.5 h-3.5 text-[#8A847C] absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar modelo o marca..."
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-lg focus:outline-none focus:border-[#C84B24]"
+          />
+        </div>
+
+        {/* Brand Filter Pills */}
+        <div className="flex flex-wrap gap-1 mb-3 max-h-24 overflow-y-auto pr-1">
+          <button
+            type="button"
+            onClick={() => setSelectedBrand('all')}
+            className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
+              selectedBrand === 'all'
+                ? 'bg-[#1A1918] text-white'
+                : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
+            }`}
+          >
+            Todos
+          </button>
+          {BRAND_PACKS.map((pack) => (
+            <button
+              key={pack.id}
+              type="button"
+              onClick={() => setSelectedBrand(pack.id)}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
+                selectedBrand === pack.id
+                  ? 'bg-[#C84B24] text-white'
+                  : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
+              }`}
+            >
+              {pack.name.replace(' Pack', '')}
+            </button>
+          ))}
+        </div>
+
+        {/* Pack Models List */}
+        <div className="overflow-y-auto space-y-3 pr-1 flex-1">
+          {filteredPacks.map((pack) => (
+            <div key={pack.id} className="space-y-1.5">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A847C]">
+                  {pack.name}
+                </span>
+                <span className="text-[10px] text-[#A29C93]">{pack.country}</span>
+              </div>
+              {pack.models.map((model) => {
+                const isSelected = model.id === activeModel.id;
+                return (
+                  <button
+                    key={model.id}
+                    type="button"
+                    onClick={() => {
+                      setVariantIdx(0);
+                      onSelectModel(model, true);
+                    }}
+                    className={`w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+                      isSelected
+                        ? 'bg-[#FFF7F4] border-[#C84B24] shadow-xs'
+                        : 'bg-[#FAF9F6] border-[#ECE7DF] hover:border-[#D5CEC4]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-7 h-7 rounded-lg border border-black/10 shrink-0 shadow-inner flex items-center justify-center text-[9px] font-bold text-white"
+                        style={{ backgroundColor: model.defaultColor }}
+                      >
+                        {model.badgeText}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-[#1A1918] truncate flex items-center gap-1.5">
+                          <span className="truncate">{model.brandName} {model.modelName}</span>
+                          {model.hasExactGlb !== false ? (
+                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 shrink-0">
+                              3D
+                            </span>
+                          ) : (
+                            <span className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-[#EFECE6] text-[#76716A] shrink-0">
+                              Silueta
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-[#76716A] truncate">
+                          {model.power} · {model.trim}
+                        </div>
+                      </div>
+                    </div>
+                    {isSelected && (
+                      <span className="w-5 h-5 rounded-full bg-[#C84B24] text-white flex items-center justify-center shrink-0">
+                        <Check className="w-3 h-3" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* CENTER: Large Interactive 3D Viewport */}
+      <div className="lg:col-span-6 flex flex-col gap-3">
+        <div className="bg-white rounded-2xl border border-[#E9E4DC] p-3.5 flex flex-col flex-1">
+          {/* Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-mono-num font-semibold px-2 py-0.5 rounded bg-[#1A1918] text-white">
+                  3D STUDIO
+                </span>
+                <span className="text-xs text-[#C84B24] font-medium">
+                  {activeModel.brandName} · {activeModel.year}
+                </span>
+                {activeBayLabel && (
+                  <span className="text-xs text-[#76716A]">· Vinculado a {activeBayLabel}</span>
+                )}
+              </div>
+              <h1 className="font-display font-bold text-xl text-[#1A1918] mt-0.5">
+                {activeModel.brandName} {activeModel.modelName}
+              </h1>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleSnapshot}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#F5F3EF] hover:bg-[#EAE5DC] text-[#1A1918] transition"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                Captura PNG
+              </button>
+              {onApplyToBay && (
+                <button
+                  type="button"
+                  onClick={onApplyToBay}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#C84B24] hover:bg-[#B13E1B] text-white transition"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  Aplicar al Box
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Variant Selector Pills in 3D Studio */}
+          {variants.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+              {variants.map((v, idx) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setVariantIdx(idx)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                    idx === variantIdx
+                      ? 'bg-[#C84B24] text-white'
+                      : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
+                  }`}
+                >
+                  {v.name} · {v.power.split(' ')[0]} CV
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* 3D Canvas */}
+          <div className="relative rounded-xl overflow-hidden border border-[#E6E0D6] flex-1 min-h-[400px]">
+            <Car3DViewport
+              ref={viewportRef}
+              model={activeModel}
+              config={config}
+              pins={pins}
+              pinPlacementMode={pinMode}
+              onAddPinAt={(pos) => {
+                onAddPinAt(pos);
+                setPinMode(false);
+              }}
+              className="w-full h-full min-h-[400px]"
+            />
+
+            {/* Top Left Floating Hint */}
+            <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5">
+              <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full">
+                Arrastra: girar 360° · Clic der.: mover · Rueda: zoom
+              </span>
+            </div>
+
+            {/* Top Right Quick Actions */}
+            <div className="absolute top-3 right-3 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onChangeConfig({ autoRotate: !config.autoRotate })}
+                className={`p-2 rounded-lg backdrop-blur-md text-xs font-medium transition ${
+                  config.autoRotate
+                    ? 'bg-[#C84B24] text-white'
+                    : 'bg-black/55 text-white hover:bg-black/75'
+                }`}
+                title="Rotación automática 360°"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeConfig({ wireframeChassis: !config.wireframeChassis })}
+                className={`p-2 rounded-lg backdrop-blur-md text-xs font-medium transition ${
+                  config.wireframeChassis
+                    ? 'bg-[#C84B24] text-white'
+                    : 'bg-black/55 text-white hover:bg-black/75'
+                }`}
+                title="Vista Rayos X / Chasis"
+              >
+                <Layers className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPinMode((v) => !v)}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg backdrop-blur-md text-[11px] font-medium transition ${
+                  pinMode
+                    ? 'bg-[#C84B24] text-white ring-2 ring-white'
+                    : 'bg-black/55 text-white hover:bg-black/75'
+                }`}
+              >
+                <Crosshair className="w-3.5 h-3.5" />
+                {pinMode ? 'Marcando daño...' : '+ Pin Daño 3D'}
+              </button>
+            </div>
+
+            {/* Bottom Camera Presets */}
+            <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-1 bg-black/55 backdrop-blur-md p-1 rounded-xl">
+              {CAM_PRESETS.map((cam) => (
+                <button
+                  key={cam.id}
+                  type="button"
+                  onClick={() => handleCam(cam.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+                    activeCam === cam.id
+                      ? 'bg-white text-[#1A1918]'
+                      : 'text-white/85 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {cam.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Spec Strip (Live from Selected Variant) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-[#EFECE6]">
+            <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
+              <div className="text-[10px] uppercase tracking-wide text-[#8A847C]">Potencia / Par</div>
+              <div className="text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate">
+                {activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}
+              </div>
+            </div>
+            <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
+              <div className="text-[10px] uppercase tracking-wide text-[#8A847C]">0–100 · Vel. Máx</div>
+              <div className="text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate">
+                {activeVariant ? `${activeVariant.accel0100} · ${activeVariant.topSpeed}` : activeModel.engine}
+              </div>
+            </div>
+            <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
+              <div className="text-[10px] uppercase tracking-wide text-[#8A847C]">WLTP / Consumo</div>
+              <div className="text-xs font-semibold text-[#1A1918] mt-0.5 truncate">
+                {activeVariant ? activeVariant.consumptionOrRange : activeModel.drivetrain}
+              </div>
+            </div>
+            <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
+              <div className="text-[10px] uppercase tracking-wide text-[#8A847C]">PVP Oficial</div>
+              <div className="text-xs font-mono-num font-bold text-[#C84B24] mt-0.5">
+                {activeVariant ? `${activeVariant.priceFromEur.toLocaleString('es-ES')} €` : `${activeModel.lengthMm} mm`}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* RIGHT: Live 3D Customizer & Modifiers */}
+      <div className="lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 space-y-4 overflow-y-auto max-h-[calc(100vh-112px)]">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sliders className="w-4 h-4 text-[#C84B24]" />
+            <h2 className="font-display font-bold text-sm text-[#1A1918]">
+              Modificador 3D en Vivo
+            </h2>
+          </div>
+          <Sparkles className="w-3.5 h-3.5 text-[#C84B24]" />
+        </div>
+
+        {/* Paint & PPF Finish */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
+              Pintura / Vinilo PPF
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onChangeConfig({ useOriginalPaint: !config.useOriginalPaint })}
+                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition ${
+                  config.useOriginalPaint
+                    ? 'bg-[#1A1918] text-white'
+                    : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
+                }`}
+              >
+                OEM Original
+              </button>
+              <label className="flex items-center gap-1 text-[11px] text-[#76716A] cursor-pointer">
+                <input
+                  type="color"
+                  value={config.bodyColor}
+                  onChange={(e) =>
+                    onChangeConfig({ bodyColor: e.target.value, useOriginalPaint: false })
+                  }
+                  className="w-5 h-5 rounded border border-[#E9E4DC] cursor-pointer bg-transparent"
+                />
+              </label>
+            </div>
+          </div>
+          {/* Official OEM Paint Codes for Active Model */}
+          {activeModel.oem.oemPaints.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-[10px] font-medium text-[#8A847C]">
+                Colores de serie {activeModel.brandName} ({activeModel.modelName}):
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {activeModel.oem.oemPaints.map((p) => (
+                  <button
+                    key={p.code}
+                    type="button"
+                    onClick={() =>
+                      onChangeConfig({
+                        bodyColor: p.hex,
+                        finish: p.finish,
+                        useOriginalPaint: false,
+                      })
+                    }
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FAF8F5] hover:bg-[#FFF3EE] border border-[#EAE5DC] text-[10px]"
+                    title={`${p.code} · ${p.name}`}
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full border border-black/20"
+                      style={{ backgroundColor: p.hex }}
+                    />
+                    <span className="font-mono-num font-bold text-[#1A1918]">{p.code}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-6 gap-1.5">
+            {PAINT_SWATCHES.map((swatch) => (
+              <button
+                key={swatch.hex}
+                type="button"
+                title={swatch.name}
+                onClick={() =>
+                  onChangeConfig({ bodyColor: swatch.hex, useOriginalPaint: false })
+                }
+                className={`h-7 rounded-lg border transition ${
+                  !config.useOriginalPaint &&
+                  config.bodyColor.toLowerCase() === swatch.hex.toLowerCase()
+                    ? 'ring-2 ring-[#C84B24] ring-offset-1 border-black/20 scale-105'
+                    : 'border-black/15 hover:scale-105'
+                }`}
+                style={{ backgroundColor: swatch.hex }}
+              />
+            ))}
+          </div>
+
+          <div className="grid grid-cols-5 gap-1 pt-1">
+            {FINISH_OPTIONS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => onChangeConfig({ finish: f.id, useOriginalPaint: false })}
+                className={`py-1 rounded-lg text-[11px] font-medium transition ${
+                  !config.useOriginalPaint && config.finish === f.id
+                    ? 'bg-[#1A1918] text-white'
+                    : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Wheels & Calipers */}
+        <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
+            Llantas y Pinzas de Freno
+          </span>
+          <div className="grid grid-cols-4 gap-1">
+            {WHEEL_STYLES.map((w) => (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => onChangeConfig({ wheelStyle: w.id })}
+                className={`py-1.5 rounded-lg text-[11px] font-medium transition ${
+                  config.wheelStyle === w.id
+                    ? 'bg-[#1A1918] text-white'
+                    : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
+                }`}
+              >
+                {w.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[11px] text-[#76716A]">Acabado llanta</span>
+            <div className="flex items-center gap-1.5">
+              {WHEEL_COLORS.map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  title={c.name}
+                  onClick={() => onChangeConfig({ wheelColor: c.hex })}
+                  className={`w-5 h-5 rounded-full border ${
+                    config.wheelColor === c.hex
+                      ? 'ring-2 ring-[#C84B24] ring-offset-1 border-black/30'
+                      : 'border-black/20'
+                  }`}
+                  style={{ backgroundColor: c.hex }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-[#76716A]">Pinzas freno</span>
+            <div className="flex items-center gap-1.5">
+              {CALIPER_COLORS.map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  title={c.name}
+                  onClick={() => onChangeConfig({ caliperColor: c.hex })}
+                  className={`w-5 h-5 rounded-full border ${
+                    config.caliperColor === c.hex
+                      ? 'ring-2 ring-[#C84B24] ring-offset-1 border-black/30'
+                      : 'border-black/20'
+                  }`}
+                  style={{ backgroundColor: c.hex }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Aero, Suspension & Lift */}
+        <div className="space-y-3 pt-3 border-t border-[#EFECE6]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
+            Aero, Elevador & Suspensión
+          </span>
+
+          <div className="grid grid-cols-3 gap-1">
+            {SPOILER_OPTIONS.map((sp) => (
+              <button
+                key={sp.id}
+                type="button"
+                onClick={() => onChangeConfig({ spoiler: sp.id })}
+                className={`py-1.5 rounded-lg text-[11px] font-medium transition ${
+                  config.spoiler === sp.id
+                    ? 'bg-[#C84B24] text-white'
+                    : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
+                }`}
+              >
+                {sp.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Hydraulic Lift Slider */}
+          <div>
+            <div className="flex justify-between text-[11px] mb-1">
+              <span className="text-[#76716A] flex items-center gap-1">
+                <Wrench className="w-3 h-3 text-[#C84B24]" /> Elevador Hidráulico
+              </span>
+              <span className="font-mono-num font-semibold text-[#1A1918]">
+                {(config.liftHeight * 100).toFixed(0)} cm
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1.1}
+              step={0.05}
+              value={config.liftHeight}
+              onChange={(e) => onChangeConfig({ liftHeight: parseFloat(e.target.value) })}
+              className="w-full bayzen-slider"
+            />
+          </div>
+
+          {/* Ride Height Slider */}
+          <div>
+            <div className="flex justify-between text-[11px] mb-1">
+              <span className="text-[#76716A]">Altura Suspensión (Coilover)</span>
+              <span className="font-mono-num font-semibold text-[#1A1918]">
+                {config.rideHeight >= 0 ? `+${Math.round(config.rideHeight * 1000)}` : Math.round(config.rideHeight * 1000)} mm
+              </span>
+            </div>
+            <input
+              type="range"
+              min={-0.06}
+              max={0.07}
+              step={0.01}
+              value={config.rideHeight}
+              onChange={(e) => onChangeConfig({ rideHeight: parseFloat(e.target.value) })}
+              className="w-full bayzen-slider"
+            />
+          </div>
+
+          {/* Window Tint */}
+          <div>
+            <div className="flex justify-between text-[11px] mb-1">
+              <span className="text-[#76716A]">Tintado Cristales IR</span>
+              <span className="font-mono-num font-semibold text-[#1A1918]">
+                {Math.round(config.windowTint * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0.2}
+              max={0.92}
+              step={0.04}
+              value={config.windowTint}
+              onChange={(e) => onChangeConfig({ windowTint: parseFloat(e.target.value) })}
+              className="w-full bayzen-slider"
+            />
+          </div>
+        </div>
+
+        {/* Studio Environment & Lighting */}
+        <div className="space-y-2.5 pt-3 border-t border-[#EFECE6]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
+            Entorno de Box & Luces
+          </span>
+          <div className="grid grid-cols-3 gap-1">
+            {ENV_OPTIONS.map((env) => (
+              <button
+                key={env.id}
+                type="button"
+                onClick={() => onChangeConfig({ environment: env.id })}
+                className={`py-1.5 rounded-lg text-[11px] font-medium transition ${
+                  config.environment === env.id
+                    ? 'bg-[#1A1918] text-white'
+                    : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
+                }`}
+              >
+                {env.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => onChangeConfig({ lightsOn: !config.lightsOn })}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium border transition ${
+                config.lightsOn
+                  ? 'bg-[#FFF7F4] border-[#C84B24] text-[#C84B24]'
+                  : 'bg-[#F7F5F1] border-[#E9E4DC] text-[#6B665F]'
+              }`}
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+              Luces LED {config.lightsOn ? 'ON' : 'OFF'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeConfig({ wireframeChassis: !config.wireframeChassis })}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium border transition ${
+                config.wireframeChassis
+                  ? 'bg-[#1A1918] border-[#1A1918] text-white'
+                  : 'bg-[#F7F5F1] border-[#E9E4DC] text-[#6B665F]'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Chasis X-Ray
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

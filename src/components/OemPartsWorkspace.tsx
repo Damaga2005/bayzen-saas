@@ -1,0 +1,352 @@
+import React, { useMemo, useState } from 'react';
+import { ExternalLink, Plus, Search } from 'lucide-react';
+import { BRAND_PACKS, getBrandPackById } from '../data/carPacks';
+import type {
+  BrandPackId,
+  CarModelSpec,
+  OemPaintOption,
+  OemSparePart,
+} from '../types/workshop';
+
+interface OemPartsWorkspaceProps {
+  activeModel: CarModelSpec;
+  activeBayLabel: string;
+  onSelectModel: (model: CarModelSpec) => void;
+  onApplyOemPaint: (paint: OemPaintOption) => void;
+  onAddPartToOrder: (part: OemSparePart) => void;
+  onOpenIn3D: (model: CarModelSpec) => void;
+}
+
+const PRIORITY_WORKSHOP_BRANDS = [
+  'volkswagen',
+  'seat-cupra',
+  'peugeot',
+  'renault',
+  'citroen',
+  'opel',
+  'toyota',
+  'hyundai',
+  'kia',
+  'dacia',
+  'ford',
+  'bmw',
+  'mercedes',
+  'audi',
+  'mg',
+  'byd',
+  'tesla',
+  'nissan',
+  'fiat',
+  'volvo',
+];
+
+export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
+  activeModel,
+  activeBayLabel,
+  onSelectModel,
+  onApplyOemPaint,
+  onAddPartToOrder,
+  onOpenIn3D,
+}) => {
+  const [selectedBrandId, setSelectedBrandId] = useState<BrandPackId>(activeModel.brandId);
+  const [selectedModel, setSelectedModel] = useState<CarModelSpec>(activeModel);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState<number>(0);
+  const [partSearch, setPartSearch] = useState('');
+
+  const { commonBrands, otherBrands } = useMemo(() => {
+    const common = PRIORITY_WORKSHOP_BRANDS.map((id) =>
+      BRAND_PACKS.find((b) => b.id === id)
+    ).filter((b): b is NonNullable<typeof b> => Boolean(b));
+    const others = BRAND_PACKS.filter((b) => !PRIORITY_WORKSHOP_BRANDS.includes(b.id)).sort(
+      (a, b) => a.name.localeCompare(b.name)
+    );
+    return { commonBrands: common, otherBrands: others };
+  }, []);
+
+  const brandPack = getBrandPackById(selectedBrandId);
+  const variants = selectedModel.oem.variants ?? [];
+  const activeVariant = variants[selectedVariantIdx] ?? variants[0];
+
+  const handleBrandChange = (brandId: BrandPackId) => {
+    setSelectedBrandId(brandId);
+    const pack = getBrandPackById(brandId);
+    if (pack.models[0]) {
+      setSelectedModel(pack.models[0]);
+      setSelectedVariantIdx(0);
+      onSelectModel(pack.models[0]);
+    }
+    setPartSearch('');
+  };
+
+  const handleModelChange = (modelId: string) => {
+    const m = brandPack.models.find((x) => x.id === modelId);
+    if (!m) return;
+    setSelectedModel(m);
+    setSelectedVariantIdx(0);
+    onSelectModel(m);
+  };
+
+  const filteredParts = selectedModel.oem.spareParts.filter((p) =>
+    `${p.oemCode} ${p.name} ${p.category}`
+      .toLowerCase()
+      .includes(partSearch.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Clean Top Selector Bar (Bento surface + native dropdowns) */}
+      <div className="bento-tile p-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="block text-xs text-[var(--ink-secondary)] mb-1">Marca</label>
+            <select
+              value={selectedBrandId}
+              onChange={(e) => handleBrandChange(e.target.value)}
+              className="w-52 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
+            >
+              <optgroup label="Marcas habituales de taller">
+                {commonBrands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({b.models.length})
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Otras marcas">
+                {otherBrands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({b.models.length})
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs text-[var(--ink-secondary)] mb-1">Modelo</label>
+            <select
+              value={selectedModel.id}
+              onChange={(e) => handleModelChange(e.target.value)}
+              className="w-64 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
+            >
+              {brandPack.models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.modelName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenIn3D(selectedModel)}
+            className="spring-btn px-3.5 py-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)]"
+          >
+            Ver en Estudio 3D
+          </button>
+        </div>
+
+        {/* Official Manufacturer Portals as clean text links */}
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          {brandPack.officialLinks.map((lnk) => (
+            <a
+              key={lnk.label}
+              href={lnk.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1 underline underline-offset-4"
+            >
+              {lnk.label}
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          ))}
+        </div>
+      </div>
+
+      {/* Bento Model Factory Specs & Variants */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="bento-tile lg:col-span-5 p-5 space-y-3 text-xs">
+          <h2 className="headline-tight text-xl font-bold text-[var(--ink-primary)]">
+            {selectedModel.brandName} {selectedModel.modelName}
+          </h2>
+          <div className="divide-y divide-[var(--border-hairline)]">
+            <div className="flex justify-between py-2">
+              <span className="text-[var(--ink-secondary)]">Aceite / Refrigerante</span>
+              <span className="text-[var(--ink-primary)] text-right">
+                {selectedModel.oem.oilOrCoolantSpec}
+              </span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-[var(--ink-secondary)]">Par de apriete ruedas</span>
+              <span className="font-mono-num font-semibold text-[var(--ink-primary)]">
+                {selectedModel.oem.wheelTorqueNm}
+              </span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-[var(--ink-secondary)]">Neumáticos de serie</span>
+              <span className="font-mono-num text-[var(--ink-primary)]">
+                {selectedModel.oem.tireSizeOem}
+              </span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-[var(--ink-secondary)]">Intervalo mantenimiento</span>
+              <span className="text-[var(--ink-primary)]">{selectedModel.oem.serviceInterval}</span>
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <div className="text-[var(--ink-secondary)] mb-2">Códigos de pintura de serie</div>
+            <div className="flex flex-wrap gap-2">
+              {selectedModel.oem.oemPaints.map((paint) => (
+                <button
+                  key={paint.code}
+                  type="button"
+                  onClick={() => onApplyOemPaint(paint)}
+                  className="spring-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[11px]"
+                >
+                  <span
+                    className="w-3 h-3 rounded-full border border-white/25"
+                    style={{ backgroundColor: paint.hex }}
+                  />
+                  <span className="font-mono-num text-[var(--ink-primary)]">{paint.code}</span>
+                  <span className="text-[var(--ink-secondary)]">{paint.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Variants Table */}
+        <div className="bento-tile lg:col-span-7 overflow-hidden flex flex-col">
+          <div className="px-5 py-3.5 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+            <h3 className="headline-tight text-sm font-semibold text-[var(--ink-primary)]">
+              Variantes y prestaciones de fábrica
+            </h3>
+            {activeVariant && (
+              <span className="text-xs text-[var(--ink-secondary)]">
+                {activeVariant.name}: {activeVariant.equipment.slice(0, 2).join(', ')}
+              </span>
+            )}
+          </div>
+          <div className="overflow-x-auto flex-1">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60">
+                  <th className="py-2.5 px-4">Variante</th>
+                  <th className="py-2.5 px-3">Potencia</th>
+                  <th className="py-2.5 px-3">0–100</th>
+                  <th className="py-2.5 px-3">WLTP / Consumo</th>
+                  <th className="py-2.5 px-4 text-right">PVP desde</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-hairline)]">
+                {variants.map((v, idx) => (
+                  <tr
+                    key={v.id}
+                    onClick={() => setSelectedVariantIdx(idx)}
+                    className={`cursor-pointer transition ${
+                      idx === selectedVariantIdx
+                        ? 'bg-[var(--accent-soft)]'
+                        : 'hover:bg-[var(--bg-layer-2)]/70'
+                    }`}
+                  >
+                    <td className="py-2.5 px-4 font-medium text-[var(--ink-primary)]">{v.name}</td>
+                    <td className="py-2.5 px-3 font-mono-num text-[var(--ink-secondary)]">
+                      {v.power}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono-num text-[var(--ink-secondary)]">
+                      {v.accel0100}
+                    </td>
+                    <td className="py-2.5 px-3 text-[var(--ink-secondary)]">
+                      {v.consumptionOrRange}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
+                      {v.priceFromEur.toLocaleString('es-ES')} €
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Official Spare Parts Table */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="headline-tight text-base font-semibold text-[var(--ink-primary)]">
+              Recambios originales para {selectedModel.brandName} {selectedModel.modelName}
+            </h3>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Añade cualquier pieza directamente a la orden activa ({activeBayLabel})
+            </p>
+          </div>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={partSearch}
+              onChange={(e) => setPartSearch(e.target.value)}
+              placeholder="Filtrar por ref. OEM o pieza..."
+              className="w-64 pl-8 pr-3 py-1.5 text-xs bg-[var(--bg-layer-1)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
+            />
+          </div>
+        </div>
+
+        <div className="bento-tile overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60">
+                  <th className="py-3 px-4">Ref. OEM</th>
+                  <th className="py-3 px-4">Pieza</th>
+                  <th className="py-3 px-4">Disponibilidad</th>
+                  <th className="py-3 px-4 text-right">PVP OEM</th>
+                  <th className="py-3 px-4 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-hairline)]">
+                {filteredParts.map((part) => (
+                  <tr key={part.oemCode} className="hover:bg-[var(--bg-layer-2)]/70 transition">
+                    <td className="py-3.5 px-4 font-mono-num font-medium text-[var(--ink-primary)] whitespace-nowrap">
+                      {part.oemCode}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="font-medium text-[var(--ink-primary)]">{part.name}</div>
+                      <div className="text-[11px] text-[var(--ink-muted)]">{part.supplierLabel}</div>
+                    </td>
+                    <td className="py-3.5 px-4 text-[var(--ink-secondary)]">{part.stockStatus}</td>
+                    <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
+                      {part.priceEur} €
+                    </td>
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-3">
+                        <a
+                          href={part.officialBuyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
+                        >
+                          Portal
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => onAddPartToOrder(part)}
+                          className="spring-btn accent-btn px-2.5 py-1 rounded-[7px] text-xs font-semibold inline-flex items-center gap-1"
+                        >
+                          <Plus className="w-3 h-3" />
+                          Añadir
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
