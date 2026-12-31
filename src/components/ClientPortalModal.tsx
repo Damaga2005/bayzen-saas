@@ -1,4 +1,6 @@
 import React from 'react';
+import { ResolvedImage } from './ResolvedImage';
+import { useFocusTrap } from '../utils/useFocusTrap';
 import {
   AlertTriangle,
   Camera,
@@ -21,6 +23,8 @@ interface ClientPortalModalProps {
   job: VehicleJob;
   model: CarModelSpec;
   vatPct?: number;
+  shopName?: string;
+  shopPhone?: string;
   onClose: () => void;
   onApprovePin: (pinId: string) => void;
   onRejectPin?: (pinId: string) => void;
@@ -32,6 +36,8 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
   job,
   model,
   vatPct = 21,
+  shopName,
+  shopPhone,
   onClose,
   onApprovePin,
   onRejectPin,
@@ -47,16 +53,17 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
     (p) => p.extraCost > 0 && !p.approvedByClient && !rejectedIds.includes(p.id)
   );
   const clientPhotos = (job.photos ?? []).filter((p) => p.visibleToClient);
-  const waUrl = buildWhatsAppLink(job, model, vatPct);
+  const waUrl = buildWhatsAppLink(job, model, vatPct, shopName);
+  const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#F6F4F0] rounded-3xl border border-[#E6E0D6] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
+      <div ref={trapRef} role="dialog" aria-modal="true" aria-label="Portal del cliente" onClick={(e) => e.stopPropagation()} className="bg-[#F6F4F0] rounded-3xl border border-[#E6E0D6] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Top bar */}
         <div className="bg-white px-5 py-3.5 border-b border-[#EAE5DC] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-xl bg-[#25D366]/15 text-[#128C7E] flex items-center justify-center">
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
             </span>
             <div>
               <div className="text-xs font-bold text-[#1A1918] flex items-center gap-2">
@@ -66,7 +73,8 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                 </span>
               </div>
               <div className="text-[11px] text-[#76716A]">
-                Para {job.client.name} · {job.client.phone}
+                {shopName ? `${shopName} · ` : ''}Para {job.client.name} · {job.client.phone}
+                {shopPhone ? ` · Taller: ${shopPhone}` : ''}
               </div>
             </div>
           </div>
@@ -75,9 +83,9 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
               <button
                 type="button"
                 onClick={onCopyLink}
-                className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] font-semibold text-[#1A1918] flex items-center gap-1"
+                className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] font-semibold text-[#1A1918] flex items-center gap-1 hover:border-[var(--border-strong)] transition-colors active:scale-[0.98]"
               >
-                <Copy className="w-3 h-3" /> Copiar enlace
+                <Copy className="w-3 h-3" aria-hidden="true" /> Copiar enlace
               </button>
             )}
             <a
@@ -86,20 +94,22 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
               rel="noopener noreferrer"
               className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold flex items-center gap-1"
             >
-              WhatsApp <ExternalLink className="w-3 h-3" />
+              WhatsApp <ExternalLink className="w-3 h-3" aria-hidden="true" />
             </a>
             <button
               type="button"
+              aria-label="Cerrar portal del cliente"
+              title="Cerrar"
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-[#F5F3EF] text-[#76716A]"
+              className="p-1.5 rounded-lg hover:bg-[#F5F3EF] text-[#76716A] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto p-5 space-y-4">
+        <div tabIndex={0} className="overflow-y-auto p-5 space-y-4">
           {/* Hero 3D Interactive Card for Client */}
           <div className="bg-white rounded-2xl border border-[#E9E4DC] overflow-hidden">
             <div className="h-56 relative">
@@ -113,7 +123,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                 {model.brandName} {model.modelName} · {job.plate}
               </div>
               <div className="absolute bottom-3 right-3 bg-[#1A1918]/85 text-white px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5">
-                <Clock className="w-3 h-3 text-[#E8835B]" />
+                <Clock className="w-3 h-3 text-[#E8835B]" aria-hidden="true" />
                 Entrega estimada: {job.etd}
               </div>
             </div>
@@ -140,7 +150,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
           {pendingPins.length > 0 ? (
             <div className="bg-[#FFF7F4] rounded-2xl border border-[#F2C7B8] p-4 space-y-3">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-[#C84B24]" />
+                <AlertTriangle className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
                 <h3 className="font-display font-bold text-sm text-[#1A1918]">
                   Hallazgos durante la inspección 3D ({pendingPins.length} pendientes)
                 </h3>
@@ -167,17 +177,17 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                       <button
                         type="button"
                         onClick={() => onRejectPin(pin.id)}
-                        className="px-2.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-red-500/15 text-[#76716A] hover:text-red-400 border border-[#E6E0D6] text-xs font-semibold flex items-center gap-1"
+                        className="px-2.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-red-500/15 text-[#76716A] hover:text-red-400 border border-[#E6E0D6] text-xs font-semibold flex items-center gap-1 transition-colors active:scale-[0.98]"
                       >
-                        <XCircle className="w-3.5 h-3.5" /> Rechazar
+                        <XCircle className="w-3.5 h-3.5" aria-hidden="true" /> Rechazar
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => onApprovePin(pin.id)}
-                      className="px-3.5 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs"
+                      className="px-3.5 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs active:scale-[0.98]"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                       Aprobar (+{pin.extraCost} €)
                     </button>
                   </div>
@@ -186,7 +196,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
             </div>
           ) : (
             <div className="bg-emerald-50 rounded-2xl border border-emerald-200 p-3.5 flex items-center gap-2.5 text-emerald-800 text-xs font-medium">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
               Todos los trabajos y hallazgos están aprobados. Te avisaremos por WhatsApp en cuanto tu vehículo salga del box.
             </div>
           )}
@@ -196,7 +206,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
             <div className="bg-white rounded-2xl border border-[#E9E4DC] p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#1A1918] flex items-center gap-1.5">
-                  <Camera className="w-4 h-4 text-[#C84B24]" />
+                  <Camera className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
                   Fotos Reales de tu Vehículo y Piezas ({clientPhotos.length})
                 </span>
                 <span className="text-[10px] text-[#76716A]">Subidas desde el box</span>
@@ -204,10 +214,10 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {clientPhotos.map((ph) => (
                   <div key={ph.id} className="rounded-xl overflow-hidden border border-[#EAE5DC] bg-[#FAF9F6]">
-                    <img src={ph.url} alt={ph.title} className="w-full h-28 object-cover" />
+                    <ResolvedImage src={ph.url} alt={ph.title} className="w-full h-28 object-cover" />
                     <div className="p-2">
-                      <div className="text-[10px] font-bold text-[#C84B24]">{ph.category}</div>
-                      <div className="text-[11px] font-medium text-[#1A1918] truncate">{ph.title}</div>
+                      <div className="text-[10px] font-bold text-[#B13E1B]">{ph.category}</div>
+                      <div className="text-[11px] font-medium text-[#1A1918] truncate" title={ph.title}>{ph.title}</div>
                     </div>
                   </div>
                 ))}
@@ -219,7 +229,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
           <div className="bg-white rounded-2xl border border-[#E9E4DC] p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#1A1918] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
                 Inspección Digital Multipunto (DVI)
               </span>
               <span className="text-[11px] text-[#76716A]">
@@ -233,7 +243,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                   className="bg-[#FAF9F6] rounded-xl p-2.5 border border-[#EFECE6]"
                 >
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-[#1A1918] truncate">{item.label}</span>
+                    <span className="font-semibold text-[#1A1918] truncate" title={item.label}>{item.label}</span>
                     <span
                       className={`w-2 h-2 rounded-full ${
                         item.severity === 'ok'
@@ -264,8 +274,11 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                   <button
                     key={n}
                     type="button"
+                    aria-label={`Valorar con ${n} de 5 estrellas`}
+                    aria-pressed={(job.clientRating ?? 0) >= n}
+                    title={`${n} de 5`}
                     onClick={() => onRate(n)}
-                    className="p-1 hover:scale-110 transition"
+                    className="p-1 min-w-8 min-h-8 inline-flex items-center justify-center rounded-lg hover:scale-110 transition active:scale-[0.98]"
                   >
                     <Star
                       className={`w-4 h-4 ${

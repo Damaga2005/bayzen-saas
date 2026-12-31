@@ -1,9 +1,13 @@
 import type {
   CarModelSpec,
+  CreditNote,
   LineItem,
+  PaymentStatus,
+  TrimVariantSpec,
   VehicleJob,
   WorkshopSettings,
 } from '../types/workshop';
+import { INITIAL_JOBS } from '../data/initialWorkshop';
 
 export const DEFAULT_WORKSHOP_SETTINGS: WorkshopSettings = {
   shopName: 'Bayzen Performance & Detailing Hub',
@@ -13,6 +17,12 @@ export const DEFAULT_WORKSHOP_SETTINGS: WorkshopSettings = {
   hourlyRateEur: 78,
   vatPct: 21,
   themeMode: 'darkstar',
+  invoiceSeries: 'A',
+  team: [
+    { name: 'Carlos Vega', role: 'Jefe de taller / Diagnosis' },
+    { name: 'Lucía Méndez', role: 'Mecánica / Frenos' },
+  ],
+  notes: '',
 };
 
 const WMI_MAP: Record<string, string> = {
@@ -55,12 +65,31 @@ const WMI_MAP: Record<string, string> = {
   WMW: 'MINI (BMW Group)',
 };
 
+const VIN_TRANSLITERATION: Record<string, number> = {
+  A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, R: 9,
+  S: 2, T: 3, U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9,
+};
+const VIN_WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+
+export function hasValidVinCheckDigit(vinRaw: string): boolean {
+  const vin = vinRaw.trim().toUpperCase();
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return false;
+  let sum = 0;
+  for (let i = 0; i < 17; i += 1) {
+    const ch = vin[i];
+    const value = /\d/.test(ch) ? Number(ch) : (VIN_TRANSLITERATION[ch] ?? 0);
+    sum += value * VIN_WEIGHTS[i];
+  }
+  const remainder = sum % 11;
+  return vin[8] === (remainder === 10 ? 'X' : String(remainder));
+}
+
 export function decodeVin(vinRaw: string): { valid: boolean; manufacturer: string } {
   const vin = vinRaw.trim().toUpperCase();
-  if (vin.length < 3) return { valid: false, manufacturer: 'Introduce 17 caracteres' };
-  const wmi = vin.slice(0, 3);
-  const valid = /^[A-HJ-NPR-Z0-9]{17}$/.test(vin);
-  const manufacturer = WMI_MAP[wmi] ?? (valid ? 'Fabricante verificado (ISO 3779)' : 'Formato VIN incompleto');
+  if (vin.length < 17) return { valid: false, manufacturer: 'Formato VIN incompleto (17 caracteres)' };
+  const valid = /^[A-HJ-NPR-Z0-9]{17}$/.test(vin) && hasValidVinCheckDigit(vin);
+  if (!valid) return { valid: false, manufacturer: 'VIN no válido (formato o dígito de control)' };
+  const manufacturer = WMI_MAP[vin.slice(0, 3)] ?? 'Fabricante verificado (ISO 3779)';
   return { valid, manufacturer };
 }
 
@@ -97,16 +126,31 @@ export function computeVehicleHealthScore(job: VehicleJob): number {
   return Math.max(15, Math.min(100, Math.round(score)));
 }
 
+function finiteClamped(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 export function computeOrderFinancials(job: VehicleJob, vatPct = 21) {
-  const subtotal = job.items.reduce((sum, it) => sum + it.qty * it.unitPrice, 0);
-  const discountPct = job.discountPct ?? 0;
+  const safeVatPct = finiteClamped(vatPct, 0, 100, 21);
+  const subtotal = (job.items ?? []).reduce((sum, it) => {
+    const qty = finiteClamped(it.qty, 0, 100000, 0);
+    const unitPrice = finiteClamped(it.unitPrice, 0, 10000000, 0);
+    return sum + qty * unitPrice;
+  }, 0);
+  const discountPct = finiteClamped(job.discountPct ?? 0, 0, 100, 0);
   const discountEur = subtotal * (discountPct / 100);
   const baseImponible = Math.max(0, subtotal - discountEur);
-  const ivaEur = baseImponible * (vatPct / 100);
+  const ivaEur = baseImponible * (safeVatPct / 100);
   const totalConIva = baseImponible + ivaEur;
-  const partsCostEst = job.items
+  const partsCostEst = (job.items ?? [])
     .filter((i) => i.category === 'Piezas')
-    .reduce((sum, i) => sum + i.qty * i.unitPrice * 0.58, 0);
+    .reduce(
+      (sum, i) =>
+        sum + finiteClamped(i.qty, 0, 100000, 0) * finiteClamped(i.unitPrice, 0, 10000000, 0) * 0.58,
+      0
+    );
   const netProfitEst = Math.max(0, baseImponible - partsCostEst);
   const marginPct = baseImponible > 0 ? Math.round((netProfitEst / baseImponible) * 100) : 0;
 
@@ -122,18 +166,96 @@ export function computeOrderFinancials(job: VehicleJob, vatPct = 21) {
   };
 }
 
-export function buildWhatsAppLink(job: VehicleJob, model: CarModelSpec, vatPct = 21): string {
-  const phone = job.client.phone.replace(/[^\d]/g, '');
+export function normalizeWhatsAppPhone(raw: string): string {
+  let digits = (raw ?? '').replace(/[^\d]/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  // Spanish national number without country code -> prepend 34
+  if (/^[6-9]\d{8}$/.test(digits)) digits = `34${digits}`;
+  if (!/^\d{8,15}$/.test(digits)) return '';
+  return digits;
+}
+
+// --- Public client portal link (snapshot encoded in the URL hash, no backend) ---
+
+export interface PortalSnapshot {
+  job: VehicleJob;
+  model: { brandName: string; modelName: string };
+}
+
+const MAX_PORTAL_HASH_CHARS = 1_800_000;
+
+function stripJobForPortal(job: VehicleJob, includePhotos: boolean): VehicleJob {
+  return {
+    ...job,
+    // idb: references live in this browser's IndexedDB and cannot travel in a link
+    photos: includePhotos ? (job.photos ?? []).filter((p) => !p.url.startsWith('idb:')) : [],
+    documents: [],
+    auditLog: [],
+    techSheet: job.techSheet
+      ? { ...job.techSheet, signatureDataUrl: undefined }
+      : job.techSheet,
+  };
+}
+
+function encodeBase64Url(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeBase64Url(data: string): string {
+  const binary = atob(data.replace(/-/g, '+').replace(/_/g, '/'));
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/** Builds a shareable link that opens the client portal for this order on any device. */
+export function buildPortalLink(job: VehicleJob, model: CarModelSpec, baseUrl: string): string {
+  const snapshot: PortalSnapshot = {
+    job: stripJobForPortal(job, true),
+    model: { brandName: model.brandName, modelName: model.modelName },
+  };
+  let encoded = encodeBase64Url(JSON.stringify(snapshot));
+  if (encoded.length > MAX_PORTAL_HASH_CHARS) {
+    // Photos as data-URLs blow up the link: drop them and keep the rest of the portal
+    snapshot.job = stripJobForPortal(job, false);
+    encoded = encodeBase64Url(JSON.stringify(snapshot));
+  }
+  const base = baseUrl.split('#')[0];
+  return `${base}#portal=${encoded}`;
+}
+
+export function decodePortalSnapshot(hash: string): PortalSnapshot | null {
+  const match = hash.match(/#portal=([A-Za-z0-9_-]+)/);
+  if (!match) return null;
+  try {
+    const parsed = JSON.parse(decodeBase64Url(match[1])) as PortalSnapshot;
+    if (!parsed || typeof parsed !== 'object' || !parsed.job || !parsed.model) return null;
+    const j = parsed.job as unknown as Record<string, unknown>;
+    if (!Array.isArray(j.items) || !Array.isArray(j.zones) || !Array.isArray(j.pins)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function buildWhatsAppLink(job: VehicleJob, model: CarModelSpec, vatPct = 21, shopName = 'Bayzen Taller'): string {
+  const phone = normalizeWhatsAppPhone(job.client.phone);
   const fin = computeOrderFinancials(job, vatPct);
-  const text = `Hola ${job.client.name}, te escribimos de Bayzen Taller sobre tu ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Estado actual: ${job.bay} (${job.etd}). Total estimado IVA incl.: ${fin.totalConIva.toFixed(2)} €. Puedes ver fotos y aprobar extras en tu portal en vivo.`;
+  const text = `Hola ${job.client.name}, te escribimos de ${shopName} sobre tu ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Estado actual: ${job.bay} (${job.etd}). Total estimado IVA incl.: ${fin.totalConIva.toFixed(2)} €. Puedes ver fotos y aprobar extras en tu portal en vivo.`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
-export function exportOrdersToCsv(jobs: VehicleJob[], getModel: (id: string) => CarModelSpec, vatPct = 21) {
-  const headers = ['OT', 'Matricula', 'Marca', 'Modelo', 'Box', 'Estado', 'Cliente', 'Km', 'Base_EUR', 'IVA_EUR', 'Total_IVA_EUR', 'Pago'];
+export function buildOrdersCsv(jobs: VehicleJob[], getModel: (id: string) => CarModelSpec, vatPct = 21): string {
+  const headers = ['OT', 'Matricula', 'Marca', 'Modelo', 'Box', 'Estado', 'Cliente', 'Km', 'Base_EUR', 'IVA_EUR', 'Total_IVA_EUR', 'Pago', 'Factura', 'Fecha_factura', 'Rectificativas', 'Rectificado_EUR'];
   const rows = jobs.map((j) => {
     const m = getModel(j.modelId);
     const fin = computeOrderFinancials(j, vatPct);
+    const notes = creditNotesOf(j);
     return [
       j.otNumber,
       j.plate,
@@ -147,11 +269,24 @@ export function exportOrdersToCsv(jobs: VehicleJob[], getModel: (id: string) => 
       fin.ivaEur.toFixed(2),
       fin.totalConIva.toFixed(2),
       j.paymentStatus ?? 'Pendiente',
+      j.invoiceNumber ?? '',
+      j.invoiceIssuedAt ?? '',
+      notes.map((n) => n.number).join(';'),
+      notes.length ? creditedTotalEur(j, fin.totalConIva).toFixed(2) : '',
     ]
-      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+      .map((v) => {
+        let s = String(v);
+        // Neutralize spreadsheet formula injection (=, +, -, @, tab/CR lead)
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+        return `"${s.replace(/"/g, '""')}"`;
+      })
       .join(',');
   });
-  const csv = [headers.join(','), ...rows].join('\n');
+  return [headers.join(','), ...rows].join('\n');
+}
+
+export function exportOrdersToCsv(jobs: VehicleJob[], getModel: (id: string) => CarModelSpec, vatPct = 21) {
+  const csv = buildOrdersCsv(jobs, getModel, vatPct);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -161,54 +296,489 @@ export function exportOrdersToCsv(jobs: VehicleJob[], getModel: (id: string) => 
   URL.revokeObjectURL(url);
 }
 
-export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: WorkshopSettings) {
+export const PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const DOC_MIME_TYPES = ['application/pdf', ...PHOTO_MIME_TYPES];
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const MAX_DOC_BYTES = 25 * 1024 * 1024;
+
+export function isAllowedPhotoFile(file: File): boolean {
+  return PHOTO_MIME_TYPES.includes(file.type) && /\.(jpe?g|png|webp)$/i.test(file.name) && file.size <= MAX_PHOTO_BYTES;
+}
+
+export function isAllowedDocFile(file: File): boolean {
+  return DOC_MIME_TYPES.includes(file.type) && /\.(pdf|jpe?g|png|webp)$/i.test(file.name) && file.size <= MAX_DOC_BYTES;
+}
+
+export function revokeIfBlobUrl(url: string) {
+  if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+}
+
+export function fileToDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Downscale a photo to max 1280px and return it as a JPEG blob (for IndexedDB storage). */
+export async function fileToPhotoBlob(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxSide = 1280;
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('no 2d context');
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('canvas.toBlob failed'))),
+        'image/jpeg',
+        0.82
+      );
+    });
+  } catch {
+    return file;
+  }
+}
+
+/** Downscale a photo to max 1280px and return a JPEG data URL so it survives reloads. */
+export async function fileToPhotoDataUrl(file: File): Promise<string> {
+  const blob = await fileToPhotoBlob(file);
+  if (blob === file) return fileToDataUrl(file);
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsDataURL(blob);
+  });
+}
+
+// --- IndexedDB file references (`idb:<id>`), resolved to object URLs at render ---
+
+export function isIdbUrl(url: string): boolean {
+  return url.startsWith('idb:');
+}
+
+export function parseIdbUrl(url: string): string | null {
+  return isIdbUrl(url) ? url.slice(4) : null;
+}
+
+/** Stores a file blob in IndexedDB and returns its `idb:` reference (null → caller falls back to data URL). */
+export async function storeFileAsIdbRef(id: string, blob: Blob): Promise<string | null> {
+  const { idbPutFile } = await import('./idbStore');
+  return (await idbPutFile(id, blob)) ? `idb:${id}` : null;
+}
+
+/** Parse a euro/number input tolerating es-ES comma decimals. Returns NaN when invalid. */
+export function parseLocalizedNumber(raw: string): number {
+  let cleaned = raw.trim().replace(/\s/g, '');
+  if (!cleaned) return Number.NaN;
+  // Spanish format with thousands dots: '1.234,56' -> '1234.56'
+  if (cleaned.includes(',') && cleaned.includes('.')) {
+    cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+  } else {
+    cleaned = cleaned.replace(',', '.');
+  }
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : Number.NaN;
+}
+
+/** Shared EUR formatting (es-ES locale, tabular-friendly). Non-finite renders as 0. */
+export function formatEUR(n: number, decimals = 2): string {
+  const v = Number.isFinite(n) ? n : 0;
+  return `${v.toLocaleString('es-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`;
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export interface InvoiceCounter {
+  year: number;
+  seq: number;
+}
+
+/** Per-series counters so invoice series (A) and credit-note series (AR) correlate independently. */
+export type InvoiceCounters = Record<string, InvoiceCounter>;
+
+/** Validates an untrusted counters record (backup/import), dropping malformed entries. */
+export function sanitizeInvoiceCounters(raw: unknown): InvoiceCounters {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: InvoiceCounters = {};
+  for (const [series, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const rec = v as Record<string, unknown>;
+      if (typeof rec.year === 'number' && typeof rec.seq === 'number' && Number.isFinite(rec.seq) && rec.seq >= 0) {
+        out[series] = { year: rec.year, seq: rec.seq };
+      }
+    }
+  }
+  return out;
+}
+
+/** Per-series maximum of two counter records (later year wins, then higher seq). */
+export function mergeInvoiceCounters(a: InvoiceCounters, b: InvoiceCounters): InvoiceCounters {
+  const out: InvoiceCounters = { ...a };
+  for (const [series, entry] of Object.entries(b)) {
+    const prev = out[series];
+    if (!prev || entry.year > prev.year || (entry.year === prev.year && entry.seq > prev.seq)) {
+      out[series] = entry;
+    }
+  }
+  return out;
+}
+
+export function cleanInvoiceSeries(series: string): string {
+  const cleaned = (series ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  return cleaned || 'A';
+}
+
+/** Paid-final statuses that trigger correlative invoice numbering (deposit 'Señal pagada' does not). */
+export function isPaidPaymentStatus(status?: PaymentStatus): boolean {
+  return status === 'Pagada TPV' || status === 'Transferencia';
+}
+
+/**
+ * Next correlative invoice number: SERIES-YEAR-NNNN.
+ * `maxSeqInJobs` (highest seq already present in existing jobs for this
+ * series+year) prevents duplicate numbers when several PCs share data via
+ * folder sync and each keeps its own counter.
+ */
+export function nextInvoiceNumber(
+  counters: InvoiceCounters | null,
+  series: string,
+  now: Date,
+  maxSeqInJobs = 0
+): { number: string; counters: InvoiceCounters } {
+  const clean = cleanInvoiceSeries(series);
+  const year = now.getFullYear();
+  const prev = counters?.[clean];
+  const base = prev && prev.year === year ? prev.seq : 0;
+  const seq = Math.max(base, maxSeqInJobs) + 1;
+  return {
+    number: `${clean}-${year}-${String(seq).padStart(4, '0')}`,
+    counters: { ...(counters ?? {}), [clean]: { year, seq } },
+  };
+}
+
+/** Highest existing invoice seq for a series+year among jobs (for duplicate-safe numbering). */
+export function maxInvoiceSeqInJobs(jobs: VehicleJob[], series: string, year: number): number {
+  const prefix = `${cleanInvoiceSeries(series)}-${year}-`;
+  let max = 0;
+  for (const j of jobs) {
+    const candidates = [j.invoiceNumber, j.creditNoteNumber, ...(j.creditNotes ?? []).map((c) => c.number)];
+    for (const candidate of candidates) {
+      if (candidate?.startsWith(prefix)) {
+        const n = parseInt(candidate.slice(prefix.length), 10);
+        if (Number.isFinite(n) && n > max) max = n;
+      }
+    }
+  }
+  return max;
+}
+
+/** All credit notes of a job, normalizing the legacy single-note fields. */
+export function creditNotesOf(job: VehicleJob): CreditNote[] {
+  if (job.creditNotes && job.creditNotes.length > 0) return job.creditNotes;
+  if (job.creditNoteNumber) {
+    return [
+      {
+        number: job.creditNoteNumber,
+        forInvoice: job.creditNoteFor ?? job.invoiceNumber,
+        issuedAt: job.creditNoteIssuedAt,
+      },
+    ];
+  }
+  return [];
+}
+
+/** Total credited amount (incl. VAT). Legacy notes without amount count as the full invoice total. */
+export function creditedTotalEur(job: VehicleJob, invoiceTotalConIva: number): number {
+  return creditNotesOf(job).reduce((s, n) => s + (n.amountEur ?? invoiceTotalConIva), 0);
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Validates persisted/imported jobs. Corrupt individual entries are skipped
+ * (never discarding the valid ones); returns null only when nothing usable remains.
+ */
+export function sanitizeJobs(raw: unknown): VehicleJob[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const jobs: VehicleJob[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id) continue;
+    const job = entry as unknown as VehicleJob;
+    if (!Array.isArray(job.items) || !Array.isArray(job.pins) || !Array.isArray(job.zones) || !Array.isArray(job.dvi)) continue;
+    if (!isRecord(job.client) || !isRecord(job.technician) || !isRecord(job.config3D)) continue;
+    jobs.push({
+      ...job,
+      // Migrate legacy single credit-note fields into creditNotes[]
+      creditNotes: creditNotesOf(job),
+      warrantyUntilDate: typeof job.warrantyUntilDate === 'string' ? job.warrantyUntilDate : undefined,
+      warrantyUntilKm: Number.isFinite(job.warrantyUntilKm) ? job.warrantyUntilKm : undefined,
+      plate: typeof job.plate === 'string' ? job.plate : '—',
+      otNumber: typeof job.otNumber === 'string' ? job.otNumber : 'OT-—',
+      modelId: typeof job.modelId === 'string' && job.modelId ? job.modelId : INITIAL_JOBS[0].modelId,
+      km: Number.isFinite(job.km) ? job.km : 0,
+      hoursSpent: Number.isFinite(job.hoursSpent) ? job.hoursSpent : 0,
+      timerElapsedSec: Number.isFinite(job.timerElapsedSec) ? job.timerElapsedSec : 0,
+      timerRunning: false,
+    });
+  }
+  return jobs.length > 0 ? jobs : null;
+}
+
+/**
+ * Seals the legal repair warranty at invoice issuance: 3 months and +2.000 km
+ * from the invoiced job's odometer. Returns ISO date + km limit.
+ */
+export function warrantyTermsAtIssuance(jobKm: number, now: Date): { warrantyUntilDate: string; warrantyUntilKm: number } {
+  // +3 calendar months, clamping the day to the target month's last day (Jan 31 -> Apr 30)
+  const until = new Date(now.getFullYear(), now.getMonth() + 3, 1);
+  const lastDay = new Date(until.getFullYear(), until.getMonth() + 1, 0).getDate();
+  until.setDate(Math.min(now.getDate(), lastDay));
+  const iso = `${until.getFullYear()}-${String(until.getMonth() + 1).padStart(2, '0')}-${String(until.getDate()).padStart(2, '0')}`;
+  return { warrantyUntilDate: iso, warrantyUntilKm: Math.max(0, Number.isFinite(jobKm) ? jobKm : 0) + 2000 };
+}
+
+/**
+ * Finds the covering invoiced job for a returning vehicle (same plate):
+ * warranty still valid by date and odometer. Returns null when out of warranty.
+ */
+export function findWarrantyCover(
+  job: VehicleJob,
+  allJobs: VehicleJob[],
+  now: Date = new Date()
+): VehicleJob | null {
+  const plate = job.plate?.trim().toUpperCase();
+  if (!plate) return null;
+  const today = now.getTime();
+  for (const other of allJobs) {
+    if (other.id === job.id) continue;
+    if (other.plate?.trim().toUpperCase() !== plate) continue;
+    if (!other.invoiceNumber || !other.warrantyUntilDate) continue;
+    const until = new Date(other.warrantyUntilDate).getTime();
+    if (Number.isNaN(until) || until < today) continue;
+    if (typeof other.warrantyUntilKm === 'number' && Number.isFinite(other.warrantyUntilKm) && job.km > other.warrantyUntilKm) continue;
+    return other;
+  }
+  return null;
+}
+
+/** Amount still creditable against this invoice (>= 0). */
+export function remainingCreditableEur(job: VehicleJob, invoiceTotalConIva: number): number {
+  return Math.max(0, invoiceTotalConIva - creditedTotalEur(job, invoiceTotalConIva));
+}
+
+/**
+ * Net profit contribution of a job after credit notes: uninvoiced jobs count
+ * their full estimate; invoiced jobs scale down by the credited fraction
+ * (a fully rectified invoice contributes 0, not its original margin).
+ */
+export function adjustedNetProfit(
+  job: VehicleJob,
+  fin: { netProfitEst: number; totalConIva: number }
+): number {
+  if (!job.invoiceNumber || fin.totalConIva <= 0) return fin.netProfitEst;
+  const credited = Math.min(1, creditedTotalEur(job, fin.totalConIva) / fin.totalConIva);
+  return fin.netProfitEst * (1 - credited);
+}
+
+export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: WorkshopSettings, variant?: TrimVariantSpec) {
   const fin = computeOrderFinancials(job, settings.vatPct);
+  const notes = creditNotesOf(job);
+  const credited = creditedTotalEur(job, fin.totalConIva);
+  const creditVatDivisor = 1 + settings.vatPct / 100;
+  const creditBase = credited / creditVatDivisor;
+  const creditIva = credited - creditBase;
+  const netTotal = fin.totalConIva - credited;
   const win = window.open('', '_blank', 'width=900,height=900');
   if (!win) return;
-  const rowsHtml = job.items
-    .map(
-      (it) => `
+  const esc = escapeHtml;
+  const safeNum = (n: number) => (Number.isFinite(n) ? n : 0);
+  const money = (n: number) => formatEUR(safeNum(n));
+  const today = new Date().toLocaleDateString('es-ES');
+  const warrantyText = job.warrantyUntilDate
+    ? `Garantía sellada hasta el ${job.warrantyUntilDate}${job.warrantyUntilKm ? ` / ${safeNum(job.warrantyUntilKm).toLocaleString('es-ES')} km` : ''}.`
+    : 'Garantía legal de reparación 3 meses / 2.000 km.';
+  const docKind = job.invoiceNumber ? 'FACTURA' : 'RESGUARDO DE DEPÓSITO';
+
+  const rowsHtml =
+    job.items.length > 0
+      ? job.items
+          .map(
+            (it) => `
       <tr>
-        <td style="padding:8px;border-bottom:1px solid #e5e5e5;font-family:monospace;">${it.sku}</td>
-        <td style="padding:8px;border-bottom:1px solid #e5e5e5;">${it.name}</td>
-        <td style="padding:8px;border-bottom:1px solid #e5e5e5;text-align:center;">${it.qty}</td>
-        <td style="padding:8px;border-bottom:1px solid #e5e5e5;text-align:right;">${it.unitPrice.toFixed(2)} €</td>
-        <td style="padding:8px;border-bottom:1px solid #e5e5e5;text-align:right;font-weight:600;">${(it.qty * it.unitPrice).toFixed(2)} €</td>
+        <td class="mono">${esc(it.sku)}</td>
+        <td>${esc(it.name)}${it.category ? `<div class="sub">${esc(it.category)}${it.partStatus ? ` · ${esc(it.partStatus)}` : ''}</div>` : ''}</td>
+        <td class="num">${esc(safeNum(it.qty))}</td>
+        <td class="num">${money(it.unitPrice)}</td>
+        <td class="num strong">${money(safeNum(it.qty) * safeNum(it.unitPrice))}</td>
       </tr>`
-    )
-    .join('');
+          )
+          .join('')
+      : `<tr><td colspan="5" style="padding:14px;text-align:center;color:#777;">Sin partidas en esta orden.</td></tr>`;
+
+  const notesHtml =
+    notes.length > 0
+      ? `<div class="section-title">Rectificativas emitidas</div>
+  <table class="notes">
+    <thead><tr><th>N.º rectificativa</th><th>Sobre factura</th><th>Fecha</th><th class="r">Importe</th></tr></thead>
+    <tbody>${notes
+      .map(
+        (n) => `<tr><td class="mono">${esc(n.number)}</td><td>${esc(n.forInvoice ?? job.invoiceNumber ?? '—')}</td><td>${esc(n.issuedAt ?? '—')}</td><td class="num" style="color:#b91c1c;">-${money(n.amountEur ?? fin.totalConIva)}</td></tr>`
+      )
+      .join('')}</tbody>
+  </table>`
+      : '';
+
+  const signature = job.techSheet?.signatureDataUrl;
+  const signatureHtml =
+    signature && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/.test(signature)
+      ? `<img src="${esc(signature)}" decoding="async" alt="Firma del cliente"/>`
+      : '';
+
+  const infoRow = (label: string, value: string) =>
+    value && value !== '—' ? `<div class="info-row"><span>${label}</span><strong>${value}</strong></div>` : '';
 
   win.document.write(`<!doctype html>
-  <html lang="es"><head><meta charset="utf-8"><title>${job.otNumber} - ${job.plate}</title>
-  <style>body{font-family:Inter,Arial,sans-serif;color:#111;padding:32px;max-width:820px;margin:0 auto;}h1{margin:0;font-size:22px;}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px;}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;background:#f7f7f7;padding:14px;border-radius:10px;font-size:12px;}.totals{margin-top:18px;margin-left:auto;width:280px;font-size:13px;}.totals div{display:flex;justify-content:space-between;padding:4px 0;}.sig{margin-top:28px;border-top:1px dashed #999;padding-top:12px;display:flex;justify-content:space-between;font-size:11px;color:#555;}</style>
+  <html lang="es"><head><meta charset="utf-8"><title>${esc(job.otNumber)} - ${esc(job.plate)}</title>
+  <style>
+    @page{margin:12mm}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#161616;margin:0 auto;max-width:820px;font-size:12.5px;line-height:1.45}
+    .topbar{height:6px;background:#c84b24;margin-bottom:18px}
+    .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #161616;padding-bottom:14px}
+    .brand{display:flex;gap:12px;align-items:flex-start}
+    .logo{width:42px;height:42px;background:#c84b24;color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;border-radius:8px;flex-shrink:0}
+    .shop{font-size:21px;font-weight:800;margin:0;line-height:1.15}
+    .shop-sub{font-size:11.5px;color:#555;margin-top:5px;line-height:1.5}
+    .doc{text-align:right;flex-shrink:0}
+    .doc-kind{font-size:10.5px;letter-spacing:.14em;color:#c84b24;font-weight:800}
+    .doc-ot{font-size:21px;font-weight:800;margin-top:2px}
+    .doc-sub{font-size:11px;color:#666;margin-top:3px;line-height:1.5}
+    .doc-invoice{font-size:12.5px;font-weight:800;margin-top:6px;background:#161616;color:#fff;padding:4px 9px;border-radius:5px;display:inline-block}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+    .card{border:1px solid #e3e3e3;border-radius:10px;padding:13px 15px;background:#fbfbf9}
+    .card-title{font-size:10.5px;letter-spacing:.12em;font-weight:800;color:#c84b24;margin-bottom:8px}
+    .info-row{display:flex;justify-content:space-between;gap:14px;padding:3px 0;border-bottom:1px dotted #e7e7e7}
+    .info-row:last-child{border-bottom:none}
+    .info-row span{color:#666}
+    .info-row strong{text-align:right;font-weight:600}
+    .motivo{margin-top:14px;border-left:4px solid #c84b24;background:#fdf3ee;padding:10px 14px;border-radius:0 8px 8px 0}
+    .motivo span{font-size:10.5px;letter-spacing:.1em;font-weight:800;color:#c84b24}
+    table{width:100%;border-collapse:collapse;margin-top:18px;font-size:12.5px}
+    thead th{background:#161616;color:#fff;padding:9px 10px;text-align:left;font-weight:600}
+    tbody td{padding:8px 10px;border-bottom:1px solid #e8e8e8;vertical-align:top}
+    tbody tr:nth-child(even) td{background:#fafaf8}
+    tr{break-inside:avoid}
+    .mono{font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:11.5px;white-space:nowrap}
+    .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    th.num,thead .r{text-align:right}
+    .strong{font-weight:700}
+    .sub{font-size:10.5px;color:#888;margin-top:2px}
+    .section-title{font-size:11px;letter-spacing:.12em;font-weight:800;color:#b91c1c;margin-top:24px}
+    .notes{margin-top:8px}
+    .notes thead th{background:#b91c1c}
+    .totals{margin-top:16px;margin-left:auto;width:300px;font-size:13px}
+    .totals .trow{display:flex;justify-content:space-between;padding:4px 0}
+    .totals .grand{border-top:2px solid #161616;font-size:17px;padding-top:9px;margin-top:4px}
+    .totals .credit{color:#b91c1c}
+    .totals .net{border-top:2px solid #b91c1c;color:#b91c1c;font-size:16px;padding-top:8px;margin-top:2px}
+    .pay{margin-top:14px;font-size:12px;color:#444}
+    .pay strong{color:#161616}
+    .bottom{display:flex;justify-content:space-between;gap:28px;margin-top:30px;border-top:1px dashed #999;padding-top:16px}
+    .sig-block{width:300px}
+    .sig-label{font-size:11px;color:#555;margin-bottom:26px}
+    .sig-line{border-top:1px solid #161616;padding-top:5px;font-size:10.5px;color:#666}
+    .sig-block img{max-height:56px;max-width:280px;display:block}
+    .warranty{font-size:11.5px;color:#444;text-align:right;line-height:1.6;max-width:330px}
+    .warranty strong{color:#161616}
+    .foot{margin-top:26px;border-top:1px solid #e3e3e3;padding-top:9px;font-size:10px;color:#999;display:flex;justify-content:space-between}
+  </style>
   </head><body>
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:12px;">
-    <div><h1>${settings.shopName}</h1><div style="font-size:12px;color:#555;margin-top:4px;">NIF: ${settings.nif} · ${settings.address} · ${settings.phone}</div></div>
-    <div style="text-align:right;"><div style="font-size:18px;font-weight:800;">${job.otNumber}</div><div style="font-size:11px;color:#666;">Resguardo: ${job.techSheet?.depositReceiptCode ?? job.sealCode}</div></div>
+  <div class="topbar"></div>
+  <div class="head">
+    <div class="brand">
+      <div class="logo">B</div>
+      <div>
+        <h1 class="shop">${esc(settings.shopName)}</h1>
+        <div class="shop-sub">NIF: ${esc(settings.nif)}<br/>${esc(settings.address)}<br/>${esc(settings.phone)}</div>
+      </div>
+    </div>
+    <div class="doc">
+      <div class="doc-kind">${docKind}</div>
+      <div class="doc-ot">${esc(job.otNumber)}</div>
+      <div class="doc-sub">Resguardo: ${esc(job.techSheet?.depositReceiptCode ?? job.sealCode)}<br/>Emitido: ${today}</div>
+      ${job.invoiceNumber ? `<div><span class="doc-invoice">Factura ${esc(job.invoiceNumber)}${job.invoiceIssuedAt ? ` · ${esc(job.invoiceIssuedAt)}` : ''}</span></div>` : ''}
+    </div>
   </div>
   <div class="grid">
-    <div><strong>Vehículo:</strong> ${model.brandName} ${model.modelName}<br/><strong>Matrícula:</strong> ${job.plate} · <strong>Km:</strong> ${job.km.toLocaleString('es-ES')} km<br/><strong>VIN:</strong> ${job.techSheet?.vin ?? '—'} · <strong>Par OEM:</strong> ${model.oem.wheelTorqueNm}</div>
-    <div><strong>Cliente:</strong> ${job.client.name}<br/><strong>NIF/CIF:</strong> ${job.techSheet?.nifCif ?? '—'} · <strong>Tel:</strong> ${job.client.phone}<br/><strong>Box:</strong> ${job.bay} · <strong>Entrega:</strong> ${job.etd}</div>
+    <div class="card">
+      <div class="card-title">VEHÍCULO</div>
+      ${infoRow('Vehículo', `${esc(model.brandName)} ${esc(model.modelName)}${model.trim ? ` ${esc(model.trim)}` : ''}`)}
+      ${infoRow('Variante', variant ? `${esc(variant.name)} · ${esc(variant.power)} · ${esc(variant.torque)}` : '')}
+      ${infoRow('Matrícula', esc(job.plate))}
+      ${infoRow('Kilometraje', `${safeNum(job.km).toLocaleString('es-ES')} km`)}
+      ${infoRow('VIN', esc(job.techSheet?.vin ?? '—'))}
+      ${infoRow('Par OEM', esc(model.oem.wheelTorqueNm))}
+      ${infoRow('Aceite / Refrigerante', esc(model.oem.oilOrCoolantSpec))}
+      ${infoRow('Próxima ITV', esc(job.techSheet?.nextItvDate ?? '—'))}
+      ${infoRow('Box', esc(job.bay))}
+    </div>
+    <div class="card">
+      <div class="card-title">CLIENTE</div>
+      ${infoRow('Nombre', esc(job.client.name))}
+      ${infoRow('NIF/CIF', esc(job.techSheet?.nifCif ?? '—'))}
+      ${infoRow('Teléfono', esc(job.client.phone))}
+      ${infoRow('Email', esc(job.techSheet?.clientEmail ?? '—'))}
+      ${infoRow('Servicio', esc(job.serviceType))}
+      ${infoRow('Técnico', esc(job.technician?.name ?? '—'))}
+      ${infoRow('Entrada', esc(job.techSheet?.entryTimestamp ?? '—'))}
+      ${infoRow('Entrega est.', esc(job.etd))}
+    </div>
   </div>
+  ${job.techSheet?.clientSymptom ? `<div class="motivo"><span>MOTIVO DE ENTRADA</span><br/>${esc(job.techSheet.clientSymptom)}</div>` : ''}
   <table>
-    <thead><tr style="background:#111;color:#fff;"><th style="padding:8px;text-align:left;">Ref. OEM</th><th style="padding:8px;text-align:left;">Concepto</th><th style="padding:8px;">Ud.</th><th style="padding:8px;text-align:right;">Precio</th><th style="padding:8px;text-align:right;">Importe</th></tr></thead>
+    <thead><tr><th style="width:118px;">Ref. OEM</th><th>Concepto</th><th class="num" style="width:52px;">Ud.</th><th class="num" style="width:96px;">Precio</th><th class="num" style="width:104px;">Importe</th></tr></thead>
     <tbody>${rowsHtml}</tbody>
   </table>
+  ${notesHtml}
   <div class="totals">
-    <div><span>Base imponible:</span><strong>${fin.baseImponible.toFixed(2)} €</strong></div>
-    ${fin.discountPct > 0 ? `<div><span>Descuento (${fin.discountPct}%):</span><span>-${fin.discountEur.toFixed(2)} €</span></div>` : ''}
-    <div><span>IVA (${settings.vatPct}%):</span><strong>${fin.ivaEur.toFixed(2)} €</strong></div>
-    <div style="border-top:2px solid #111;font-size:16px;padding-top:8px;"><span>TOTAL:</span><strong>${fin.totalConIva.toFixed(2)} €</strong></div>
+    <div class="trow"><span>Base imponible</span><strong>${money(fin.baseImponible)}</strong></div>
+    ${fin.discountPct > 0 ? `<div class="trow"><span>Descuento (${esc(fin.discountPct)}%)</span><span>−${money(fin.discountEur)}</span></div>` : ''}
+    <div class="trow"><span>IVA (${settings.vatPct}%)</span><strong>${money(fin.ivaEur)}</strong></div>
+    <div class="trow grand"><span>TOTAL</span><strong>${money(fin.totalConIva)}</strong></div>
+    ${notes.length > 0 ? `<div class="trow credit"><span>Base rectificada</span><strong>−${money(creditBase)}</strong></div><div class="trow credit"><span>IVA rectificado</span><strong>−${money(creditIva)}</strong></div><div class="trow credit"><span>Total rectificativas</span><strong>−${money(credited)}</strong></div><div class="trow net"><span>TOTAL NETO</span><strong>${money(netTotal)}</strong></div>` : ''}
   </div>
-  <div class="sig">
-    <div>Firma conformidad cliente / Resguardo de depósito:${job.techSheet?.signatureDataUrl ? `<br/><img src="${job.techSheet.signatureDataUrl}" style="height:48px;margin-top:6px;"/>` : '<br/><br/>_______________________'}</div>
-    <div style="text-align:right;">Garantía legal de reparación 3 meses / 2.000 km.<br/>Recambios originales OEM 2 años.</div>
+  <div class="pay">Estado de pago: <strong>${esc(job.paymentStatus ?? 'Pendiente')}</strong>${job.invoiceNumber && job.warrantyUntilDate ? ` · <strong>Garantía de reparación incluida</strong> hasta el ${esc(job.warrantyUntilDate)}${job.warrantyUntilKm ? ` (${safeNum(job.warrantyUntilKm).toLocaleString('es-ES')} km)` : ''}` : ''}</div>
+  <div class="bottom">
+    <div class="sig-block">
+      <div class="sig-label">Firma de conformidad del cliente / Resguardo de depósito</div>
+      ${signatureHtml}
+      <div class="sig-line">El cliente</div>
+    </div>
+    <div class="warranty"><strong>Garantía</strong><br/>${esc(warrantyText)}<br/>Recambios originales OEM: 2 años.</div>
   </div>
+  <div class="foot"><span>${esc(settings.shopName)} · NIF ${esc(settings.nif)} · ${esc(settings.address)}</span><span>${esc(job.otNumber)} · ${esc(job.plate)} · Página 1</span></div>
   <script>window.onload=()=>window.print();</script>
   </body></html>`);
   win.document.close();
 }
-
 export const SERVICE_PACK_TEMPLATES: {
   id: string;
   name: string;
@@ -257,157 +827,4 @@ export const COMMON_DTC_PRESETS = [
   { code: 'C1201', module: 'ABS / ESP', description: 'Sensor velocidad rueda delantera derecha señal irregular', severity: 'critical' as const },
   { code: 'P0A80', module: 'Batería HV', description: 'Desequilibrio de módulo de batería de alta tensión', severity: 'critical' as const },
   { code: 'U0100', module: 'CAN Gateway', description: 'Pérdida comunicación temporal con módulo ECM/PCM', severity: 'warn' as const },
-];
-
-export const IMPROVEMENTS_100_GROUPS = [
-  {
-    group: '1. Motor 3D Fotorrealista & Modelos HD (1–10)',
-    items: [
-      'Modelos .GLB HD de mayor poligonaje (S-Class 11MB, RS5 10MB, GT3 RS, GR Yaris)',
-      'Estudio fotográfico procedural con softboxes LED en PMREMGenerator',
-      'Sombra de contacto AO realista bajo chasis y neumáticos',
-      'Mejora PBR automática (clearcoat, envMapIntensity, exposición fílmica)',
-      'Iluminación 3 puntos + foco inferior de inspección bajo elevador',
-      'Animación suave lerp del elevador hidráulico',
-      'Enfoque automático de cámara 3D al hacer clic en un pin de daño',
-      'Elevador hidráulico 3D realista con tacos de goma y pórtico',
-      '3 presets de luz de cabina (Luz Día 5600K, Swirls 6500K, Showroom 3800K)',
-      'Pausa automática WebGL en pestaña oculta + reset rápido cámara',
-    ],
-  },
-  {
-    group: '2. Gestión Real de Taller & Persistencia (11–20)',
-    items: [
-      'Persistencia real automática en localStorage',
-      'Restauración 1-clic de datos de demostración en Ajustes',
-      'Cronómetro real de mano de obra Play/Pausa por box',
-      'Tarifa €/hora configurable por taller',
-      'Desglose fiscal español (Base imponible, Descuento %, IVA 21%, Total)',
-      'Impresión/Exportación PDF profesional de Orden y Presupuesto',
-      'Exportación real de todas las órdenes a CSV/Excel',
-      'Búsqueda global instantánea (Ctrl+K) por matrícula, VIN, cliente u OT',
-      'Cambio rápido de estado de OT desde el box',
-      'Reasignación en vivo de Box y Técnico sin recrear OT',
-    ],
-  },
-  {
-    group: '3. Recepción Legal y Ficha Técnica (21–30)',
-    items: [
-      'Validador VIN 17 caracteres + decodificador automático fabricante WMI',
-      'Formateo y validación de matrícula en recepción',
-      'Firma digital real dibujable en <canvas> por el cliente',
-      'Semáforo automático de vigencia ITV (Vigente / Próxima / Caducada)',
-      'Checklist inventario recepción (2ª llave, antirrobo, V16, documentación)',
-      'Registro de testigos activos en cuadro vinculados al DVI',
-      'Resguardo de Depósito automático RD-2026-XXXX',
-      'Indicador de coche de sustitución asignado',
-      'Edición de ficha técnica y notas dentro del box',
-      'Bitácora cronológica de auditoría de eventos de la OT',
-    ],
-  },
-  {
-    group: '4. Diagnosis OBD-II, DVI y Seguridad HV/EV (31–40)',
-    items: [
-      'Registro y borrado de códigos DTC OBD-II (P0300, P0420, P0A80...)',
-      'Medidor interactivo de dibujo de neumáticos (4 ruedas en mm)',
-      'Medidor interactivo de desgaste de pastillas de freno (Del/Tras mm)',
-      'Lectura de salud de batería 12V y HV (SoH %)',
-      'Protocolo de seguridad Alta Tensión (MSD, guantes clase 0, zona balizada)',
-      'Checklist de líquidos y niveles técnicos',
-      'Verificación de par de apriete OEM exacto por modelo (Nm)',
-      'Registro de espesor de laca en micrómetros (µm) por panel',
-      'Conversión 1-clic de hallazgo en línea de presupuesto extra',
-      'Índice global de Salud del Vehículo (0–100 pts) en tiempo real',
-    ],
-  },
-  {
-    group: '5. Catálogo OEM, Recambios y Packs (41–50)',
-    items: [
-      'Cálculo automático de margen neto en recambios (€ y %)',
-      '26 marcas de taller y 221 modelos con 107 .GLB exactos',
-      'Filtro de recambios por disponibilidad y categoría',
-      'Seguimiento de estado por pieza (Pendiente → Pedida → Recibida → Montada)',
-      'Alerta visual de piezas pendientes en el box',
-      '4 Packs de Mantenimiento 1-clic (Revisión, Frenos, EV 30k, Detailing)',
-      'Comparador de variantes Standard / Comfort / Premium / Sport',
-      'Selector de variantes sincronizado entre Boxes, OEM y Estudio 3D',
-      'Enlaces directos a portales oficiales OEM (PartsLink24, Tesla EPC, Service Box...)',
-      'Garantía legal de recambios y mano de obra impresa en PDF',
-    ],
-  },
-  {
-    group: '6. Expediente Visual, Fotos Reales y Facturas (51–60)',
-    items: [
-      'Subida múltiple de fotos reales de piezas dañadas/nuevas',
-      'Selector de categoría por foto y pie de foto editable',
-      'Control de visibilidad por foto (Portal Cliente vs Interno)',
-      'Lightbox de inspección fotográfica a pantalla completa',
-      'Subida de facturas PDF / Albaranes / ITV con suma de costes',
-      'Enlace directo de apertura/descarga de documentos adjuntos',
-      'Botón "Guardar Captura 3D en Expediente" 1-clic desde el visor',
-      'Pines de daño 3D con posicionamiento raycast y edición',
-      'Contador de fotos y facturas en tiempo real',
-      'Resguardo imprimible con firma digital incrustada',
-    ],
-  },
-  {
-    group: '7. Comunicación y Portal del Cliente WhatsApp (61–70)',
-    items: [
-      'Botón directo Abrir WhatsApp (wa.me) con mensaje personalizado',
-      'Copia 1-clic de enlace del Portal Cliente al portapapeles',
-      'Aprobación en 1 clic de extras desde el Portal Cliente',
-      'Botón Rechazar extra (registro legal de declinación)',
-      'Galería de fotos reales compartidas en vivo con el cliente',
-      'Progreso visual por fases y ETD en el Portal Cliente',
-      'Desglose fiscal con IVA visible para el cliente',
-      'Valoración de satisfacción del cliente (1–5 estrellas)',
-      'Etiqueta de cliente VIP prioritario',
-      'Control de servicio Valet (dirección y km)',
-    ],
-  },
-  {
-    group: '8. Rentabilidad, KPIs y Control Financiero (71–80)',
-    items: [
-      'Panel financiero en vivo: Base imponible, IVA y Beneficio estimado',
-      'Eficiencia de taller (horas facturadas vs reales)',
-      'Desglose de ingresos por categoría (Piezas, Mano de obra, Detailing)',
-      'Tasa de conversión y € extra generados por DVI',
-      'Control de estado de pago por OT (Pendiente / Señal / TPV / Transferencia)',
-      'Mapa de planta interactivo de ocupación de 6 boxes',
-      'Carga de trabajo por técnico especialista',
-      'Filtro por estado y exportación CSV en Órdenes',
-      'Reapertura y edición directa de cualquier orden',
-      'Ticket medio del taller calculado en vivo',
-    ],
-  },
-  {
-    group: '9. Agenda de Boxes y Planificación (81–90)',
-    items: [
-      'Alta rápida de nuevas citas en la Agenda diaria',
-      'Conversión 1-clic de cita de Agenda a Entrada en Box',
-      'Filtro de agenda por Box y Técnico',
-      'Indicador de boxes libres en mapa de planta',
-      'Cambio de estado de citas en vivo',
-      'Selector multi-sede funcional (Madrid / Barcelona / Valencia)',
-      'Recordatorio de intervalo oficial OEM por modelo',
-      'Control visual de ETD y alertas de entrega',
-      'Notas rápidas persistentes del Jefe de Taller por vehículo',
-      'Centro de Notificaciones desplegable en la campana superior',
-    ],
-  },
-  {
-    group: '10. Experiencia Darkstar Pro, Atajos y Calidad (91–100)',
-    items: [
-      'Atajos de teclado reales (Ctrl+K buscar, Esc cerrar modales)',
-      'Alternador en vivo Darkstar Black / Alabaster Light',
-      'Estudio 3D dedicado con modificador de pintura, llantas y elevador',
-      'Modal de Configuración del Taller (NIF, dirección, €/h, IVA %)',
-      'Indicador de calidad 3D (3D Exacto vs Silueta a escala)',
-      'Panel interactivo de auditoría de las 100 mejoras activas',
-      'Confirmación inteligente al liberar box con checks pendientes',
-      'Copia 1-clic de matrícula y VIN en cabecera',
-      'Importador propio de archivos .GLB / .GLTF locales',
-      'Cero errores de consola y build optimizado con Draco + Meshopt',
-    ],
-  },
 ];

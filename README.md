@@ -1,6 +1,6 @@
 # Bayzen — SaaS de Gestión de Talleres Mecánicos, Detailing y Estudio 3D
 
-**Bayzen** es una aplicación web para talleres mecánicos, centros de *detailing* y concesionarios: gestión operativa diaria (órdenes, inventario, facturación correlativa con garantía, portal del cliente) sin backend —los datos viven en tu navegador y, si quieres, en una carpeta compartida sincronizada entre equipos— combinada con un **Estudio 3D interactivo en WebGL** y un catálogo OEM auditado de **56 marcas y 569 modelos** (**442 modelos `.GLB` 3D reales verificados**).
+**Bayzen** es una aplicación web para talleres mecánicos, centros de *detailing* y concesionarios: gestión operativa diaria (órdenes, inventario, facturación correlativa con garantía, portal del cliente) sin backend —los datos viven en tu navegador y, si quieres, en una carpeta compartida sincronizada entre equipos— combinada con un **Estudio 3D interactivo en WebGL** y un catálogo OEM auditado de **72 marcas y 623 modelos** (**442 modelos `.GLB` 3D reales verificados**).
 
 Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, funciona en `file://`) o servido desde cualquier hosting estático como PWA.
 
@@ -40,13 +40,13 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 - Al montar una pieza de una orden, el stock se descuenta y se registra el movimiento («Salida»).
 
 ### 6. Catálogo OEM (`Recambios OEM`)
-- **56 marcas** con las 20 más habituales en taller primero; variantes de serie (Standard/Comfort/Premium/Performance) con potencia, 0–100, consumo WLTP y PVP orientativo.
+- **72 marcas** con las 20 más habituales en taller primero; variantes de serie (Standard/Comfort/Premium/Performance) con potencia, 0–100, consumo WLTP y PVP orientativo.
 - Especificaciones de fábrica (aceite/refrigerante, par de apriete, neumáticos), colores OEM aplicables al 3D y tabla de recambios con enlaces oficiales y alta en 1 clic a la orden activa.
 
 ### 7. Estudio 3D (`Estudio 3D`)
 - **Motor Three.js / WebGL fotorrealista**: entorno PMREM tipo túnel de luz, iluminación de 4 puntos con contraluz, teleobjetivo 32°, sombras suaves 2048², AO de contacto y suelos PBR procedurales (Showroom, Detailing LED, Box Taller).
 - Acabados PBR con *clearcoat* (Brillo, Metalizado, Satinado, Mate, Cromo), colores OEM, tintado de cristales IR, llantas y pinzas configurables, elevador hidráulico y suspensión coilovizada animados, **pines de daño 3D** aprobables como extras, presets de cámara, rotación 360° y vista de chasis X-Ray.
-- **Catálogo auditado**: 442 modelos con `.GLB` real verificado; las escenas rotas detectadas en navegador (relojes de producto, silos, dioramas, explotados…) y los 127 modelos sin GLB libre se muestran **honestamente como silueta a escala real en mm**, con importación de `.GLB` propio (se guarda en IndexedDB, sobrevive recargas y viaja en la copia sincronizada).
+- **Catálogo auditado**: 442 modelos con `.GLB` real verificado; las escenas rotas detectadas en navegador (relojes de producto, silos, dioramas, explotados…) y los 181 modelos sin GLB libre se muestran **honestamente como silueta a escala real en mm**, con importación de `.GLB` propio (se guarda en IndexedDB, sobrevive recargas y viaja en la copia sincronizada).
 - **9 modelos de España servidos embebidos** (Draco, ~0,5 MB c/u) para que el HTML único funcione también en `file://`.
 - Carga diferida del chunk del Estudio (solo al abrir la pestaña), precarga Draco y pausa de frames en idle.
 
@@ -58,7 +58,7 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 - Citas por box y hora; alta rápida de huecos y salto a la orden del vehículo desde la agenda.
 
 ### 10. Temas, acabado y accesibilidad
-- **3 superficies** (*tonal layering*): Obsidiana, Grafito y Taller Día; **5 acentos** de color. Tipografía IBM Plex Sans/Mono, rejilla de 8 pt, sombras ambientales, fílm grain al 2%.
+- **Estilo único shadcn** (zinc neutro, bordes finos, radios contenidos) sobre la base tonal de la app. Tipografía IBM Plex Sans/Mono, rejilla de 8 pt, sombras ambientales, fílm grain al 2%.
 - Accesibilidad auditada: skip-link «Saltar al contenido», modales con trampa de foco y Escape, lightbox cerrable con Escape, landmarks etiquetados, `aria-pressed` en toggles, `aria-live` en avisos, contraste **AA verificado en los 3 temas**, `prefers-reduced-motion`, iconos decorativos ocultos a lectores de pantalla y **0 campos sin etiqueta** (escáner automatizado en CI local de desarrollo).
 
 ---
@@ -123,7 +123,7 @@ src/
 │   ├── WorkshopSettingsModal.tsx  # Datos fiscales, serie de factura, tema y sincronización
 │   ├── ErrorBoundary.tsx          # Fronteras de error con reintento por vista
 │   └── ResolvedImage.tsx          # Imágenes con resolución idb:
-├── data/                          # 56 marcas, 569 modelos, OEM, inventario y seeds
+├── data/                          # 72 marcas, 623 modelos, OEM, inventario y seeds
 │   └── localGlbEmbeds.ts          # Los 9 GLB de España embebidos para file://
 ├── types/workshop.ts              # Tipos del dominio (órdenes, inventario, facturación)
 └── utils/
@@ -137,4 +137,4 @@ src/
 
 - Un navegador por equipo: la «autoridad» de contadores es por escaneo + merge, no central. Dos equipos emitiendo el mismo número offline se detecta como conflicto manual, nunca se fusiona en silencio.
 - La sincronización por carpeta es por fichero compartido (no multiusuario en tiempo real) y el picker real requiere Chrome/Edge con clic del usuario.
-- 127 de 569 modelos se muestran como silueta a escala por no existir GLB con licencia libre utilizable.
+- 181 de 623 modelos se muestran como silueta a escala por no existir GLB con licencia libre utilizable.

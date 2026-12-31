@@ -83,6 +83,9 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
                   </div>
                   <input
                     type="range"
+                    name={`tireDepth-${w.k}`}
+                    aria-valuetext={`${v.toFixed(1)} milímetros`}
+                    aria-label={`Profundidad de dibujo ${w.label} en milímetros`}
                     min={0.8}
                     max={8.0}
                     step={0.1}
@@ -113,8 +116,10 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
                   {brakes.frontMm.toFixed(1)} mm
                 </span>
               </div>
-              <input
+              <input name="grosordepastilladelejedelanteroenmilímet"
                 type="range"
+                aria-valuetext={`${brakes.frontMm.toFixed(1)} milímetros`}
+                aria-label="Grosor de pastilla del eje delantero en milímetros"
                 min={1}
                 max={12}
                 step={0.5}
@@ -135,8 +140,10 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
                   {brakes.rearMm.toFixed(1)} mm
                 </span>
               </div>
-              <input
+              <input name="grosordepastilladelejetraseroenmilímetro"
                 type="range"
+                aria-valuetext={`${brakes.rearMm.toFixed(1)} milímetros`}
+                aria-label="Grosor de pastilla del eje trasero en milímetros"
                 min={1}
                 max={12}
                 step={0.5}
@@ -170,7 +177,7 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
                 }));
                 onNotify('Memoria DTC borrada');
               }}
-              className="text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4"
+              className="text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4 transition-colors active:scale-[0.98]"
             >
               Marcar todos como borrados
             </button>
@@ -178,7 +185,8 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <select
+          <select name="códigodtcpredefinido"
+            aria-label="Código DTC predefinido"
             value={selectedPreset}
             onChange={(e) => setSelectedPreset(e.target.value)}
             className="flex-1 min-w-[200px] px-2.5 py-1.5 bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]"
@@ -189,19 +197,18 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
               </option>
             ))}
           </select>
-          <input
+          <input name="códigop0171"
             type="text"
             value={customCode}
             onChange={(e) => setCustomCode(e.target.value)}
             placeholder="Código (P0171)"
-            className="w-44 px-2.5 py-1.5 font-mono-num uppercase bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
-          />
+            className="w-44 px-2.5 py-1.5 font-mono-num uppercase bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Código (P0171)" />
           <button
             type="button"
             onClick={handleAddDtc}
-            className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] hover:border-[var(--border-strong)] text-[var(--ink-primary)] font-medium inline-flex items-center gap-1"
+            className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] hover:border-[var(--border-strong)] text-[var(--ink-primary)] font-medium inline-flex items-center gap-1 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" /> Registrar
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Registrar
           </button>
         </div>
 
@@ -221,19 +228,21 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
                   >
                     {d.code}
                   </span>
-                  <span className="text-[var(--ink-primary)] truncate">{d.description}</span>
+                  <span className="text-[var(--ink-primary)] truncate" title={d.description}>{d.description}</span>
                 </div>
                 <button
                   type="button"
+                  aria-label={`Eliminar DTC ${d.code}`}
+                  title="Eliminar DTC"
                   onClick={() =>
                     onUpdateJob((j) => ({
                       ...j,
                       dtcCodes: (j.dtcCodes ?? []).filter((x) => x.id !== d.id),
                     }))
                   }
-                  className="text-[var(--ink-muted)] hover:text-red-500"
+                  className="text-[var(--ink-muted)] hover:text-red-500 transition-colors active:scale-[0.98]"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -262,6 +271,7 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
               >
                 <input
                   type="checkbox"
+                  name={`hv-${step.k}`}
                   checked={hv[step.k]}
                   onChange={() =>
                     onUpdateJob((j) => ({ ...j, hvSafety: { ...hv, [step.k]: !hv[step.k] } }))
@@ -281,13 +291,12 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
         <label className="headline-tight block text-sm font-semibold text-[var(--ink-primary)]">
           Notas internas del mecánico
         </label>
-        <textarea
+        <textarea name="observacionestécnicasavisosparalaentrega"
           rows={3}
           value={job.chiefNotes ?? ''}
           onChange={(e) => onUpdateJob((j) => ({ ...j, chiefNotes: e.target.value }))}
           placeholder="Observaciones técnicas, avisos para la entrega o próximos mantenimientos..."
-          className="w-full px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
-        />
+          className="w-full px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Observaciones técnicas, avisos para la entrega o próximos mantenimientos..." />
       </div>
     </div>
   );

@@ -1,12 +1,16 @@
 import React, { useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   Camera,
   Check,
   Crosshair,
+  ExternalLink,
   Eye,
   Layers,
+  LayoutGrid,
   Lightbulb,
   Package,
+  Plus,
   RotateCw,
   Search,
   Sliders,
@@ -15,11 +19,13 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
+  ALL_CAR_MODELS,
   BRAND_PACKS,
   CALIPER_COLORS,
   PAINT_SWATCHES,
   WHEEL_COLORS,
 } from '../data/carPacks';
+import { formatEUR } from '../utils/workshopUtils';
 import type {
   BayEnvironment,
   BrandPackId,
@@ -27,11 +33,13 @@ import type {
   Car3DConfig,
   CarModelSpec,
   DamagePin,
+  OemSparePart,
   PaintFinish,
   SpoilerType,
   WheelStyle,
 } from '../types/workshop';
 import { Car3DViewport, type Car3DViewportHandle } from './Car3DViewport';
+import { BrandLogo } from './BrandLogo';
 
 interface Studio3DWorkspaceProps {
   activeModel: CarModelSpec;
@@ -43,6 +51,7 @@ interface Studio3DWorkspaceProps {
   onChangeConfig: (patch: Partial<Car3DConfig>) => void;
   onAddPinAt: (pos: [number, number, number]) => void;
   onApplyToBay?: () => void;
+  onAddPartToOrder?: (part: OemSparePart) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -92,10 +101,14 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   onChangeConfig,
   onAddPinAt,
   onApplyToBay,
+  onAddPartToOrder,
   onNotify,
 }) => {
   const viewportRef = useRef<Car3DViewportHandle>(null);
   const [selectedBrand, setSelectedBrand] = useState<BrandPackId | 'all'>('all');
+  const [compareId, setCompareId] = useState<string>('');
+  const compareModel = ALL_CAR_MODELS.find((m) => m.id === compareId);
+  const selectedPack = BRAND_PACKS.find((p) => p.id === selectedBrand);
   const [onlyExact3D, setOnlyExact3D] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [pinMode, setPinMode] = useState(false);
@@ -151,7 +164,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
       <div className="lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 flex flex-col max-h-[calc(100vh-112px)]">
         <div className="flex items-center justify-between mb-2.5">
           <div className="flex items-center gap-2">
-            <Package className="w-4 h-4 text-[#C84B24]" />
+            <Package className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
             <h2 className="font-display font-bold text-sm text-[#1A1918]">
               Packs 3D de Marcas
             </h2>
@@ -162,8 +175,8 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         </div>
 
         {onImportCustomGlb && (
-          <label className="mb-2.5 flex items-center justify-center gap-1.5 w-full py-1.5 px-3 rounded-xl border border-dashed border-[#C84B24]/60 bg-[#FFF8F5] hover:bg-[#FFF1EA] text-[#C84B24] text-xs font-semibold cursor-pointer transition">
-            <Upload className="w-3.5 h-3.5" />
+          <label className="mb-2.5 flex items-center justify-center gap-1.5 w-full py-1.5 px-3 rounded-xl border border-dashed border-[#C84B24]/60 bg-[#FFF8F5] hover:bg-[#FFF1EA] text-[#B13E1B] text-xs font-semibold cursor-pointer transition">
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             Importar .GLB / .GLTF propio
             <input
               type="file"
@@ -183,8 +196,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setOnlyExact3D(true)}
-            className={`py-1 rounded-lg transition ${
-              onlyExact3D ? 'bg-white text-emerald-700 shadow-2xs' : 'text-[#76716A]'
+            aria-pressed={onlyExact3D}
+            className={`active:scale-[0.98] py-1 rounded-lg transition ${
+              onlyExact3D ? 'bg-white text-emerald-700 shadow-2xs' : 'text-[#76716A] hover:text-[#1A1918] hover:bg-white/70'
             }`}
           >
             Solo 3D Exacto ({totalExact3D})
@@ -192,8 +206,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => setOnlyExact3D(false)}
-            className={`py-1 rounded-lg transition ${
-              !onlyExact3D ? 'bg-white text-[#1A1918] shadow-2xs' : 'text-[#76716A]'
+            aria-pressed={!onlyExact3D}
+            className={`active:scale-[0.98] py-1 rounded-lg transition ${
+              !onlyExact3D ? 'bg-white text-[#1A1918] shadow-2xs' : 'text-[#76716A] hover:text-[#1A1918] hover:bg-white/70'
             }`}
           >
             Todos ({BRAND_PACKS.reduce((s, p) => s + p.models.length, 0)})
@@ -202,54 +217,57 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
 
         {/* Search */}
         <div className="relative mb-2.5">
-          <Search className="w-3.5 h-3.5 text-[#8A847C] absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[#76716A] absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
-            type="text"
+            type="search"
+            name="modelSearch"
+            enterKeyHint="search"
+            spellCheck={false}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar modelo o marca..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-lg focus:outline-none focus:border-[#C84B24]"
-          />
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-lg focus:outline-none focus:border-[#C84B24]" aria-label="Buscar modelo o marca..." />
         </div>
 
-        {/* Brand Filter Pills */}
-        <div className="flex flex-wrap gap-1 mb-3 max-h-24 overflow-y-auto pr-1">
-          <button
-            type="button"
-            onClick={() => setSelectedBrand('all')}
-            className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
-              selectedBrand === 'all'
-                ? 'bg-[#1A1918] text-white'
-                : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
-            }`}
+        {/* Brand filter: one quiet select with the selected brand's logo */}
+        <div className="flex items-center gap-2 mb-3">
+          <span
+            aria-hidden="true"
+            className="w-10 h-10 shrink-0 rounded-xl border border-[#E9E4DC] bg-white flex items-center justify-center"
           >
-            Todos
-          </button>
-          {BRAND_PACKS.map((pack) => (
-            <button
-              key={pack.id}
-              type="button"
-              onClick={() => setSelectedBrand(pack.id)}
-              className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition ${
-                selectedBrand === pack.id
-                  ? 'bg-[#C84B24] text-white'
-                  : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
-              }`}
-            >
-              {pack.name.replace(' Pack', '')}
-            </button>
-          ))}
+            {selectedBrand === 'all' || !selectedPack ? (
+              <LayoutGrid className="w-5 h-5 text-[#76716A]" aria-hidden="true" />
+            ) : (
+              <BrandLogo packId={selectedPack.id} packName={selectedPack.name} className="w-7 h-7" />
+            )}
+          </span>
+          <select
+            value={selectedBrand}
+            onChange={(e) => setSelectedBrand(e.target.value as BrandPackId | 'all')}
+            aria-label="Filtrar por marca"
+            className="flex-1 min-w-0 px-2.5 py-2.5 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-xl text-[#4A4640] focus:outline-none focus:border-[#C84B24]"
+          >
+            <option value="all">Todas las marcas ({BRAND_PACKS.length})</option>
+            {BRAND_PACKS.map((pack) => (
+              <option key={pack.id} value={pack.id}>
+                {pack.name.replace(' Pack', '')} ({pack.models.length})
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Pack Models List */}
-        <div className="overflow-y-auto space-y-3 pr-1 flex-1">
+        <div tabIndex={0} aria-label="Catálogo de modelos 3D" className="modal-scroll overflow-y-auto space-y-3 pr-1 flex-1">
           {filteredPacks.map((pack) => (
             <div key={pack.id} className="space-y-1.5">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A847C]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#76716A] inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="inline-flex">
+                    <BrandLogo packId={pack.id} packName={pack.name} className="w-4 h-4" />
+                  </span>
                   {pack.name}
                 </span>
-                <span className="text-[10px] text-[#A29C93]">{pack.country}</span>
+                <span className="text-[10px] text-[#76716A]">{pack.country}</span>
               </div>
               {pack.models.map((model) => {
                 const isSelected = model.id === activeModel.id;
@@ -257,11 +275,12 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   <button
                     key={model.id}
                     type="button"
+                    aria-current={isSelected ? 'true' : undefined}
                     onClick={() => {
                       setVariantIdx(0);
                       onSelectModel(model, true);
                     }}
-                    className={`w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+                    className={`cv-auto active:scale-[0.98] w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
                       isSelected
                         ? 'bg-[#FFF7F4] border-[#C84B24] shadow-xs'
                         : 'bg-[#FAF9F6] border-[#ECE7DF] hover:border-[#D5CEC4]'
@@ -269,14 +288,15 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
+                        aria-hidden="true"
                         className="w-7 h-7 rounded-lg border border-black/10 shrink-0 shadow-inner flex items-center justify-center text-[9px] font-bold text-white"
                         style={{ backgroundColor: model.defaultColor }}
                       >
                         {model.badgeText}
                       </span>
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[#1A1918] truncate flex items-center gap-1.5">
-                          <span className="truncate">{model.brandName} {model.modelName}</span>
+                        <div className="text-xs font-semibold text-[#1A1918] truncate flex items-center gap-1.5" title={`${model.brandName} ${model.modelName}`}>
+                          <span className="truncate" title={`${model.brandName} ${model.modelName}`}>{model.brandName} {model.modelName}</span>
                           {model.hasExactGlb !== false ? (
                             <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 shrink-0">
                               3D
@@ -287,14 +307,14 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-[#76716A] truncate">
+                        <div className="text-[10px] text-[#76716A] truncate" title={`${model.power} · ${model.trim}`}>
                           {model.power} · {model.trim}
                         </div>
                       </div>
                     </div>
                     {isSelected && (
                       <span className="w-5 h-5 rounded-full bg-[#C84B24] text-white flex items-center justify-center shrink-0">
-                        <Check className="w-3 h-3" />
+                        <Check className="w-3 h-3" aria-hidden="true" />
                       </span>
                     )}
                   </button>
@@ -315,7 +335,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 <span className="text-[11px] font-mono-num font-semibold px-2 py-0.5 rounded bg-[#1A1918] text-white">
                   3D STUDIO
                 </span>
-                <span className="text-xs text-[#C84B24] font-medium">
+                <span className="text-xs text-[#B13E1B] font-medium">
                   {activeModel.brandName} · {activeModel.year}
                 </span>
                 {activeBayLabel && (
@@ -331,18 +351,18 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={handleSnapshot}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#F5F3EF] hover:bg-[#EAE5DC] text-[#1A1918] transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#F5F3EF] hover:bg-[#EAE5DC] text-[#1A1918] transition active:scale-[0.98]"
               >
-                <Camera className="w-3.5 h-3.5" />
+                <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                 Captura PNG
               </button>
               {onApplyToBay && (
                 <button
                   type="button"
                   onClick={onApplyToBay}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#C84B24] hover:bg-[#B13E1B] text-white transition"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#C84B24] hover:bg-[#B13E1B] text-white transition active:scale-[0.98]"
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
                   Aplicar al Box
                 </button>
               )}
@@ -357,7 +377,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   key={v.id}
                   type="button"
                   onClick={() => setVariantIdx(idx)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  className={`active:scale-[0.98] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
                     idx === variantIdx
                       ? 'bg-[#C84B24] text-white'
                       : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
@@ -395,38 +415,41 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             <div className="absolute top-3 right-3 flex items-center gap-1.5">
               <button
                 type="button"
+                aria-pressed={config.autoRotate}
                 onClick={() => onChangeConfig({ autoRotate: !config.autoRotate })}
-                className={`p-2 rounded-lg backdrop-blur-md text-xs font-medium transition ${
+                className={`active:scale-[0.98] p-2 rounded-lg backdrop-blur-md text-xs font-medium transition ${
                   config.autoRotate
                     ? 'bg-[#C84B24] text-white'
                     : 'bg-black/55 text-white hover:bg-black/75'
                 }`}
                 title="Rotación automática 360°"
               >
-                <RotateCw className="w-3.5 h-3.5" />
+                <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
+                aria-pressed={config.wireframeChassis}
                 onClick={() => onChangeConfig({ wireframeChassis: !config.wireframeChassis })}
-                className={`p-2 rounded-lg backdrop-blur-md text-xs font-medium transition ${
+                className={`active:scale-[0.98] p-2 rounded-lg backdrop-blur-md text-xs font-medium transition ${
                   config.wireframeChassis
                     ? 'bg-[#C84B24] text-white'
                     : 'bg-black/55 text-white hover:bg-black/75'
                 }`}
                 title="Vista Rayos X / Chasis"
               >
-                <Layers className="w-3.5 h-3.5" />
+                <Layers className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
+                aria-pressed={pinMode}
                 onClick={() => setPinMode((v) => !v)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg backdrop-blur-md text-[11px] font-medium transition ${
+                className={`active:scale-[0.98] flex items-center gap-1 px-2.5 py-1.5 rounded-lg backdrop-blur-md text-[11px] font-medium transition ${
                   pinMode
                     ? 'bg-[#C84B24] text-white ring-2 ring-white'
                     : 'bg-black/55 text-white hover:bg-black/75'
                 }`}
               >
-                <Crosshair className="w-3.5 h-3.5" />
+                <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
                 {pinMode ? 'Marcando daño...' : '+ Pin Daño 3D'}
               </button>
             </div>
@@ -437,8 +460,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 <button
                   key={cam.id}
                   type="button"
+                  aria-pressed={activeCam === cam.id}
                   onClick={() => handleCam(cam.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+                  className={`active:scale-[0.98] px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
                     activeCam === cam.id
                       ? 'bg-white text-[#1A1918]'
                       : 'text-white/85 hover:text-white hover:bg-white/10'
@@ -453,26 +477,26 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Spec Strip (Live from Selected Variant) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-[#EFECE6]">
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#8A847C]">Potencia / Par</div>
-              <div className="text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate">
+              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">Potencia / Par</div>
+              <div className="text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}>
                 {activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}
               </div>
             </div>
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#8A847C]">0–100 · Vel. Máx</div>
-              <div className="text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate">
+              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">0–100 · Vel. Máx</div>
+              <div className="text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.accel0100} · ${activeVariant.topSpeed}` : activeModel.engine}>
                 {activeVariant ? `${activeVariant.accel0100} · ${activeVariant.topSpeed}` : activeModel.engine}
               </div>
             </div>
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#8A847C]">WLTP / Consumo</div>
-              <div className="text-xs font-semibold text-[#1A1918] mt-0.5 truncate">
+              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">WLTP / Consumo</div>
+              <div className="text-xs font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? activeVariant.consumptionOrRange : activeModel.drivetrain}>
                 {activeVariant ? activeVariant.consumptionOrRange : activeModel.drivetrain}
               </div>
             </div>
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#8A847C]">PVP Oficial</div>
-              <div className="text-xs font-mono-num font-bold text-[#C84B24] mt-0.5">
+              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">PVP Oficial</div>
+              <div className="text-xs font-mono-num font-bold text-[#B13E1B] mt-0.5">
                 {activeVariant ? `${activeVariant.priceFromEur.toLocaleString('es-ES')} €` : `${activeModel.lengthMm} mm`}
               </div>
             </div>
@@ -481,15 +505,15 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
       </div>
 
       {/* RIGHT: Live 3D Customizer & Modifiers */}
-      <div className="lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 space-y-4 overflow-y-auto max-h-[calc(100vh-112px)]">
+      <div tabIndex={0} className="modal-scroll lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 space-y-4 overflow-y-auto max-h-[calc(100vh-112px)]">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-[#C84B24]" />
+            <Sliders className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
             <h2 className="font-display font-bold text-sm text-[#1A1918]">
               Modificador 3D en Vivo
             </h2>
           </div>
-          <Sparkles className="w-3.5 h-3.5 text-[#C84B24]" />
+          <Sparkles className="w-3.5 h-3.5 text-[#B13E1B]" aria-hidden="true" />
         </div>
 
         {/* Paint & PPF Finish */}
@@ -502,7 +526,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeConfig({ useOriginalPaint: !config.useOriginalPaint })}
-                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition ${
+                className={`active:scale-[0.98] px-2 py-0.5 rounded-md text-[10px] font-semibold transition ${
                   config.useOriginalPaint
                     ? 'bg-[#1A1918] text-white'
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
@@ -513,6 +537,8 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               <label className="flex items-center gap-1 text-[11px] text-[#76716A] cursor-pointer">
                 <input
                   type="color"
+                  name="bodyColor"
+                  aria-label="Color de carrocería personalizado"
                   value={config.bodyColor}
                   onChange={(e) =>
                     onChangeConfig({ bodyColor: e.target.value, useOriginalPaint: false })
@@ -525,7 +551,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Official OEM Paint Codes for Active Model */}
           {activeModel.oem.oemPaints.length > 0 && (
             <div className="space-y-1">
-              <div className="text-[10px] font-medium text-[#8A847C]">
+              <div className="text-[10px] font-medium text-[#76716A]">
                 Colores de serie {activeModel.brandName} ({activeModel.modelName}):
               </div>
               <div className="flex flex-wrap gap-1">
@@ -540,7 +566,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                         useOriginalPaint: false,
                       })
                     }
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FAF8F5] hover:bg-[#FFF3EE] border border-[#EAE5DC] text-[10px]"
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FAF8F5] hover:bg-[#FFF3EE] border border-[#EAE5DC] text-[10px] transition-colors active:scale-[0.98]"
                     title={`${p.code} · ${p.name}`}
                   >
                     <span
@@ -563,7 +589,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 onClick={() =>
                   onChangeConfig({ bodyColor: swatch.hex, useOriginalPaint: false })
                 }
-                className={`h-7 rounded-lg border transition ${
+                className={`active:scale-[0.98] h-7 rounded-lg border transition ${
                   !config.useOriginalPaint &&
                   config.bodyColor.toLowerCase() === swatch.hex.toLowerCase()
                     ? 'ring-2 ring-[#C84B24] ring-offset-1 border-black/20 scale-105'
@@ -579,8 +605,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               <button
                 key={f.id}
                 type="button"
+                aria-pressed={!config.useOriginalPaint && config.finish === f.id}
                 onClick={() => onChangeConfig({ finish: f.id, useOriginalPaint: false })}
-                className={`py-1 rounded-lg text-[11px] font-medium transition ${
+                className={`active:scale-[0.98] py-1 rounded-lg text-[11px] font-medium transition ${
                   !config.useOriginalPaint && config.finish === f.id
                     ? 'bg-[#1A1918] text-white'
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
@@ -602,8 +629,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               <button
                 key={w.id}
                 type="button"
+                aria-pressed={config.wheelStyle === w.id}
                 onClick={() => onChangeConfig({ wheelStyle: w.id })}
-                className={`py-1.5 rounded-lg text-[11px] font-medium transition ${
+                className={`active:scale-[0.98] py-1.5 rounded-lg text-[11px] font-medium transition ${
                   config.wheelStyle === w.id
                     ? 'bg-[#1A1918] text-white'
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
@@ -620,9 +648,10 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 <button
                   key={c.hex}
                   type="button"
+                  aria-label={`Color de llanta ${c.name}`}
                   title={c.name}
                   onClick={() => onChangeConfig({ wheelColor: c.hex })}
-                  className={`w-5 h-5 rounded-full border ${
+                  className={`transition-all hover:scale-110 active:scale-[0.98] w-5 h-5 rounded-full border ${
                     config.wheelColor === c.hex
                       ? 'ring-2 ring-[#C84B24] ring-offset-1 border-black/30'
                       : 'border-black/20'
@@ -639,9 +668,10 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 <button
                   key={c.hex}
                   type="button"
+                  aria-label={`Color de pinza ${c.name}`}
                   title={c.name}
                   onClick={() => onChangeConfig({ caliperColor: c.hex })}
-                  className={`w-5 h-5 rounded-full border ${
+                  className={`transition-all hover:scale-110 active:scale-[0.98] w-5 h-5 rounded-full border ${
                     config.caliperColor === c.hex
                       ? 'ring-2 ring-[#C84B24] ring-offset-1 border-black/30'
                       : 'border-black/20'
@@ -664,8 +694,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               <button
                 key={sp.id}
                 type="button"
+                aria-pressed={config.spoiler === sp.id}
                 onClick={() => onChangeConfig({ spoiler: sp.id })}
-                className={`py-1.5 rounded-lg text-[11px] font-medium transition ${
+                className={`active:scale-[0.98] py-1.5 rounded-lg text-[11px] font-medium transition ${
                   config.spoiler === sp.id
                     ? 'bg-[#C84B24] text-white'
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
@@ -680,14 +711,16 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <div>
             <div className="flex justify-between text-[11px] mb-1">
               <span className="text-[#76716A] flex items-center gap-1">
-                <Wrench className="w-3 h-3 text-[#C84B24]" /> Elevador Hidráulico
+                <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> Elevador Hidráulico
               </span>
               <span className="font-mono-num font-semibold text-[#1A1918]">
                 {(config.liftHeight * 100).toFixed(0)} cm
               </span>
             </div>
-            <input
+            <input name="alturadelelevadorhidráulicoencentímetros"
               type="range"
+              aria-valuetext={`${Math.round(config.liftHeight * 100)} centímetros`}
+              aria-label="Altura del elevador hidráulico en centímetros"
               min={0}
               max={1.1}
               step={0.05}
@@ -705,8 +738,10 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 {config.rideHeight >= 0 ? `+${Math.round(config.rideHeight * 1000)}` : Math.round(config.rideHeight * 1000)} mm
               </span>
             </div>
-            <input
+            <input name="alturadesuspensióncoiloverenmilímetros"
               type="range"
+              aria-valuetext={`${Math.round(config.rideHeight * 1000)} milímetros`}
+              aria-label="Altura de suspensión coilover en milímetros"
               min={-0.06}
               max={0.07}
               step={0.01}
@@ -724,8 +759,10 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 {Math.round(config.windowTint * 100)}%
               </span>
             </div>
-            <input
+            <input name="tintadodecristalesirenporcentaje"
               type="range"
+              aria-valuetext={`${Math.round(config.windowTint * 100)} por ciento`}
+              aria-label="Tintado de cristales IR en porcentaje"
               min={0.2}
               max={0.92}
               step={0.04}
@@ -746,8 +783,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               <button
                 key={env.id}
                 type="button"
+                aria-pressed={config.environment === env.id}
                 onClick={() => onChangeConfig({ environment: env.id })}
-                className={`py-1.5 rounded-lg text-[11px] font-medium transition ${
+                className={`active:scale-[0.98] py-1.5 rounded-lg text-[11px] font-medium transition ${
                   config.environment === env.id
                     ? 'bg-[#1A1918] text-white'
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
@@ -761,28 +799,128 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"
+              aria-pressed={config.lightsOn}
               onClick={() => onChangeConfig({ lightsOn: !config.lightsOn })}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium border transition ${
+              className={`active:scale-[0.98] flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium border transition hover:border-[#C84B24] ${
                 config.lightsOn
-                  ? 'bg-[#FFF7F4] border-[#C84B24] text-[#C84B24]'
+                  ? 'bg-[#FFF7F4] border-[#C84B24] text-[#B13E1B]'
                   : 'bg-[#F7F5F1] border-[#E9E4DC] text-[#6B665F]'
               }`}
             >
-              <Lightbulb className="w-3.5 h-3.5" />
+              <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
               Luces LED {config.lightsOn ? 'ON' : 'OFF'}
             </button>
             <button
               type="button"
+              aria-pressed={config.wireframeChassis}
               onClick={() => onChangeConfig({ wireframeChassis: !config.wireframeChassis })}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium border transition ${
+              className={`active:scale-[0.98] flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium border transition hover:border-[#C84B24] ${
                 config.wireframeChassis
                   ? 'bg-[#1A1918] border-[#1A1918] text-white'
                   : 'bg-[#F7F5F1] border-[#E9E4DC] text-[#6B665F]'
               }`}
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
               Chasis X-Ray
             </button>
+          </div>
+
+          {/* Compare with another model */}
+          <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A] flex items-center gap-1.5">
+              <ArrowLeftRight className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> Comparar con otro modelo
+            </span>
+            <select
+              value={compareId}
+              onChange={(e) => setCompareId(e.target.value)}
+              aria-label="Modelo a comparar"
+              className="w-full px-2.5 py-2 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-xl text-[#4A4640] focus:outline-none focus:border-[#C84B24]"
+            >
+              <option value="">Sin comparación</option>
+              {BRAND_PACKS.map((pack) => (
+                <optgroup key={pack.id} label={pack.name.replace(' Pack', '')}>
+                  {pack.models.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.brandName} {m.modelName}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {compareModel && (
+              <div className="animate-rise rounded-xl border border-[#E9E4DC] overflow-hidden" role="table" aria-label={`Comparativa ${activeModel.brandName} ${activeModel.modelName} frente a ${compareModel.brandName} ${compareModel.modelName}`}>
+                {[
+                  ['Potencia', activeModel.power, compareModel.power],
+                  ['Par', activeModel.torque, compareModel.torque],
+                  ['Tracción', activeModel.drivetrain, compareModel.drivetrain],
+                  ['Motor', activeModel.engine, compareModel.engine],
+                  ['Medidas', `${activeModel.lengthMm}×${activeModel.widthMm}×${activeModel.heightMm} mm`, `${compareModel.lengthMm}×${compareModel.widthMm}×${compareModel.heightMm} mm`],
+                  ['Aceite OEM', activeModel.oem.oilOrCoolantSpec, compareModel.oem.oilOrCoolantSpec],
+                  ['Neumáticos OEM', activeModel.oem.tireSizeOem, compareModel.oem.tireSizeOem],
+                  ['Par de apriete', activeModel.oem.wheelTorqueNm, compareModel.oem.wheelTorqueNm],
+                  ['PVP desde', activeModel.oem.variants?.[0] ? formatEUR(activeModel.oem.variants[0].priceFromEur) : '—', compareModel.oem.variants?.[0] ? formatEUR(compareModel.oem.variants[0].priceFromEur) : '—'],
+                ].map(([label, a, b]) => (
+                  <div key={label} className="grid grid-cols-[86px_1fr_1fr] gap-2 px-2.5 py-1.5 text-[11px] border-b border-[#F0ECE5] last:border-b-0">
+                    <span className="text-[#76716A]">{label}</span>
+                    <span className={`font-mono-num px-1.5 py-0.5 rounded ${a !== b ? 'bg-[var(--bg-layer-3)] font-semibold ring-1 ring-inset ring-[var(--accent-border)]' : 'text-[var(--ink-secondary)]'}`}>{a}</span>
+                    <span className={`font-mono-num px-1.5 py-0.5 rounded ${a !== b ? 'bg-[var(--bg-layer-3)] font-semibold' : 'text-[var(--ink-secondary)]'}`}>{b}</span>
+                  </div>
+                ))}
+                <div className="px-2.5 py-1.5 text-[10px] text-[#76716A] bg-[#FAF8F5]">
+                  {activeModel.brandName} {activeModel.modelName} · {compareModel.brandName} {compareModel.modelName}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Repair kit for this model */}
+          <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A] flex items-center gap-1.5">
+              <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> Kit de reparaciones
+            </span>
+            <p className="text-[11px] text-[#76716A]">
+              {activeModel.oem.serviceInterval} · {activeModel.oem.batteryOrTank}
+            </p>
+            {activeModel.oem.spareParts.length === 0 ? (
+              <p className="text-[11px] text-[#76716A]">Sin kit registrado para este modelo.</p>
+            ) : (
+              <ul className="space-y-1">
+                {activeModel.oem.spareParts.map((part) => (
+                  <li key={part.oemCode} className="flex items-center gap-2 rounded-lg border border-[#EFECE6] bg-[#FAF8F5] px-2.5 py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] font-medium text-[#1A1918] truncate" title={part.name}>
+                        {part.name}
+                      </span>
+                      <span className="block text-[10px] text-[#76716A] font-mono-num">
+                        {part.oemCode} · {formatEUR(part.priceEur)}
+                      </span>
+                    </span>
+                    {part.officialBuyUrl && (
+                      <a
+                        href={part.officialBuyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Comprar ${part.name} (${part.oemCode}) en ${part.supplierLabel}`}
+                        title={`Comprar en ${part.supplierLabel}`}
+                        className="p-1.5 rounded-md text-[#76716A] hover:text-[#1A1918] transition-colors shrink-0"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {onAddPartToOrder && (
+                      <button
+                        type="button"
+                        onClick={() => onAddPartToOrder(part)}
+                        aria-label={`Añadir ${part.oemCode} a la orden activa`}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#1A1918] text-white text-[11px] font-semibold transition-colors hover:bg-[#33312E] active:scale-[0.98] shrink-0"
+                      >
+                        <Plus className="w-3 h-3" aria-hidden="true" /> Añadir
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </div>

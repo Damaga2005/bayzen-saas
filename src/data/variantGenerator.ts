@@ -82,21 +82,27 @@ export function buildVariantsForModel(model: CarModelSpec): TrimVariantSpec[] {
   const maxNm = torqueNums.length > 1 ? Math.max(...torqueNums) : Math.round(minNm * 1.25);
 
   const basePrice = getBaseMsrp(model);
-  const isModelEv = /eléctrico|ev|kwh|blade|plaid|cybertruck|id\.|eq|bz4x|ioniq|ex30|ex90|e-208|e-3008|500e/i.test(
-    `${model.modelName} ${model.engine}`
-  ) && !/phev|hybrid|dm-i|e-tech|mhev|tsi|tdi|puretech|ecoboost|multijet|dci|bluehdi|vti/i.test(model.engine);
+  const isModelEv =
+    /eléctrico|kwh|blade|plaid|cybertruck|ioniq|ex30|ex90|e-208|e-3008|500e|bz4x|(^|[^a-z])ev([^a-z]|$)|(^|[^a-z])id\.\d|(^|[^a-z])eq[^a-z]/i.test(
+      `${model.modelName} ${model.engine}`
+    ) && !/phev|hybrid|dm-i|e-tech|mhev|tsi|tdi|puretech|ecoboost|multijet|dci|bluehdi|vti/i.test(model.engine);
 
   return rawTrims.map((trimName, idx) => {
     const ratio = rawTrims.length <= 1 ? 0 : idx / (rawTrims.length - 1);
     const tier = getTierForIndex(trimName, idx, rawTrims.length);
-    const isTrimEv = isModelEv || /\bev\b|electric|eléctric|kwh|e-\d|ë-|i[457x]/i.test(trimName) && !/phev|hybrid|mhev|e-hybrid/i.test(trimName);
     const isTrimPhev = /phev|plug-in|e-hybrid|ehybrid|4xe|recharge|t6|t8|300e|300de|50e|225e|250e|330e|220ph|300ph|dm-i/i.test(trimName);
+    const isTrimEv =
+      !isTrimPhev &&
+      !/mhev/i.test(trimName) &&
+      (isModelEv || /\bev\b|electric|eléctric|kwh|e-\d|ë-|i[457x]/i.test(trimName));
 
     // Extract explicit CV in trim name if mentioned (e.g. "GTI 265 CV" or "XPower 435 CV")
     const explicitCvMatch = trimName.match(/(\d{2,4})\s*CV/i);
-    const cv = explicitCvMatch
-      ? parseInt(explicitCvMatch[1], 10)
-      : Math.round(minCv + (maxCv - minCv) * ratio);
+    const explicitCv = explicitCvMatch ? parseInt(explicitCvMatch[1], 10) : Number.NaN;
+    const cv =
+      Number.isFinite(explicitCv) && explicitCv >= 45 && explicitCv <= 1600
+        ? explicitCv
+        : Math.round(minCv + (maxCv - minCv) * ratio);
     const kw = Math.round(cv * 0.7355);
     const nm = Math.round(minNm + (maxNm - minNm) * ratio);
 
@@ -112,7 +118,9 @@ export function buildVariantsForModel(model: CarModelSpec): TrimVariantSpec[] {
 
     let consumptionOrRange = '';
     if (isTrimEv) {
-      const kwhMatch = `${trimName} ${model.oem.batteryOrTank}`.match(/(\d{2,3}(?:\.\d)?)\s*kWh/i);
+      const kwhMatch = `${trimName} ${model.oem.batteryOrTank}`
+        .replace(/(\d),(\d)/g, '$1.$2')
+        .match(/(\d{2,3}(?:\.\d)?)\s*kWh/i);
       const kwh = kwhMatch ? parseFloat(kwhMatch[1]) : 64;
       const wltpKm = Math.round(kwh * (tier === 'Deportivo / Performance' ? 5.6 : 6.6));
       consumptionOrRange = `${wltpKm} km WLTP · ${(100 * kwh / Math.max(1, wltpKm)).toFixed(1)} kWh/100`;

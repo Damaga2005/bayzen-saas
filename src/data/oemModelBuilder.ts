@@ -45,9 +45,10 @@ export function buildModelsForBrand(
   defs: CompactModelDef[]
 ): CarModelSpec[] {
   return defs.map((d) => {
-    const isEv = /eléctrico|ev|kwh|blade|plaid|cybertruck|id\.|eq|bZ4X|ioniq|ex30|ex90|e-208|e-3008|500e/i.test(
-      `${d.modelName} ${d.engine}`
-    ) && !/phev|hybrid|dm-i|e-tech|mhev|tsi|tdi|puretech|ecoboost|multiJet|dci|bluehdi|vti/i.test(d.engine);
+    const isEv =
+      /eléctrico|kwh|blade|plaid|cybertruck|ioniq|ex30|ex90|e-208|e-3008|500e|bz4x|(^|[^a-z])ev([^a-z]|$)|(^|[^a-z])id\.\d|(^|[^a-z])eq[^a-z]/i.test(
+        `${d.modelName} ${d.engine}`
+      ) && !/phev|hybrid|dm-i|e-tech|mhev|tsi|tdi|puretech|ecoboost|multiJet|dci|bluehdi|vti/i.test(d.engine);
 
     const isVan = d.archetype === 'boxy-suv' && /furgón|van|cargo|sprinter|ducato|transporter|master|kangoo|partner|boxer|expert|transit|caddy|vito|citan|doblò|scudo|proace|staria|movano|vivaro|combo/i.test(
       `${d.modelName} ${d.trim}`
@@ -63,8 +64,12 @@ export function buildModelsForBrand(
       (part, idx, arr) => arr.findIndex((p) => p.oemCode === part.oemCode) === idx
     );
 
-    const paint0 = defaultPaints[0];
-    const glbUrl = d.glbFile.startsWith('http') ? d.glbFile : `${CARROS_CDN}/${d.glbFile}`;
+    const paint0 =
+      defaultPaints[0] ?? { code: 'OEM', name: 'Blanco Perla', hex: '#F1EFEA', finish: 'gloss' as PaintFinish };
+    const glbUrl =
+      d.glbFile.startsWith('http') || d.glbFile.startsWith('./')
+        ? d.glbFile
+        : `${CARROS_CDN}/${d.glbFile}`;
     return {
       id: d.id,
       brandId,
@@ -88,7 +93,7 @@ export function buildModelsForBrand(
       defaultSpoiler: 'none',
       badgeText: d.badgeText,
       glbUrl,
-      hasExactGlb: d.glbFile.startsWith('http') ? true : undefined,
+      hasExactGlb: d.glbFile.startsWith('http') || d.glbFile.startsWith('./') ? true : undefined,
       oem: {
         trims: d.trims,
         oilOrCoolantSpec: d.oilOrCoolantSpec,

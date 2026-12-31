@@ -1,0 +1,669 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Wrench } from 'lucide-react';
+import type { BrandPack, CarModelSpec, OemSparePart, VehicleJob } from '../types/workshop';
+import { formatEUR } from '../utils/workshopUtils';
+import { BrandLogo } from './BrandLogo';
+import { MODEL_PHOTO_OVERRIDES } from '../data/brandLogos';
+import { CountUp } from './CountUp';
+import { onSpotlightMove } from './spotlight';
+
+interface BrandPanelProps {
+  pack: BrandPack;
+  jobs: VehicleJob[];
+  onBack: () => void;
+  onOpenJob: (jobId: string) => void;
+  onOpenModel3D: (model: CarModelSpec) => void;
+  onAddPartToOrder: (part: OemSparePart) => void;
+}
+
+const statusLabel = (s: VehicleJob['status']) =>
+  s === 'ready' ? 'Listo' : s === 'waiting_parts' ? 'Faltan piezas' : 'En box';
+
+// Photo cache per model id (null = no real photo found for this model).
+const previewCache = new Map<string, string | null>();
+
+/**
+ * Real photo of the exact model: Wikimedia Commons photo search with strict
+ * model matching (brand + model code in the file title, recent years first,
+ * logos/diagrams/interiors rejected), then a color tile with the badge.
+ * No stock or GLB imagery is ever substituted.
+ */
+const CarPreviewImage: React.FC<{ model: CarModelSpec }> = ({ model }) => {
+  const [src, setSrc] = useState<string | null>(() => previewCache.get(model.id) ?? null);
+  const wrapRef = React.useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (src) return;
+    const el = wrapRef.current;
+    if (!el) return;
+    let cancelled = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        loadRealPhoto(model)
+          .then((url) => {
+            if (!cancelled && url) setSrc(url);
+          })
+          .catch(() => undefined);
+      },
+      { rootMargin: '600px' }
+    );
+    observer.observe(el);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [model, src]);
+
+  return (
+    <div ref={wrapRef} className="h-full w-full">
+      {src ? (
+        <img
+          src={src}
+          alt={`${model.brandName} ${model.modelName}`}
+          loading="lazy"
+          decoding="async"
+          onError={() => setSrc(null)}
+          className="h-full w-full object-cover object-center"
+        />
+      ) : (
+        <div
+          className="h-full w-full flex flex-col items-center justify-center gap-1 text-white"
+          style={{ background: `linear-gradient(150deg, ${model.defaultColor} 0%, ${model.defaultColor}cc 55%, rgba(0,0,0,0.55) 130%)` }}
+          aria-hidden="true"
+        >
+          <span className="text-3xl font-extrabold tracking-tight drop-shadow">{model.badgeText}</span>
+          <span className="font-mono-num text-[11px] text-white/85">
+            {model.lengthMm} × {model.widthMm} × {model.heightMm} mm
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
+
+/** Decodes an image and rejects near-uniform placeholders (grey cube etc.). */
+async function isMeaningfulImage(url: string): Promise<boolean> {
+  try {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('timeout')), 5000);
+      img.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      img.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error('load error'));
+      };
+      img.src = url;
+    });
+    const cv = document.createElement('canvas');
+    cv.width = 48;
+    cv.height = 27;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return false;
+    ctx.drawImage(img, 0, 0, 48, 27);
+    const data = ctx.getImageData(0, 0, 48, 27).data;
+    let sum = 0;
+    const lum: number[] = [];
+    for (let i = 0; i < data.length; i += 4) {
+      const l = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      lum.push(l);
+      sum += l;
+    }
+    const mean = sum / lum.length;
+    const variance = lum.reduce((s, v) => s + (v - mean) ** 2, 0) / lum.length;
+    return Math.sqrt(variance) > 18;
+  } catch {
+    return false;
+  }
+}
+
+async function loadRealPhoto(model: CarModelSpec): Promise<string | null> {
+  const cached = previewCache.get(model.id);
+  if (cached !== undefined) return cached;
+  const override = MODEL_PHOTO_OVERRIDES[model.id];
+  if (override) {
+    previewCache.set(model.id, override);
+    return override;
+  }
+  const core = model.modelName
+    .split('(')[0]
+    .trim()
+    .replace(new RegExp(`^${model.brandName}\\s+`, 'i'), '')
+    .trim();
+  const generic = new Set(['electric', 'hybrid', 'familiar', 'phev', 'hev', 'ev', 'car', 'plus']);
+  const codeWords = [
+    ...new Set(
+      core
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 1 && !generic.has(w))
+    ),
+  ];
+  const brandNorm = norm(model.brandName);
+  const combined = norm(codeWords.join(' '));
+  // English naming variants used in photo titles ("Clase E" -> "E-Class",
+  // "Serie 5" -> "5 Series"); the single distinguishing letter matters.
+  const identityVariants = [combined];
+  const claseMatch = core.match(/^clase\s+([a-z])/i);
+  if (claseMatch) identityVariants.push(norm(`${claseMatch[1]}class`));
+  const serieVarMatch = core.match(/^serie\s*(\d+)/i);
+  if (serieVarMatch) identityVariants.push(norm(`${serieVarMatch[1]}series`), norm(`series${serieVarMatch[1]}`));
+  const genTokens = (`${model.modelName} ${model.trim}`.match(/\b[a-z]\d{2,3}\b/gi) ?? []).map((g) => norm(g));
+  const reject = /logo|badge|emblem|diagram|interior|engine bay|drift|police|race car|taxi/i;
+  // Dealership/showroom/press shots (user's reference image 2) beat street grabs (image 1).
+  const dealerRe = /showroom|dealership|concesionario|automesse|automobilausstellung|auto show|motor show|salon|IAA|geneva|frankfurt|paris|brussels|munich|presentation|premiere|press/i;
+  const isDealer = (title: string) => dealerRe.test(title);
+
+  // Identity (brand + model code + generation) gates acceptance; aesthetics
+  // (dealership/showroom bonus) only ranks candidates that already match.
+  const identityScore = (title: string): number => {
+    const t = norm(title);
+    let id = 0;
+    if (identityVariants.some((v) => v && t.includes(v))) id += 4;
+    else if (codeWords[0] && t.includes(codeWords[0])) id += 2;
+    codeWords.slice(1).forEach((w) => {
+      if (t.includes(norm(w))) id += 1;
+    });
+    if (brandNorm && t.includes(brandNorm)) id += 1;
+    if (genTokens.some((g) => t.includes(g))) id += 4;
+    return id;
+  };
+  const scoreTitle = (title: string): number => {
+    let score = identityScore(title);
+    if (isDealer(title)) score += 6;
+    if (/street|parking lot|spotted|roadside|traffic/i.test(title)) score -= 3;
+    const yearMatch = title.match(/(20\d\d|19\d\d)/);
+    if (yearMatch) {
+      const y = Number(yearMatch[1]);
+      if (y >= 2020) score += 2;
+      else if (y >= 2015) score += 1;
+      else score -= 2;
+    }
+    return score;
+  };
+
+  const titleYear = (title: string): number => {
+    const m = title.match(/(20\d\d|19\d\d)/);
+    return m ? Number(m[1]) : 0;
+  };
+
+  type Cand = { score: number; thumb: string };
+  const collector: { overall: Cand | null; dealer: Cand | null } = { overall: null, dealer: null };
+  const consider = (c: Cand | null, dealer: boolean) => {
+    if (!c) return;
+    if (!collector.overall || c.score > collector.overall.score) collector.overall = c;
+    if (dealer && (!collector.dealer || c.score > collector.dealer.score)) collector.dealer = c;
+  };
+
+  const fromCommons = async (query: string): Promise<void> => {
+    const q = encodeURIComponent(query);
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${q}&gsrlimit=12&prop=imageinfo&iiprop=url%7Csize%7Cmime&iiurlwidth=720&format=json&origin=*`;
+    let r = await fetch(url);
+    if (!r.ok) return;
+    let j = (await r.json()) as {
+      error?: { code?: string };
+      query?: { pages?: Record<string, { title?: string; index?: number; imageinfo?: { mime?: string; width?: number; thumburl?: string }[] }> };
+    };
+    if (j.error) {
+      await new Promise((res) => setTimeout(res, 2500));
+      r = await fetch(url);
+      if (!r.ok) return;
+      j = (await r.json()) as typeof j;
+      if (j.error) return;
+    }
+    const files = Object.values(j?.query?.pages ?? {}).sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
+    for (const f of files) {
+      const info = f.imageinfo?.[0];
+      const title = f.title ?? '';
+      if (!info?.thumburl || info.mime !== 'image/jpeg') continue;
+      if (reject.test(title) || reject.test(info.thumburl)) continue;
+      const tNorm = norm(title);
+      const genOk =
+        genTokens.length === 0 ||
+        genTokens.some((g) => tNorm.includes(g)) ||
+        titleYear(title) >= 2020 ||
+        identityVariants.some((v) => v && tNorm.includes(v));
+      if (!genOk) continue;
+      const score = scoreTitle(title) + ((info.width ?? 0) >= 1000 ? 1 : 0);
+      if (score < 4 || identityScore(title) < 3) continue;
+      consider({ score, thumb: info.thumburl }, isDealer(title));
+    }
+  };
+
+  const fromOpenverse = async (query: string): Promise<void> => {
+    const q = encodeURIComponent(query);
+    const r = await fetch(
+      `https://api.openverse.org/v1/images/?q=${q}&page_size=10&fields=id,title,url,width,height,license`
+    );
+    if (!r.ok) return;
+    const j = (await r.json()) as {
+      results?: { title?: string; url?: string; width?: number }[];
+    };
+    for (const it of j.results ?? []) {
+      const title = it.title ?? '';
+      const url = it.url ?? '';
+      if (!url || reject.test(title) || reject.test(url)) continue;
+      if (!/\.(jpe?g|png)(\?|$)/i.test(url)) continue;
+      const tNorm = norm(title);
+      const genOk =
+        genTokens.length === 0 ||
+        genTokens.some((g) => tNorm.includes(g)) ||
+        titleYear(title) >= 2020 ||
+        identityVariants.some((v) => v && tNorm.includes(v));
+      if (!genOk) continue;
+      const score = scoreTitle(title) + ((it.width ?? 0) >= 1200 ? 1 : 0);
+      if (score < 4 || identityScore(title) < 3) continue;
+      consider({ score, thumb: url }, isDealer(title));
+    }
+  };
+
+  const fromSketchfab = async (query: string): Promise<string | null> => {
+    const q = encodeURIComponent(query);
+    const r = await fetch(
+      `https://api.sketchfab.com/v3/search?type=models&downloadable=true&count=12&q=${q}`
+    );
+    if (!r.ok) return null;
+    const j = (await r.json()) as {
+      results?: {
+        name?: string;
+        license?: { label?: string };
+        isDownloadable?: boolean;
+        thumbnails?: { images?: { url?: string; width?: number }[] };
+      }[];
+    };
+    const candidates: { score: number; thumb: string }[] = [];
+    const sketchfabReject = /e30|id\.?\s*buzz|grandland x|insigna a sports|puma rally|kuga 2010|600 t|hoggar/i;
+    for (const it of j.results ?? []) {
+      const name = it.name ?? '';
+      const lic = it.license?.label ?? '';
+      if (!it.isDownloadable) continue;
+      if (sketchfabReject.test(name)) continue;
+      const licOk = /^CC Attribution$/i.test(lic) || /CC0|Public Domain/i.test(lic) || /^Free Standard$/i.test(lic);
+      if (!licOk || /NC|ND/i.test(lic)) continue;
+      if (reject.test(name)) continue;
+      const tNorm = norm(name);
+      const genOk =
+        genTokens.length === 0 ||
+        genTokens.some((g) => tNorm.includes(g)) ||
+        identityVariants.some((v) => v && tNorm.includes(v));
+      if (!genOk && genTokens.length > 0) continue;
+      const score = scoreTitle(name);
+      if (score < 4 || identityScore(name) < 3) continue;
+      const imgs = [...(it.thumbnails?.images ?? [])].sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
+      const thumb = imgs.find((im) => (im.width ?? 0) <= 1280)?.url ?? imgs[0]?.url;
+      if (!thumb) continue;
+      candidates.push({ score, thumb });
+    }
+    candidates.sort((x, y) => y.score - x.score);
+    for (const c of candidates.slice(0, 3)) {
+      if (await isMeaningfulImage(c.thumb)) return c.thumb;
+    }
+    return null;
+  };
+
+  const serieMatch = core.match(/^serie\s*(\d+)/i);
+  const cleanCore = core.replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
+  const genRaw = (model.modelName.match(/\b[A-Za-z]\d{2,3}\b/) ?? [null])[0];
+  const genFromTrim = (model.trim.match(/\b[A-Za-z]\d{2,3}\b/) ?? [null])[0];
+  const englishCore = claseMatch
+    ? `${claseMatch[1].toUpperCase()}-Class`
+    : serieMatch
+      ? `${serieMatch[1]} Series`
+      : cleanCore;
+  const commonsQueries = [
+    ...(genRaw ? [`${model.brandName} ${cleanCore} ${genRaw}`] : []),
+    `${model.brandName} ${englishCore}${genFromTrim ? ` ${genFromTrim}` : ''}`,
+    `${model.brandName} ${cleanCore}`,
+    serieMatch ? `${model.brandName} ${serieMatch[1]} Series` : `${model.brandName} ${codeWords[0] ?? cleanCore}`,
+  ];
+  const openverseQueries = [
+    `${model.brandName} ${englishCore}`,
+    `${model.brandName} ${cleanCore}`,
+    `${model.brandName} ${codeWords[0] ?? cleanCore}`,
+  ];
+
+  // Dealer-first hunt, but capped: at most 2 Commons queries once a photo
+  // exists (extra queries only burn the search APIs' rate limits).
+  let commonsTried = 0;
+  for (const q of commonsQueries) {
+    if (collector.dealer) break;
+    if (collector.overall && commonsTried >= 2) break;
+    commonsTried++;
+    try {
+      await fromCommons(q);
+    } catch {
+      /* try next source */
+    }
+  }
+  if (!collector.dealer) {
+    let ovTried = 0;
+    for (const q of openverseQueries) {
+      if (collector.dealer) break;
+      if (collector.overall && ovTried >= 1) break;
+      ovTried++;
+      try {
+        await throttleOpenverse(q, fromOpenverse);
+      } catch {
+        /* try next source */
+      }
+    }
+  }
+
+  let result: string | null = collector.dealer?.thumb ?? collector.overall?.thumb ?? null;
+
+  if (!result) {
+    // Exact-article image (REST summary) when the article title truly matches
+    // brand + model (+ generation when present). Rejects off-model articles.
+    const genRawForRest = (model.modelName.match(/\b[A-Za-z]\d{2,3}\b/) ?? [null])[0];
+    const restTitles = [
+      serieMatch ? `${model.brandName} ${serieMatch[1]} Series (${genRawForRest ?? ''})`.trim() : `${model.brandName} ${cleanCore}`,
+      `${cleanCore} (${model.brandName})`,
+      `${model.brandName} ${cleanCore}`,
+    ];
+    for (const t of [...new Set(restTitles)]) {
+      try {
+        const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g, '_'))}`);
+        if (!r.ok) continue;
+        const j = (await r.json()) as { title?: string; originalimage?: { source?: string }; thumbnail?: { source?: string } };
+        const thumb = j.originalimage?.source ?? j.thumbnail?.source;
+        const pTitle = j.title ?? '';
+        if (!thumb || reject.test(pTitle) || reject.test(thumb)) continue;
+        const tNorm = norm(pTitle);
+        if (
+          genTokens.length > 0 &&
+          !genTokens.some((g) => tNorm.includes(g)) &&
+          !identityVariants.some((v) => v && tNorm.includes(v))
+        )
+          continue;
+        if (scoreTitle(pTitle) < 4 || identityScore(pTitle) < 3) continue;
+        result = thumb;
+        break;
+      } catch {
+        result = null;
+      }
+    }
+  }
+  if (!result) {
+    const sketchfabQueries = [
+      `${model.brandName} ${cleanCore}`,
+      `${model.brandName} ${codeWords[0] ?? cleanCore}${genRaw ? ` ${genRaw}` : ''}`,
+    ];
+    for (const q of sketchfabQueries) {
+      if (result) break;
+      try {
+        result = await fromSketchfab(q);
+      } catch {
+        result = null;
+      }
+    }
+  }
+
+  if (result) previewCache.set(model.id, result);
+  return result;
+}
+
+
+// Openverse anonymous rate limits: space out the fallback calls.
+let openverseChain: Promise<unknown> = Promise.resolve();
+function throttleOpenverse<T>(query: string, fn: (q: string) => Promise<T>): Promise<T> {
+  const run = async (): Promise<T> => {
+    await new Promise((r) => setTimeout(r, 350));
+    return fn(query);
+  };
+  const result = openverseChain.then(run, run) as Promise<T>;
+  openverseChain = result.catch(() => undefined);
+  return result;
+}
+
+/** Global page for a brand: every model with photo, specs and its own repair kit. */
+export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOpenJob, onOpenModel3D, onAddPartToOrder }) => {
+  const modelIds = new Set(pack.models.map((m) => m.id));
+  const brandJobs = jobs.filter((j) => modelIds.has(j.modelId));
+  const totalExact = pack.models.filter((m) => m.hasExactGlb !== false).length;
+  const [expandedKitId, setExpandedKitId] = useState<string | null>(null);
+
+  return (
+    <div className="space-y-10 view-enter">
+      {/* Header */}
+      <div className="animate-rise">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Volver a Marcas"
+          title="Volver a Marcas"
+          className="group inline-flex items-center gap-2.5 text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-8 min-h-8 px-1 -ml-1 rounded-full"
+        >
+          <span className="w-9 h-9 rounded-full border border-[var(--border-strong)] bg-[var(--bg-layer-1)] inline-flex items-center justify-center transition-transform group-hover:-translate-x-0.5">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          </span>
+          Volver a Marcas
+        </button>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <span className="bg-white/90 rounded-2xl p-2 inline-flex">
+            <BrandLogo packId={pack.id} packName={pack.name} className="w-14 h-14" />
+          </span>
+          <div>
+            <h1 className="headline-tight text-2xl font-bold text-[var(--ink-primary)]">{pack.name.replace(' Pack', '')}</h1>
+            <p className="text-sm text-[var(--ink-muted)] mt-0.5">
+              {pack.country} · {pack.tagline}
+            </p>
+          </div>
+          <div className="ml-auto flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--ink-secondary)]">
+            <span>
+              Modelos <CountUp value={pack.models.length} format={(n) => `${Math.round(n)}`} className="font-semibold text-[var(--ink-primary)]" />
+            </span>
+            <span>
+              Con 3D real <CountUp value={totalExact} format={(n) => `${Math.round(n)}`} className="font-semibold text-[var(--ink-primary)]" />
+            </span>
+            <span>
+              En el taller{' '}
+              <CountUp value={brandJobs.length} format={(n) => `${Math.round(n)}`} className="font-semibold text-[var(--ink-primary)]" />
+            </span>
+          </div>
+        </div>
+        {pack.officialLinks.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {pack.officialLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--accent-border)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98]"
+              >
+                {link.label}
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Jobs of this brand currently in the workshop */}
+      {brandJobs.length > 0 && (
+        <section aria-label={`Coches ${pack.name} en el taller`} className="animate-rise" style={{ animationDelay: '60ms' }}>
+          <h2 className="text-base font-semibold text-[var(--ink-primary)] border-b border-[var(--border-hairline)] pb-2">
+            En el taller ahora
+          </h2>
+          <ul className="divide-y divide-[var(--border-hairline)]">
+            {brandJobs.map((j) => (
+              <li key={j.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenJob(j.id)}
+                  className="flex w-full items-center justify-between gap-3 py-3 px-1 text-left text-sm rounded-md transition-colors hover:bg-[var(--bg-layer-1)] active:scale-[0.99]"
+                >
+                  <span>
+                    <strong className="font-mono-num font-semibold text-[var(--ink-primary)]">{j.plate}</strong>{' '}
+                    <span className="text-[var(--ink-muted)]">
+                      · {pack.models.find((m) => m.id === j.modelId)?.modelName ?? ''} · {j.client.name} · {j.bay}
+                    </span>
+                  </span>
+                  <span className="text-xs text-[var(--ink-secondary)] shrink-0">{statusLabel(j.status)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Every model: real photo, name below centered, specs and its own kit */}
+      <section aria-label={`Coches ${pack.name}`}>
+        <h2 className="text-base font-semibold text-[var(--ink-primary)] border-b border-[var(--border-hairline)] pb-2 animate-rise">
+          Todos los coches de la marca
+        </h2>
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {pack.models.map((model, i) => {
+            const kitOpen = expandedKitId === model.id;
+            return (
+              <article
+                key={model.id}
+                onMouseMove={onSpotlightMove}
+                className="spotlight-card animate-rise rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] p-4 space-y-3 overflow-hidden"
+                style={{ animationDelay: `${Math.min(i, 12) * 45}ms` }}
+              >
+                {/* Preview rendered from the model's own GLB (or its silhouette) */}
+                <div className="relative -mx-4 -mt-4 mb-1 overflow-hidden rounded-t-2xl aspect-[16/9] bg-[var(--bg-layer-2)]">
+                  <CarPreviewImage model={model} />
+                  <span
+                    className={`absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                      model.hasExactGlb !== false ? 'bg-emerald-500/90 text-white' : 'bg-black/50 text-white/85'
+                    }`}
+                  >
+                    {model.hasExactGlb !== false ? '3D REAL' : 'SILUETA'}
+                  </span>
+                </div>
+
+                <div className="text-center">
+                  <h3 className="font-semibold text-[var(--ink-primary)]">
+                    {model.brandName} {model.modelName}
+                  </h3>
+                  <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                    {model.year} · {model.trim} · {model.engine}
+                  </p>
+                </div>
+
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Potencia</dt>
+                    <dd className="font-medium text-[var(--ink-primary)] font-mono-num">{model.power}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Par</dt>
+                    <dd className="font-medium text-[var(--ink-primary)] font-mono-num">{model.torque}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Tracción</dt>
+                    <dd className="font-medium text-[var(--ink-primary)]">{model.drivetrain}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Aceite OEM</dt>
+                    <dd className="font-medium text-[var(--ink-primary)]">{model.oem.oilOrCoolantSpec}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Neumáticos</dt>
+                    <dd className="font-medium text-[var(--ink-primary)] font-mono-num">{model.oem.tireSizeOem}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)]">Par de apriete</dt>
+                    <dd className="font-medium text-[var(--ink-primary)] font-mono-num">{model.oem.wheelTorqueNm}</dd>
+                  </div>
+                </dl>
+
+                {model.oem.variants && model.oem.variants.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {model.oem.variants.slice(0, 4).map((v) => (
+                      <span
+                        key={v.id}
+                        className="text-[10px] font-medium px-2 py-1 rounded-full bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]"
+                      >
+                        {v.name} · {v.power}
+                      </span>
+                    ))}
+                    {model.oem.variants.length > 4 && (
+                      <span className="text-[10px] px-2 py-1 text-[var(--ink-muted)]">+{model.oem.variants.length - 4} más</span>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onOpenModel3D(model)}
+                    aria-label={`Ver ${model.brandName} ${model.modelName} en el Estudio 3D`}
+                    className="px-3 py-1.5 rounded-lg bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors hover:opacity-85 active:scale-[0.98]"
+                  >
+                    <Box className="w-3.5 h-3.5" aria-hidden="true" /> Ver en 3D
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedKitId(kitOpen ? null : model.id)}
+                    aria-expanded={kitOpen}
+                    aria-controls={`car-kit-${model.id}`}
+                    aria-label={`${kitOpen ? 'Cerrar' : 'Abrir'} kit de reparaciones de ${model.brandName} ${model.modelName}`}
+                    className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors active:scale-[0.98]"
+                  >
+                    <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> Kit de piezas
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${kitOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* This car's own repair kit */}
+                {kitOpen && (
+                  <div id={`car-kit-${model.id}`} className="border-t border-[var(--border-hairline)] pt-3 space-y-1 max-h-64 overflow-y-auto modal-scroll pr-1">
+                    <p className="text-[11px] text-[var(--ink-muted)] pb-1">
+                      {model.oem.serviceInterval} · {model.oem.batteryOrTank} — dónde comprarlas y añadir a la orden activa:
+                    </p>
+                    {model.oem.spareParts.length === 0 ? (
+                      <p className="text-xs text-[var(--ink-muted)] py-1">Sin kit registrado para este coche.</p>
+                    ) : (
+                      model.oem.spareParts.map((part) => (
+                        <div key={part.oemCode} className="flex items-center gap-2 py-1.5 text-xs">
+                          <span className="min-w-0 flex-1">
+                            <span className="font-medium text-[var(--ink-primary)] block truncate" title={part.name}>
+                              {part.name}
+                            </span>
+                            <span className="font-mono-num text-[var(--ink-muted)]">
+                              {part.oemCode} · {formatEUR(part.priceEur)}
+                            </span>
+                          </span>
+                          {part.officialBuyUrl && (
+                            <a
+                              href={part.officialBuyUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Comprar ${part.name} (${part.oemCode}) en ${part.supplierLabel}`}
+                              title={`Comprar en ${part.supplierLabel}`}
+                              className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onAddPartToOrder(part)}
+                            aria-label={`Añadir ${part.oemCode} a la orden activa`}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold transition-opacity hover:opacity-85 active:scale-[0.98] shrink-0"
+                          >
+                            <Plus className="w-3 h-3" aria-hidden="true" /> Añadir
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+};

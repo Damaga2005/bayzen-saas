@@ -512,6 +512,40 @@ function buildAutoModel(
   return spec;
 }
 
+// GLBs verified in-browser to be broken scenes rather than a single framed car:
+// mislabelled showcase (HB20 file is a Honda Civic wheel scene), abstract installation
+// (Star Up), multi-car showroom/junkyard dioramas (Daimler XJ, Opala), an exploded
+// parts dump (Hoggar), a backdrop wall swallowing the car (Terzo Millennio) and a
+// scene with display sheets through the body (Symbol). Shown as scale silhouettes.
+const BROKEN_SCENE_GLB_FILES = new Set<string>([
+  'hyundai-hb20.glb',
+  'lamborghini-star-up.glb',
+  'jaguar-daimler-xj.glb',
+  'peugeot-hoggar.glb',
+  'chevrolet-opala.glb',
+  'lamborghini-terzo-millennio.glb',
+  'renault-symbol.glb',
+  'chevrolet-chevette.glb', // engine cutaway close-up, not a framed car
+  // Regression pass 2026: non-car / broken scenes verified in-browser
+  'lamborghini-roger-dubuis.glb', // wristwatch product shot, not a car
+  'volkswagen-variant.glb', // industrial silo/hopper, not a car
+  'ford-maverick.glb', // low-poly diorama island with clay car
+  'peugeot-306.glb', // featureless black blob (untextured)
+  'renault-fluence.glb', // body shell floating above detached chassis
+  'toyota-gr-yaris.glb', // exploded scene with giant floating wheels
+  'mazda-rx-7-car.glb', // complete car but floating ~1m, grounding broken
+  'mazda-rx-7-fd.glb',
+  'mazda-rx-7.glb',
+  'chevrolet-caravan.glb', // exploded into three scattered fragments
+  'chevrolet-impala-undercarriage.glb', // underside-only view on a slab
+  'lamborghini-countach-lp500s.glb', // floating ~1m above ground
+  'land-rover-defender-110.glb', // car hidden under a black cover
+  'land-rover-defender.glb',
+  'mitsubishi-pajero.glb', // oversized detached tractor tyres
+  'pontiac-firebird-formula.glb', // tiny floating car, framing broken
+  'ford-del-rey.glb', // unfinished pink clay slab: no wheels, glass or detailing
+]);
+
 // Audited blacklist: non-cars (military IFV, Soviet trams), low-poly toys (<140KB / -low),
 // race-only liveries, sci-fi concepts, and duplicate manifest filenames.
 const EXCLUDED_MANIFEST_FILES = new Set<string>([
@@ -540,7 +574,20 @@ const EXCLUDED_MANIFEST_FILES = new Set<string>([
   'porsche-917k-lm.glb',
   'audi-r18.glb',
   'bmw-f22-eurofighter.glb',
+  // Hand-crafted models already present as silhouettes; auto-adding these files
+  // would duplicate the model entry (2026 regression pass)
+  'bmw-320i.glb',
+  'renault-master.glb',
+  'porsche-macan-kaban.glb',
 ]);
+
+// Manifest files proven broken in-browser, swapped for a verified single-car file of the same model.
+const GLB_FILE_REPLACEMENTS: Record<string, string> = {
+  'lamborghini-terzo-millennio.glb': 'lamborghini-cyberpunk-terzo.glb',
+  // carros Chevette file is an engine cutaway; OBD pack has a complete car (CC BY, Laerte.Hubaleque)
+  'chevrolet-chevette.glb':
+    'https://raw.githubusercontent.com/cadusr/obd-car-models/main/models/gm-chevette.glb',
+};
 
 export function mergeWithAllRealWorldGlbBrands(existingPacks: BrandPack[]): BrandPack[] {
   const packMap = new Map<string, BrandPack>();
@@ -588,6 +635,15 @@ export function mergeWithAllRealWorldGlbBrands(existingPacks: BrandPack[]): Bran
     };
 
     const autoModel = buildAutoModel(entry, existingPack?.name.split(' (')[0] ?? meta.name, meta);
+    // Verified replacement files for manifest entries whose own scene is broken.
+    const replacementFile = GLB_FILE_REPLACEMENTS[entry.file];
+    if (replacementFile) {
+      autoModel.glbUrl = replacementFile.startsWith('http') ? replacementFile : `${CARROS_CDN}/${replacementFile}`;
+    } else if (BROKEN_SCENE_GLB_FILES.has(entry.file)) {
+      // Files whose scene is not a single framed car (wrong/mislabelled scene, multi-car
+      // dioramas, exploded parts): keep the model but present it as an honest silhouette.
+      autoModel.hasExactGlb = false;
+    }
 
     if (existingPack) {
       existingPack.models.push(autoModel);

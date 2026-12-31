@@ -1,33 +1,45 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   ExternalLink,
   Minus,
-  Palette,
   Pause,
   Play,
   Plus,
   Printer,
   Search,
   Settings,
+  Tags,
   Trash2,
+  Wrench,
+  X,
 } from 'lucide-react';
 import { AddVehicleModal } from './components/AddVehicleModal';
 import { ClientPortalModal } from './components/ClientPortalModal';
 import { DiagnosticsProPanel } from './components/DiagnosticsProPanel';
 import { OemPartsWorkspace } from './components/OemPartsWorkspace';
 import { SecondaryViews } from './components/SecondaryViews';
+import { BrandPanel } from './components/BrandPanel';
 import { Studio3DWorkspace } from './components/Studio3DWorkspace';
 import { VehicleDossierPanel } from './components/VehicleDossierPanel';
 import { WorkshopSettingsModal } from './components/WorkshopSettingsModal';
-import { getCarModelById } from './data/carPacks';
+import { ErrorBoundary } from './components/ErrorBoundary';
+const InventoryWorkspace = React.lazy(() =>
+  import('./components/InventoryWorkspace').then((m) => ({ default: m.InventoryWorkspace }))
+);
+import { BRAND_PACKS, getCarModelById } from './data/carPacks';
+import { INITIAL_INVENTORY } from './data/inventory';
 import { INITIAL_JOBS, SCHEDULE_SLOTS, SEDES } from './data/initialWorkshop';
 import type {
   Car3DConfig,
   CarModelSpec,
   DamagePin,
+  InventoryItem,
+  InventoryMovement,
   LineItem,
   MainTab,
   OemPaintOption,
@@ -39,15 +51,44 @@ import type {
 } from './types/workshop';
 import {
   buildWhatsAppLink,
+  cleanInvoiceSeries,
   computeOrderFinancials,
   computeVehicleHealthScore,
+  creditNotesOf,
   decodeVin,
   DEFAULT_WORKSHOP_SETTINGS,
   exportOrdersToCsv,
+  formatEUR,
   getItvStatus,
+  isPaidPaymentStatus,
+  maxInvoiceSeqInJobs,
+  mergeInvoiceCounters,
+  nextInvoiceNumber,
+  parseLocalizedNumber,
   printOrderPdf,
+  remainingCreditableEur,
+  sanitizeInvoiceCounters,
+  sanitizeJobs,
   SERVICE_PACK_TEMPLATES,
+  warrantyTermsAtIssuance,
+  type InvoiceCounters,
 } from './utils/workshopUtils';
+import {
+  buildBackupPayload,
+  dataDiffersFromBase,
+  decideSyncAction,
+  ensureSyncPermission,
+  isSyncSupported,
+  loadSyncHandle,
+  mergeBackupData,
+  pickSyncDirectory,
+  readBackupFromFolder,
+  restoreBackupFiles,
+  snapshotForBase,
+  writeBackupToFolder,
+  type BackupData,
+  type MergeableData,
+} from './utils/syncFolder';
 
 const BAY_OPTIONS = ['Box 01', 'Box 02', 'Box 03', 'Box 04', 'Box 05', 'Box 06', 'Entrega A1', 'Entrega B2'];
 const PART_STATUS_FLOW: NonNullable<LineItem['partStatus']>[] = [
@@ -60,25 +101,53 @@ const PART_STATUS_FLOW: NonNullable<LineItem['partStatus']>[] = [
 const LS_JOBS_KEY = 'bayzen_jobs_v2';
 const LS_SETTINGS_KEY = 'bayzen_settings_v2';
 const LS_SCHEDULE_KEY = 'bayzen_schedule_v2';
-const LS_THEME_KEY = 'bayzen_surface_theme_v1';
-const LS_ACCENT_KEY = 'bayzen_accent_color_v1';
+const LS_INVENTORY_KEY = 'bayzen_inventory_v1';
+const LS_CUSTOM_MODELS_KEY = 'bayzen_custom_models_v1';
+const LS_LAST_SYNC_KEY = 'bayzen_last_sync_v1';
+const LS_SYNC_DIRTY_KEY = 'bayzen_sync_dirty_v1';
+const LS_SYNC_BASE_KEY = 'bayzen_sync_base_v1';
+const LS_INVOICE_COUNTER_KEY = 'bayzen_invoice_counter_v1';
 
-type SurfaceThemeId = 'obsidian' | 'graphite' | 'daylight';
-type AccentColorId = 'cobalt' | 'emerald' | 'cyan' | 'crimson' | 'titanium';
+/** Correlative counters live in localStorage (read fresh at every issuance). */
+function getInvoiceCounters(seriesForLegacy: string): InvoiceCounters {
+  const raw = loadFromStorage<unknown>(LS_INVOICE_COUNTER_KEY, null);
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const rec = raw as Record<string, unknown>;
+    // Legacy single-counter format { year, seq }
+    if (typeof rec.year === 'number' && typeof rec.seq === 'number') {
+      return { [cleanInvoiceSeries(seriesForLegacy)]: { year: rec.year, seq: rec.seq } };
+    }
+  }
+  return sanitizeInvoiceCounters(raw);
+}
 
-const SURFACE_THEMES: { id: SurfaceThemeId; label: string; preview: string }[] = [
-  { id: 'obsidian', label: 'Obsidiana', preview: '#0B0E14' },
-  { id: 'graphite', label: 'Grafito', preview: '#1D222E' },
-  { id: 'daylight', label: 'Taller Día', preview: '#EEF2F7' },
-];
+function storeInvoiceCounters(next: InvoiceCounters, seriesForLegacy: string) {
+  try {
+    const merged = mergeInvoiceCounters(getInvoiceCounters(seriesForLegacy), sanitizeInvoiceCounters(next));
+    localStorage.setItem(LS_INVOICE_COUNTER_KEY, JSON.stringify(merged));
+  } catch {
+    /* ignore */
+  }
+}
 
-const COLOR_ACCENTS: { id: AccentColorId; label: string; swatch: string }[] = [
-  { id: 'cobalt', label: 'Azul Cobalto', swatch: '#3B82F6' },
-  { id: 'emerald', label: 'Verde Motorsport', swatch: '#10B981' },
-  { id: 'cyan', label: 'Cian Eléctrico', swatch: '#06B6D4' },
-  { id: 'crimson', label: 'Rojo Brembo', swatch: '#EF4444' },
-  { id: 'titanium', label: 'Plata Titanio', swatch: '#94A3B8' },
-];
+/** Drops blob: GLB urls (session-only) and malformed custom model entries. */
+function sanitizeCustomModels(raw: unknown): Record<string, CarModelSpec> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, CarModelSpec> = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const spec = value as CarModelSpec;
+    if (typeof spec.modelName !== 'string' || typeof spec.glbUrl !== 'string') continue;
+    const isBlob = spec.glbUrl.startsWith('blob:');
+    out[id] = {
+      ...spec,
+      glbUrl: isBlob ? '' : spec.glbUrl,
+      hasExactGlb: isBlob || !spec.glbUrl ? false : spec.hasExactGlb ?? true,
+    };
+  }
+  return out;
+}
+
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -91,15 +160,45 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 }
 
 export function App() {
-  const [jobs, setJobs] = useState<VehicleJob[]>(() => loadFromStorage(LS_JOBS_KEY, INITIAL_JOBS));
+  const [jobs, setJobs] = useState<VehicleJob[]>(() => sanitizeJobs(loadFromStorage(LS_JOBS_KEY, INITIAL_JOBS)) ?? INITIAL_JOBS);
   const [settings, setSettings] = useState<WorkshopSettings>(() =>
     loadFromStorage(LS_SETTINGS_KEY, DEFAULT_WORKSHOP_SETTINGS)
   );
   const [schedule, setSchedule] = useState<ScheduleSlot[]>(() =>
     loadFromStorage(LS_SCHEDULE_KEY, SCHEDULE_SLOTS as ScheduleSlot[])
   );
+  const [inventory, setInventory] = useState<InventoryItem[]>(() =>
+    loadFromStorage(LS_INVENTORY_KEY, INITIAL_INVENTORY)
+  );
   const [activeJobId, setActiveJobId] = useState<string>(INITIAL_JOBS[0].id);
   const [activeTab, setActiveTab] = useState<MainTab>('boxes');
+  const [selectedBrandId, setSelectedBrandId] = useState<string | null>(null);
+  // Browser-style back/forward across tabs and brand pages.
+  const [navHist, setNavHist] = useState<{ stack: { tab: MainTab; brandId: string | null }[]; index: number }>({
+    stack: [{ tab: 'boxes', brandId: null }],
+    index: 0,
+  });
+  const navHistSkipRef = useRef(false);
+  useEffect(() => {
+    if (navHistSkipRef.current) {
+      navHistSkipRef.current = false;
+      return;
+    }
+    setNavHist((prev) => {
+      const cur = prev.stack[prev.index];
+      if (cur && cur.tab === activeTab && cur.brandId === selectedBrandId) return prev;
+      const stack = [...prev.stack.slice(0, prev.index + 1), { tab: activeTab, brandId: selectedBrandId }].slice(-30);
+      return { stack, index: stack.length - 1 };
+    });
+  }, [activeTab, selectedBrandId]);
+  const goNav = (delta: number) => {
+    const target = navHist.stack[navHist.index + delta];
+    if (!target) return;
+    navHistSkipRef.current = true;
+    setNavHist((prev) => ({ ...prev, index: prev.index + delta }));
+    setActiveTab(target.tab);
+    setSelectedBrandId(target.brandId);
+  };
   const [sedeId, setSedeId] = useState<string>(SEDES[0].id);
   const [fleetFilter, setFleetFilter] = useState<'all' | 'in_bay' | 'ready'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -110,18 +209,35 @@ export function App() {
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [portalJobId, setPortalJobId] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [showThemeMenu, setShowThemeMenu] = useState(false);
-  const [surfaceTheme, setSurfaceTheme] = useState<SurfaceThemeId>(() =>
-    loadFromStorage<SurfaceThemeId>(LS_THEME_KEY, 'obsidian')
-  );
-  const [accentColor, setAccentColor] = useState<AccentColorId>(() =>
-    loadFromStorage<AccentColorId>(LS_ACCENT_KEY, 'cobalt')
-  );
   const [addingItem, setAddingItem] = useState(false);
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('95');
   const [toast, setToast] = useState<string | null>(null);
-  const [customModels, setCustomModels] = useState<Record<string, CarModelSpec>>({});
+  const [customModels, setCustomModels] = useState<Record<string, CarModelSpec>>(() =>
+    sanitizeCustomModels(loadFromStorage(LS_CUSTOM_MODELS_KEY, {}))
+  );
+  const [creditAmount, setCreditAmount] = useState('');
+  // --- Folder sync state (handle only lives in a ref; state mirrors it for UI) ---
+  const [syncHandle, setSyncHandle] = useState<FileSystemDirectoryHandle | null>(null);
+  const [syncLastAt, setSyncLastAt] = useState<string | null>(() => loadFromStorage(LS_LAST_SYNC_KEY, null));
+  const [syncDirty, setSyncDirty] = useState(false);
+  const [syncConflict, setSyncConflict] = useState(false);
+  const syncHandleRef = useRef<FileSystemDirectoryHandle | null>(null);
+  const syncLastAtRef = useRef<string | null>(syncLastAt);
+  const syncConflictRef = useRef(false);
+  const syncFirstRunRef = useRef(true);
+  const jobsRef = useRef(jobs);
+  const settingsRef = useRef(settings);
+  const scheduleRef = useRef(schedule);
+  const inventoryRef = useRef(inventory);
+  const customModelsRef = useRef(customModels);
+  useEffect(() => {
+    jobsRef.current = jobs;
+    settingsRef.current = settings;
+    scheduleRef.current = schedule;
+    inventoryRef.current = inventory;
+    customModelsRef.current = customModels;
+  });
   const stageRef = useRef<HTMLElement | null>(null);
 
   const notify = (msg: string) => {
@@ -130,6 +246,332 @@ export function App() {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3000);
   };
+
+  // --- Correlative invoicing -------------------------------------------------
+  // Issuing a paid invoice (or a partial credit note) allocates the next
+  // SERIE-AÑO-NNNN number and seals the repair warranty on invoices.
+  const issueDocument = (job: VehicleJob, kind: 'invoice' | 'credit' = 'invoice', amountEur?: number): Partial<VehicleJob> => {
+    if (kind === 'invoice' && job.invoiceNumber) return {};
+    if (kind === 'credit' && !job.invoiceNumber) return {};
+    const now = new Date();
+    const series = kind === 'credit' ? `${cleanInvoiceSeries(settingsRef.current.invoiceSeries ?? 'A')}R` : settingsRef.current.invoiceSeries;
+    const { number, counters } = nextInvoiceNumber(
+      getInvoiceCounters(series),
+      series,
+      now,
+      maxInvoiceSeqInJobs(jobsRef.current, series, now.getFullYear())
+    );
+    storeInvoiceCounters(counters, series);
+    const issuedAt = now.toLocaleDateString('es-ES');
+    if (kind === 'credit') {
+      const amount = amountEur ?? remainingCreditableEur(job, computeOrderFinancials(job, settingsRef.current.vatPct).totalConIva);
+      return {
+        creditNotes: [...creditNotesOf(job), { number, forInvoice: job.invoiceNumber, issuedAt, amountEur: amount }],
+        creditNoteNumber: number,
+        creditNoteFor: job.invoiceNumber,
+        creditNoteIssuedAt: issuedAt,
+      };
+    }
+    return { invoiceNumber: number, invoiceIssuedAt: issuedAt, ...warrantyTermsAtIssuance(job.km, now) };
+  };
+
+  // --- Folder sync -------------------------------------------------------------
+  const localSnapshot = (): MergeableData => ({
+    jobs: jobsRef.current,
+    settings: settingsRef.current,
+    schedule: scheduleRef.current,
+    inventory: inventoryRef.current,
+    customModels: sanitizeCustomModels(customModelsRef.current),
+    invoiceCounters: getInvoiceCounters(settingsRef.current.invoiceSeries ?? 'A'),
+  });
+
+  const sanitizeRemoteData = (data: BackupData): MergeableData => ({
+    jobs: sanitizeJobs(data.jobs) ?? [],
+    settings: {
+      ...DEFAULT_WORKSHOP_SETTINGS,
+      ...(data.settings ?? {}),
+      invoiceSeries: cleanInvoiceSeries(data.settings?.invoiceSeries ?? 'A'),
+    },
+    schedule: Array.isArray(data.schedule) ? data.schedule : [],
+    inventory: Array.isArray(data.inventory) ? data.inventory : [],
+    customModels: sanitizeCustomModels(data.customModels),
+    invoiceCounters: sanitizeInvoiceCounters(data.invoiceCounters),
+  });
+
+  const loadSyncBase = (): MergeableData | null => {
+    const raw = loadFromStorage<MergeableData | null>(LS_SYNC_BASE_KEY, null);
+    if (!raw || !Array.isArray(raw.jobs) || !raw.settings || typeof raw.settings !== 'object') return null;
+    return {
+      jobs: raw.jobs,
+      settings: raw.settings,
+      schedule: Array.isArray(raw.schedule) ? raw.schedule : [],
+      inventory: Array.isArray(raw.inventory) ? raw.inventory : [],
+      customModels: raw.customModels && typeof raw.customModels === 'object' ? raw.customModels : {},
+      invoiceCounters: sanitizeInvoiceCounters(raw.invoiceCounters),
+    };
+  };
+
+  const persistSyncBase = (data: MergeableData) => {
+    try {
+      localStorage.setItem(LS_SYNC_BASE_KEY, JSON.stringify(snapshotForBase({ ...data, invoiceCounters: sanitizeInvoiceCounters(data.invoiceCounters) })));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const markSyncDirty = (dirty: boolean) => {
+    setSyncDirty(dirty);
+    try {
+      localStorage.setItem(LS_SYNC_DIRTY_KEY, JSON.stringify(dirty));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const setLastSync = (iso: string | null) => {
+    syncLastAtRef.current = iso;
+    setSyncLastAt(iso);
+    try {
+      localStorage.setItem(LS_LAST_SYNC_KEY, JSON.stringify(iso));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const setConflict = (v: boolean) => {
+    syncConflictRef.current = v;
+    setSyncConflict(v);
+  };
+
+  const raiseSyncConflict = () => {
+    setConflict(true);
+    markSyncDirty(true);
+    notify('Conflicto de sincronización: otro equipo guardó cambios. Revísalo en Ajustes.');
+  };
+
+  const applySyncData = (data: MergeableData) => {
+    setJobs(data.jobs);
+    setSettings(data.settings);
+    setSchedule(data.schedule);
+    setInventory(data.inventory);
+    setCustomModels(data.customModels);
+    storeInvoiceCounters(data.invoiceCounters, data.settings.invoiceSeries ?? 'A');
+    setActiveJobId((prev) => (data.jobs.some((j) => j.id === prev) ? prev : data.jobs[0]?.id ?? prev));
+  };
+
+  const pushSyncData = async (
+    handle: FileSystemDirectoryHandle,
+    data: MergeableData,
+    remoteFiles: { id: string; blob: Blob }[] = []
+  ) => {
+    const payload = await buildBackupPayload({ ...data, invoiceCounters: sanitizeInvoiceCounters(data.invoiceCounters) });
+    const fileMap = new Map(remoteFiles.map((f) => [f.id, f.blob]));
+    for (const f of payload.files) fileMap.set(f.id, f.blob);
+    await writeBackupToFolder(handle, {
+      data: payload.data,
+      files: [...fileMap.entries()].map(([id, blob]) => ({ id, blob })),
+    });
+    setLastSync(payload.data.exportedAt);
+    persistSyncBase({ ...payload.data, invoiceCounters: payload.data.invoiceCounters ?? {} });
+    markSyncDirty(false);
+    setConflict(false);
+    return payload;
+  };
+
+  const applyRemoteBackup = async (backup: { data: BackupData; files: { id: string; blob: Blob }[] }): Promise<boolean> => {
+    const jobs = sanitizeJobs(backup.data.jobs);
+    if (!jobs) return false;
+    const data = { ...sanitizeRemoteData(backup.data), jobs };
+    await restoreBackupFiles(backup.files);
+    applySyncData(data);
+    setLastSync(backup.data.exportedAt);
+    persistSyncBase(data);
+    markSyncDirty(false);
+    setConflict(false);
+    return true;
+  };
+
+  const handleLinkSyncFolder = async () => {
+    const handle = await pickSyncDirectory();
+    if (!handle) {
+      notify('No se pudo vincular: elige una carpeta con Chrome o Edge');
+      return;
+    }
+    syncHandleRef.current = handle;
+    setSyncHandle(handle);
+    try {
+      const payload = await pushSyncData(handle, localSnapshot());
+      notify(`Sincronizado (${payload.files.length} fichero(s) incluidos)`);
+    } catch {
+      notify('Error al escribir en la carpeta de sincronización');
+    }
+  };
+
+  const handleSyncNow = async () => {
+    const handle = syncHandleRef.current;
+    if (!handle) {
+      notify('Primero vincula una carpeta de sincronización');
+      return;
+    }
+    if (!(await ensureSyncPermission(handle, true))) {
+      notify('Permiso de carpeta denegado: vuelve a vincularla para sincronizar');
+      return;
+    }
+    try {
+      const backup = await readBackupFromFolder(handle);
+      if (!backup) {
+        notify('No se encontró copia en la carpeta vinculada');
+        return;
+      }
+      if (await applyRemoteBackup(backup)) {
+        notify('Datos de la carpeta compartida aplicados');
+      } else {
+        notify('La copia de la carpeta no es válida');
+      }
+    } catch {
+      notify('Error al leer la carpeta de sincronización');
+    }
+  };
+
+  const handleResolveSyncLocal = async () => {
+    const handle = syncHandleRef.current;
+    if (!handle) return;
+    setConflict(false);
+    if (!(await ensureSyncPermission(handle, true))) {
+      notify('Permiso de carpeta denegado: vuelve a vincularla para sincronizar');
+      return;
+    }
+    try {
+      const payload = await pushSyncData(handle, localSnapshot());
+      notify(`Sincronizado (${payload.files.length} fichero(s) incluidos)`);
+    } catch {
+      notify('Error al escribir en la carpeta de sincronización');
+    }
+  };
+
+  const handleResolveSyncRemote = async () => {
+    setConflict(false);
+    await handleSyncNow();
+  };
+
+  const handleExportBackupJson = async () => {
+    const payload = await buildBackupPayload(localSnapshot());
+    const blob = new Blob([JSON.stringify(payload.data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bayzen-copia.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('Copia exportada en JSON');
+  };
+
+  const handleImportBackupJson = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as BackupData;
+      if (!parsed || parsed.app !== 'bayzen' || !Array.isArray(parsed.jobs)) {
+        notify('El fichero no es una copia válida de Bayzen');
+        return;
+      }
+      const data = sanitizeRemoteData(parsed);
+      if (data.jobs.length === 0) {
+        notify('El fichero no es una copia válida de Bayzen');
+        return;
+      }
+      applySyncData(data);
+      persistSyncBase(data);
+      markSyncDirty(true);
+      notify('Copia importada');
+    } catch {
+      notify('No se pudo leer el fichero de copia');
+    }
+  };
+
+  // Startup: pull/merge once from the linked folder (never overwrites silently).
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const handle = await loadSyncHandle();
+      if (cancelled || !handle) return;
+      syncHandleRef.current = handle;
+      setSyncHandle(handle);
+      if (!(await ensureSyncPermission(handle, false))) return;
+      const backup = await readBackupFromFolder(handle);
+      if (cancelled || !backup) return;
+      const base = loadSyncBase();
+      const dirty =
+        loadFromStorage<boolean>(LS_SYNC_DIRTY_KEY, false) === true || (base ? dataDiffersFromBase(base, localSnapshot()) : false);
+      const decision = decideSyncAction({
+        backupExportedAt: backup.data.exportedAt,
+        lastSyncAt: loadFromStorage(LS_LAST_SYNC_KEY, null),
+        dirty,
+      });
+      if (decision === 'skip') return;
+      if (base) {
+        const merged = mergeBackupData(base, localSnapshot(), sanitizeRemoteData(backup.data));
+        if (!merged.conflicts.length) {
+          await restoreBackupFiles(backup.files);
+          if (cancelled) return;
+          applySyncData(merged.data);
+          await pushSyncData(handle, merged.data, backup.files);
+          if (!cancelled) notify('Datos fusionados con la carpeta compartida');
+          return;
+        }
+      }
+      if (decision === 'conflict') {
+        raiseSyncConflict();
+      } else if (await applyRemoteBackup(backup)) {
+        notify('Datos sincronizados desde la carpeta compartida');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Runs once on mount by design.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Auto-write: push local changes a few seconds after they happen.
+  useEffect(() => {
+    if (syncFirstRunRef.current) {
+      syncFirstRunRef.current = false;
+      return;
+    }
+    const handle = syncHandleRef.current;
+    if (!handle) return;
+    if (jobs.some((j) => j.timerRunning)) return;
+    if (!syncConflictRef.current) markSyncDirty(true);
+    const timer = window.setTimeout(async () => {
+      if (syncConflictRef.current) return;
+      if (!(await ensureSyncPermission(handle, false))) return;
+      try {
+        const remote = await readBackupFromFolder(handle);
+        if (
+          remote &&
+          decideSyncAction({ backupExportedAt: remote.data.exportedAt, lastSyncAt: syncLastAtRef.current, dirty: true }) === 'conflict'
+        ) {
+          const base = loadSyncBase();
+          if (base) {
+            const merged = mergeBackupData(base, localSnapshot(), sanitizeRemoteData(remote.data));
+            if (!merged.conflicts.length) {
+              await restoreBackupFiles(remote.files);
+              applySyncData(merged.data);
+              await pushSyncData(handle, merged.data, remote.files);
+              notify('Cambios fusionados con los del otro equipo');
+              return;
+            }
+          }
+          raiseSyncConflict();
+          return;
+        }
+        await pushSyncData(handle, localSnapshot());
+      } catch {
+        /* ignore: next change retries */
+      }
+    }, 4000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, settings, schedule, inventory, customModels]);
 
   useEffect(() => {
     try {
@@ -148,15 +590,26 @@ export function App() {
   }, [settings]);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = surfaceTheme;
-    document.documentElement.dataset.accent = accentColor;
     try {
-      localStorage.setItem(LS_THEME_KEY, JSON.stringify(surfaceTheme));
-      localStorage.setItem(LS_ACCENT_KEY, JSON.stringify(accentColor));
+      localStorage.setItem(LS_INVENTORY_KEY, JSON.stringify(inventory));
     } catch {
       /* ignore */
     }
-  }, [surfaceTheme, accentColor]);
+  }, [inventory]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_CUSTOM_MODELS_KEY, JSON.stringify(sanitizeCustomModels(customModels)));
+    } catch {
+      /* ignore */
+    }
+  }, [customModels]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = 'obsidian';
+    document.documentElement.dataset.accent = 'cobalt';
+    document.documentElement.dataset.variant = 'shadcn';
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -185,7 +638,6 @@ export function App() {
         setShowAddVehicle(false);
         setPortalJobId(null);
         setShowSettings(false);
-        setShowThemeMenu(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -213,6 +665,7 @@ export function App() {
     () => customModels[activeJob.modelId] ?? getCarModelById(activeJob.modelId),
     [activeJob.modelId, customModels]
   );
+  const selectedBrandPack = selectedBrandId ? BRAND_PACKS.find((p) => p.id === selectedBrandId) : undefined;
   const boxVariants = activeModel.oem.variants ?? [];
   const activeBoxVariant = boxVariants[boxVariantIdx] ?? boxVariants[0];
 
@@ -445,36 +898,66 @@ export function App() {
   });
 
   const portalJob = portalJobId ? jobs.find((j) => j.id === portalJobId) ?? null : null;
-  const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct);
+  const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName);
 
   const statusLabel = (st: VehicleJob['status']) =>
     st === 'ready' ? 'Listo' : st === 'waiting_parts' ? 'Faltan piezas' : 'En box';
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] flex flex-col relative">
+    <div className="min-h-screen w-full text-[var(--ink-primary)] flex flex-col relative">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-1.5 focus:rounded-lg focus:bg-[var(--accent)] focus:text-white focus:text-xs focus:font-semibold"
+      >
+        Saltar al contenido
+      </a>
       {/* 10. 2% FILM GRAIN OVERLAY */}
       <div className="film-grain-overlay" aria-hidden="true" />
 
       {/* TOP NAVIGATION BAR (8pt grid, tonal layer-1, specular bottom hairline) */}
-      <header className="sticky top-0 z-30 h-14 bg-[var(--bg-layer-1)] border-b border-[var(--border-hairline)] px-4 lg:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 h-14 bg-[var(--bg-layer-1)] border-b border-[var(--border-hairline)] px-4 lg:px-6 xl:px-8 2xl:px-10 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6 h-full min-w-0">
           <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-1" role="group" aria-label="Navegación atrás y adelante">
+              <button
+                type="button"
+                onClick={() => goNav(-1)}
+                disabled={navHist.index <= 0}
+                aria-label="Atrás"
+                title="Volver a la pestaña anterior"
+                className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-8 min-h-8 inline-flex items-center justify-center"
+              >
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => goNav(1)}
+                disabled={navHist.index >= navHist.stack.length - 1}
+                aria-label="Adelante"
+                title="Avanzar a la pestaña siguiente"
+                className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-8 min-h-8 inline-flex items-center justify-center"
+              >
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setActiveTab('boxes')}
-              className="headline-tight font-bold text-base text-[var(--ink-primary)] flex items-center gap-2"
+              className="headline-tight font-bold text-base text-[var(--ink-primary)] flex items-center gap-2 hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98]"
             >
               <span
+                aria-hidden="true"
                 className="w-2.5 h-2.5 rounded-[3px] shrink-0"
                 style={{ backgroundColor: 'var(--accent)' }}
               />
               Bayzen
             </button>
             <span className="text-[var(--border-strong)]">/</span>
-            <select
+            <select name="seleccionarsede"
               value={sedeId}
               onChange={(e) => setSedeId(e.target.value)}
-              className="bg-transparent text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] focus:outline-none cursor-pointer"
+              aria-label="Seleccionar sede"
+              className="bg-transparent text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] rounded cursor-pointer"
             >
               {SEDES.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -484,11 +967,13 @@ export function App() {
             </select>
           </div>
 
-          <nav className="flex items-center gap-1 h-full overflow-x-auto">
+          <nav aria-label="Navegación principal" className="no-scrollbar flex items-center gap-1 h-full overflow-x-auto">
             {(
               [
+                { id: 'overview', label: 'Panel' },
                 { id: 'boxes', label: 'Taller' },
                 { id: 'oem', label: 'Recambios OEM' },
+                { id: 'inventory', label: 'Almacén' },
                 { id: 'schedule', label: 'Agenda' },
                 { id: 'studio3d', label: 'Estudio 3D' },
               ] as const
@@ -498,8 +983,12 @@ export function App() {
                 <button
                   key={nav.id}
                   type="button"
-                  onClick={() => setActiveTab(nav.id)}
-                  className={`h-full px-3 text-xs font-medium border-b-2 transition whitespace-nowrap ${
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    setSelectedBrandId(null);
+                    setActiveTab(nav.id);
+                  }}
+                  className={`active:scale-[0.98] h-full px-3 text-xs font-medium border-b-2 transition whitespace-nowrap ${
                     active
                       ? 'border-[var(--accent)] text-[var(--ink-primary)]'
                       : 'border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
@@ -513,116 +1002,47 @@ export function App() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0 relative">
-          {/* LIVE THEME & COLOR PICKER */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowThemeMenu((v) => !v)}
-              className="spring-btn px-2.5 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] flex items-center gap-2"
-              title="Cambiar tema y color"
-            >
-              <Palette className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-              <span className="hidden sm:inline">Tema</span>
-              <span
-                className="w-2.5 h-2.5 rounded-full border border-white/25"
-                style={{ backgroundColor: 'var(--accent)' }}
-              />
-            </button>
-
-            {showThemeMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowThemeMenu(false)}
-                />
-                <div className="bento-tile absolute right-0 top-11 z-50 w-64 p-4 space-y-4">
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-medium text-[var(--ink-secondary)]">
-                      Superficie y luz
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {SURFACE_THEMES.map((t) => {
-                        const isSelected = surfaceTheme === t.id;
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => setSurfaceTheme(t.id)}
-                            className={`spring-btn px-2 py-2 rounded-[8px] border text-[11px] font-medium flex flex-col items-center gap-1.5 ${
-                              isSelected
-                                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
-                                : 'border-[var(--border-hairline)] bg-[var(--bg-layer-2)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-                            }`}
-                          >
-                            <span
-                              className="w-5 h-3 rounded-[3px] border border-white/20"
-                              style={{ backgroundColor: t.preview }}
-                            />
-                            {t.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 pt-3 border-t border-[var(--border-hairline)]">
-                    <div className="text-[11px] font-medium text-[var(--ink-secondary)]">
-                      Color de acento
-                    </div>
-                    <div className="space-y-1">
-                      {COLOR_ACCENTS.map((c) => {
-                        const isSelected = accentColor === c.id;
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => setAccentColor(c.id)}
-                            className={`spring-btn w-full px-2.5 py-1.5 rounded-[7px] text-xs font-medium flex items-center justify-between ${
-                              isSelected
-                                ? 'bg-[var(--accent-soft)] text-[var(--ink-primary)] border border-[var(--accent-border)]'
-                                : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-layer-2)] hover:text-[var(--ink-primary)] border border-transparent'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2">
-                              <span
-                                className="w-3 h-3 rounded-full"
-                                style={{ backgroundColor: c.swatch }}
-                              />
-                              {c.label}
-                            </span>
-                            {isSelected && <Check className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
           <button
             type="button"
             onClick={() => setShowAddVehicle(true)}
-            className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5"
+            className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-layer-2)] transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             Nueva entrada
           </button>
           <button
             type="button"
             onClick={() => setShowSettings(true)}
-            className="spring-btn p-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+            className="spring-btn p-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors"
             title="Configuración del taller"
           >
-            <Settings className="w-3.5 h-3.5" />
+            <Settings className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       </header>
 
       {/* MAIN CONTENT */}
-      {activeTab === 'studio3d' ? (
-        <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 lg:p-6">
+      {selectedBrandPack ? (
+        <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
+          <BrandPanel
+            pack={selectedBrandPack}
+            jobs={jobs}
+            onBack={() => setSelectedBrandId(null)}
+            onOpenJob={(id) => {
+              setActiveJobId(id);
+              setSelectedBrandId(null);
+              setActiveTab('boxes');
+            }}
+            onOpenModel3D={(model) => {
+              handleSelectModelInStudio(model, true);
+              setSelectedBrandId(null);
+              setActiveTab('studio3d');
+            }}
+            onAddPartToOrder={handleAddOemPartToActiveOrder}
+          />
+        </main>
+      ) : activeTab === 'studio3d' ? (
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full p-4 lg:p-6">
           <Studio3DWorkspace
             activeModel={activeModel}
             config={activeJob.config3D}
@@ -632,6 +1052,7 @@ export function App() {
             onImportCustomGlb={handleImportCustomGlb}
             onChangeConfig={handleUpdate3DConfig}
             onAddPinAt={handleAddPinAt}
+            onAddPartToOrder={handleAddOemPartToActiveOrder}
             onApplyToBay={() => {
               setActiveTab('boxes');
               notify(`Configuración aplicada a ${activeJob.plate}`);
@@ -640,7 +1061,7 @@ export function App() {
           />
         </main>
       ) : activeTab === 'oem' ? (
-        <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 lg:p-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full p-4 lg:p-6">
           <OemPartsWorkspace
             activeModel={activeModel}
             activeBayLabel={`${activeJob.plate} (${activeJob.bay})`}
@@ -653,8 +1074,57 @@ export function App() {
             }}
           />
         </main>
+      ) : activeTab === 'inventory' ? (
+        <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
+          <ErrorBoundary fallbackTitle="El almacén falló al cargar" resetKey="inventory">
+            <React.Suspense fallback={<div className="bento-tile p-5 h-96 animate-pulse" aria-hidden="true" aria-busy="true" />}>
+              <InventoryWorkspace
+                items={inventory}
+                onAddItem={(item) => setInventory((prev) => [item, ...prev])}
+                onDeleteItem={(id) => setInventory((prev) => prev.filter((it) => it.id !== id))}
+                onRegisterMovement={(itemId, movement: InventoryMovement) =>
+                  setInventory((prev) =>
+                    prev.map((it) =>
+                      it.id === itemId
+                        ? {
+                            ...it,
+                            stock: Math.max(0, it.stock + (movement.kind === 'entrada' ? movement.qty : -movement.qty)),
+                            movements: [...it.movements, movement],
+                          }
+                        : it
+                    )
+                  )
+                }
+                onNotify={notify}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
+        </main>
+      ) : activeTab === 'overview' ? (
+        <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
+          <ErrorBoundary fallbackTitle="El panel falló al cargar" resetKey="overview">
+            <SecondaryViews
+              tab="overview"
+              jobs={jobs}
+              schedule={schedule}
+              vatPct={settings.vatPct}
+              inventory={inventory}
+              onAddScheduleSlot={(slot) => {
+                setSchedule((prev) => [slot, ...prev]);
+                notify(`Cita guardada: ${slot.car}`);
+              }}
+              onOpenJobInBoxes={(id) => {
+                setActiveJobId(id);
+                setActiveTab('boxes');
+              }}
+              onOpenClientPortal={(id) => setPortalJobId(id)}
+              onOpenStudio3D={() => setActiveTab('studio3d')}
+              onOpenBrand={(id) => setSelectedBrandId(id)}
+            />
+          </ErrorBoundary>
+        </main>
       ) : activeTab === 'schedule' ? (
-        <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 lg:p-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full p-4 lg:p-6">
           <SecondaryViews
             tab="schedule"
             jobs={jobs}
@@ -674,20 +1144,23 @@ export function App() {
         </main>
       ) : (
         /* CLEAN 2-COLUMN WORKSHOP VIEW (8pt grid · Tonal Layering · Bento · Parallax) */
-        <div className="flex-1 flex flex-col lg:flex-row max-w-[1520px] w-full mx-auto">
+        <div className="flex-1 flex flex-col lg:flex-row w-full min-h-0">
           {/* LEFT QUEUE (296px, Layer 1) */}
-          <aside className="w-full lg:w-[296px] shrink-0 bg-[var(--bg-layer-1)] border-b lg:border-b-0 lg:border-r border-[var(--border-hairline)] flex flex-col">
+          <aside aria-label="Cola de vehículos" className="w-full lg:w-[264px] xl:w-[300px] 2xl:w-[344px] shrink-0 bg-[var(--bg-layer-1)] border-b lg:border-b-0 lg:border-r border-[var(--border-hairline)] flex flex-col">
             <div className="p-4 border-b border-[var(--border-hairline)] space-y-3">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
                   ref={searchInputRef}
-                  type="text"
+                  type="search"
+                  name="jobSearch"
+                  aria-keyshortcuts="Control+K"
+                  enterKeyHint="search"
+                  spellCheck={false}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Matrícula, cliente o VIN (Ctrl+K)"
-                  className="w-full pl-8 pr-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent)]"
-                />
+                  className="w-full pl-8 pr-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent)]" aria-label="Matrícula, cliente o VIN (Ctrl+K)" />
               </div>
 
               <div className="flex items-center justify-between text-xs border-b border-[var(--border-hairline)] -mx-4 px-4">
@@ -701,8 +1174,9 @@ export function App() {
                   <button
                     key={f.id}
                     type="button"
+                    aria-pressed={fleetFilter === f.id}
                     onClick={() => setFleetFilter(f.id)}
-                    className={`pb-2 text-[11px] font-medium border-b-2 transition ${
+                    className={`active:scale-[0.98] pb-2 text-[11px] font-medium border-b-2 transition ${
                       fleetFilter === f.id
                         ? 'border-[var(--accent)] text-[var(--ink-primary)]'
                         : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]'
@@ -714,7 +1188,7 @@ export function App() {
               </div>
             </div>
 
-            <div className="divide-y divide-[var(--border-hairline)] overflow-y-auto flex-1">
+            <div tabIndex={0} aria-label="Cola de vehículos" className="modal-scroll divide-y divide-[var(--border-hairline)] overflow-y-auto flex-1">
               {filteredJobs.map((job) => {
                 const m = getCarModelById(job.modelId);
                 const selected = job.id === activeJob.id;
@@ -729,11 +1203,12 @@ export function App() {
                   <button
                     key={job.id}
                     type="button"
+                    aria-current={selected ? 'true' : undefined}
                     onClick={() => {
                       setActiveJobId(job.id);
                       setBoxVariantIdx(0);
                     }}
-                    className={`w-full text-left px-4 py-3.5 transition-all duration-200 border-l-2 ${
+                    className={`cv-auto active:scale-[0.98] w-full text-left px-4 py-3.5 transition-all duration-200 border-l-2 ${
                       selected
                         ? 'bg-[var(--bg-layer-2)] border-[var(--accent)]'
                         : 'bg-transparent border-transparent hover:bg-[var(--bg-layer-2)]/60'
@@ -745,11 +1220,11 @@ export function App() {
                       </span>
                       <span className="text-[11px] font-mono-num text-[var(--ink-muted)]">{job.bay}</span>
                     </div>
-                    <div className="text-xs text-[var(--ink-secondary)] truncate mt-0.5">
+                    <div className="text-xs text-[var(--ink-secondary)] truncate mt-0.5" title={`${m.brandName} ${m.modelName}`}>
                       {m.brandName} {m.modelName}
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-1 text-[11px]">
-                      <span className="text-[var(--ink-muted)] truncate">{job.client.name}</span>
+                      <span className="text-[var(--ink-muted)] truncate" title={job.client.name}>{job.client.name}</span>
                       <span className={`font-medium shrink-0 ${statusColor}`}>
                         {statusLabel(job.status)}
                       </span>
@@ -764,17 +1239,19 @@ export function App() {
               <button
                 type="button"
                 onClick={() => exportOrdersToCsv(jobs, getCarModelById, settings.vatPct)}
-                className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
+                className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1 transition-colors active:scale-[0.98]"
               >
-                <Download className="w-3 h-3" /> Exportar CSV
+                <Download className="w-3 h-3" aria-hidden="true" /> Exportar CSV
               </button>
             </div>
           </aside>
 
           {/* MAIN WORKSHEET (Radial Lighting + Scroll Parallax + 8pt Grid + Bento) */}
           <main
+            id="main-content"
+            tabIndex={-1}
             ref={stageRef}
-            className="hero-radial-stage flex-1 min-w-0 bg-[var(--bg-canvas)] p-6 lg:p-8 pb-16 space-y-6"
+            className="hero-radial-stage flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10 2xl:p-12 pb-16 space-y-6"
           >
             {/* 5. RADIAL LIGHTING + 9. SCROLL PARALLAX */}
             <div className="hero-parallax-glow" aria-hidden="true" />
@@ -792,7 +1269,7 @@ export function App() {
                   >
                     {activeJob.plate}
                   </span>
-                  <h1 className="headline-tight text-2xl sm:text-[26px] font-bold text-[var(--ink-primary)]">
+                  <h1 className="headline-tight text-2xl sm:text-[1.625rem] font-bold text-[var(--ink-primary)]">
                     {activeModel.brandName} {activeModel.modelName}
                   </h1>
                   <button
@@ -803,10 +1280,10 @@ export function App() {
                       );
                       notify(`Copiado ${activeJob.plate}`);
                     }}
-                    className="spring-btn p-1.5 rounded-[6px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)]"
+                    className="spring-btn p-1.5 rounded-[6px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors"
                     title="Copiar matrícula y VIN"
                   >
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
 
@@ -818,7 +1295,8 @@ export function App() {
                     {activeJob.client.name} ({activeJob.client.phone})
                   </span>
                   <span className="font-mono-num">{activeJob.km.toLocaleString('es-ES')} km</span>
-                  <select
+                  <select name="boxasignado"
+                    aria-label="Box asignado"
                     value={activeJob.bay}
                     onChange={(e) => updateActiveJob((j) => ({ ...j, bay: e.target.value }))}
                     className="bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] rounded-[6px] px-2.5 py-1 text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
@@ -829,7 +1307,8 @@ export function App() {
                       </option>
                     ))}
                   </select>
-                  <select
+                  <select name="estadodelaorden"
+                    aria-label="Estado de la orden"
                     value={activeJob.status}
                     onChange={(e) =>
                       updateActiveJob((j) => ({
@@ -844,7 +1323,8 @@ export function App() {
                     <option value="ready">Listo entrega</option>
                   </select>
                   {boxVariants.length > 0 && (
-                    <select
+                    <select name="variantedelmodelo"
+                      aria-label="Variante del modelo"
                       value={boxVariantIdx}
                       onChange={(e) => setBoxVariantIdx(Number(e.target.value))}
                       className="bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] rounded-[6px] px-2.5 py-1 text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
@@ -863,16 +1343,26 @@ export function App() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => printOrderPdf(activeJob, activeModel, settings)}
-                  className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5"
+                  onClick={() => setSelectedBrandId(activeModel.brandId)}
+                  aria-label={`Abrir página de la marca ${activeModel.brandName} y su kit de piezas`}
+                  title="Ver todos los coches de la marca, sus especificaciones y dónde encontrar las piezas"
+                  className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 transition-colors"
                 >
-                  <Printer className="w-3.5 h-3.5 text-[var(--ink-secondary)]" />
+                  <Tags className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
+                  Marca y piezas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => printOrderPdf(activeJob, activeModel, settings, activeBoxVariant)}
+                  className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5 text-[var(--ink-secondary)]" aria-hidden="true" />
                   PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => setPortalJobId(activeJob.id)}
-                  className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)]"
+                  className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] transition-colors"
                 >
                   Portal cliente
                 </button>
@@ -884,15 +1374,15 @@ export function App() {
                     className="spring-btn accent-btn px-4 py-1.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     Avisar por WhatsApp
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
                 ) : (
                   <button
                     type="button"
                     onClick={handleMarkReady}
-                    className="spring-btn accent-btn px-4 py-1.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="spring-btn accent-btn px-4 py-1.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--bg-layer-2)] transition-colors"
                   >
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     Marcar listo
                   </button>
                 )}
@@ -900,7 +1390,17 @@ export function App() {
             </div>
 
             {/* 3 FLAT TABS */}
-            <div className="relative z-10 flex items-center gap-6 border-b border-[var(--border-hairline)]">
+            <div
+              role="tablist"
+              aria-label="Secciones de la orden"
+              onKeyDown={(e) => {
+                const ids = ['work', 'files', 'tech'] as const;
+                const idx = ids.indexOf(sheetTab);
+                if (e.key === 'ArrowRight') setSheetTab(ids[(idx + 1) % ids.length]);
+                else if (e.key === 'ArrowLeft') setSheetTab(ids[(idx + ids.length - 1) % ids.length]);
+              }}
+              className="relative z-10 flex items-center gap-6 border-b border-[var(--border-hairline)]"
+            >
               {(
                 [
                   { id: 'work', label: `Orden y piezas (${activeJob.items.length})` },
@@ -914,8 +1414,13 @@ export function App() {
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  id={`sheet-tab-${t.id}`}
+                  aria-selected={sheetTab === t.id}
+                  aria-controls={`sheet-panel-${t.id}`}
+                  tabIndex={sheetTab === t.id ? 0 : -1}
                   onClick={() => setSheetTab(t.id)}
-                  className={`pb-3 text-sm font-medium border-b-2 transition ${
+                  className={`active:scale-[0.98] pb-3 text-sm font-medium border-b-2 transition ${
                     sheetTab === t.id
                       ? 'border-[var(--accent)] text-[var(--ink-primary)]'
                       : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]'
@@ -928,7 +1433,7 @@ export function App() {
 
             {/* TAB 1: ORDEN Y PIEZAS */}
             {sheetTab === 'work' && (
-              <div className="relative z-10 space-y-6">
+              <div role="tabpanel" id="sheet-panel-work" aria-labelledby="sheet-tab-work" className="relative z-10 space-y-6">
                 {/* 7. ASYMMETRIC BENTO GRID (Specular top borders + Ambient shadows + Spring hover + 8pt grid) */}
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                   {/* Wide Bento Cell: Motivo de entrada */}
@@ -949,7 +1454,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={handleToggleStopwatch}
-                    className="bento-tile bento-tile-interactive md:col-span-3 p-4 text-left flex flex-col justify-between gap-2"
+                    className="bento-tile bento-tile-interactive md:col-span-3 p-4 text-left flex flex-col justify-between gap-2 hover:border-[var(--border-strong)] transition-colors active:scale-[0.98]"
                     style={
                       activeJob.timerRunning
                         ? {
@@ -963,9 +1468,9 @@ export function App() {
                     <div className="flex items-center justify-between w-full text-[11px] font-medium text-[var(--ink-secondary)]">
                       <span>Tiempo en box</span>
                       {activeJob.timerRunning ? (
-                        <Pause className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                        <Pause className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} aria-hidden="true" />
                       ) : (
-                        <Play className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+                        <Play className="w-3.5 h-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
                       )}
                     </div>
                     <div
@@ -998,12 +1503,13 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => setAddingItem((v) => !v)}
-                      className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] inline-flex items-center gap-1.5"
+                      className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       Añadir pieza o trabajo
                     </button>
-                    <select
+                    <select name="añadirpackdeservicio"
+                      aria-label="Añadir pack de servicio"
                       defaultValue=""
                       onChange={(e) => {
                         if (e.target.value) {
@@ -1025,7 +1531,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('oem')}
-                    className="text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4"
+                    className="text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-4 transition-colors active:scale-[0.98]"
                   >
                     Buscar en catálogo OEM ({activeModel.brandName} {activeModel.modelName})
                   </button>
@@ -1037,31 +1543,29 @@ export function App() {
                     onSubmit={handleQuickAddItem}
                     className="bento-tile flex flex-wrap items-center gap-2 p-4"
                   >
-                    <input
+                    <input name="descripcióndelapiezaomanodeobra"
                       type="text"
                       value={newItemName}
                       onChange={(e) => setNewItemName(e.target.value)}
                       placeholder="Descripción de la pieza o mano de obra..."
                       className="flex-1 min-w-[220px] px-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
-                      autoFocus
-                    />
-                    <input
-                      type="number"
+                      autoFocus aria-label="Descripción de la pieza o mano de obra..." />
+                    <input name="precio"
+                      type="number" min="0" inputMode="decimal"
                       value={newItemPrice}
                       onChange={(e) => setNewItemPrice(e.target.value)}
                       placeholder="Precio €"
-                      className="w-28 px-3 py-1.5 text-xs font-mono-num bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]"
-                    />
+                      className="w-28 px-3 py-1.5 text-xs font-mono-num bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]" aria-label="Precio €" />
                     <button
                       type="submit"
-                      className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold"
+                      className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold hover:bg-[var(--bg-layer-2)] transition-colors"
                     >
                       Guardar
                     </button>
                     <button
                       type="button"
                       onClick={() => setAddingItem(false)}
-                      className="px-2.5 py-1.5 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                      className="px-2.5 py-1.5 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98]"
                     >
                       Cancelar
                     </button>
@@ -1072,15 +1576,16 @@ export function App() {
                 <div className="bento-tile overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
+                      <caption className="sr-only">Piezas y mano de obra de la orden {activeJob.otNumber}</caption>
                       <thead>
-                        <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] font-medium bg-[var(--bg-layer-2)]/60">
-                          <th className="py-3 px-4">Ref. OEM</th>
-                          <th className="py-3 px-4">Concepto</th>
-                          <th className="py-3 px-4">Estado pieza</th>
-                          <th className="py-3 px-4 text-center">Ud.</th>
-                          <th className="py-3 px-4 text-right">Precio</th>
-                          <th className="py-3 px-4 text-right">Importe</th>
-                          <th className="py-3 px-3"></th>
+                        <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] font-medium bg-[var(--bg-layer-2)]/60 hover:bg-[var(--bg-layer-2)] transition-colors">
+                          <th scope="col" className="py-3 px-4">Ref. OEM</th>
+                          <th scope="col" className="py-3 px-4">Concepto</th>
+                          <th scope="col" className="py-3 px-4">Estado pieza</th>
+                          <th scope="col" className="py-3 px-4 text-center">Ud.</th>
+                          <th scope="col" className="py-3 px-4 text-right">Precio</th>
+                          <th scope="col" className="py-3 px-4 text-right">Importe</th>
+                          <th scope="col" className="py-3 px-3"></th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -1101,7 +1606,7 @@ export function App() {
                                     className="hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
                                   >
                                     {item.sku}
-                                    <ExternalLink className="w-3 h-3 text-[var(--ink-muted)]" />
+                                    <ExternalLink className="w-3 h-3 text-[var(--ink-muted)]" aria-hidden="true" />
                                   </a>
                                 ) : (
                                   item.sku
@@ -1115,7 +1620,7 @@ export function App() {
                                   <button
                                     type="button"
                                     onClick={() => handleCyclePartStatus(item.id)}
-                                    className={`text-xs font-medium hover:underline ${
+                                    className={`transition-colors active:scale-[0.98] text-xs font-medium hover:underline ${
                                       st === 'Montada'
                                         ? 'text-emerald-500'
                                         : st === 'Pendiente pedir'
@@ -1134,20 +1639,24 @@ export function App() {
                                 <div className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] rounded-[6px] px-1.5 py-0.5 bg-[var(--bg-input)]">
                                   <button
                                     type="button"
+                                    aria-label="Disminuir cantidad"
+                                    title="Disminuir cantidad"
                                     onClick={() => handleQtyChange(item.id, -1)}
-                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center rounded"
                                   >
-                                    <Minus className="w-3 h-3" />
+                                    <Minus className="w-3 h-3" aria-hidden="true" />
                                   </button>
                                   <span className="w-5 text-center font-mono-num text-[var(--ink-primary)]">
                                     {item.qty}
                                   </span>
                                   <button
                                     type="button"
+                                    aria-label="Aumentar cantidad"
+                                    title="Aumentar cantidad"
                                     onClick={() => handleQtyChange(item.id, 1)}
-                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center rounded"
                                   >
-                                    <Plus className="w-3 h-3" />
+                                    <Plus className="w-3 h-3" aria-hidden="true" />
                                   </button>
                                 </div>
                               </td>
@@ -1160,11 +1669,14 @@ export function App() {
                               <td className="py-3.5 px-3 text-right">
                                 <button
                                   type="button"
-                                  onClick={() => handleQtyChange(item.id, -item.qty)}
-                                  className="text-[var(--ink-muted)] hover:text-red-500"
+                                  aria-label="Eliminar línea"
+                                  onClick={() => {
+                                    if (window.confirm('¿Eliminar esta línea de la orden?')) handleQtyChange(item.id, -item.qty);
+                                  }}
+                                  className="text-[var(--ink-muted)] hover:text-red-500 transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center"
                                   title="Eliminar línea"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
                               </td>
                             </tr>
@@ -1181,12 +1693,14 @@ export function App() {
                     <label className="flex items-center gap-2">
                       <span>Estado de cobro:</span>
                       <select
+                        name="paymentStatus"
+                        aria-label="Estado de cobro"
                         value={activeJob.paymentStatus ?? 'Pendiente'}
-                        onChange={(e) =>
-                          updateActiveJob((j) => ({
-                            ...j,
-                            paymentStatus: e.target.value as PaymentStatus,
-                          }))
+                        onChange={(e) => {
+                          const status = e.target.value as PaymentStatus;
+                          const patch = isPaidPaymentStatus(status) ? issueDocument(activeJob, 'invoice') : {};
+                          updateActiveJob((j) => ({ ...j, paymentStatus: status, ...patch }));
+                        }
                         }
                         className="px-2.5 py-1.5 rounded-[8px] bg-[var(--bg-layer-1)] border border-[var(--border-hairline)] text-[var(--ink-primary)] text-xs focus:outline-none focus:border-[var(--accent)]"
                       >
@@ -1196,6 +1710,62 @@ export function App() {
                         <option value="Transferencia">Transferencia</option>
                       </select>
                     </label>
+                    {isPaidPaymentStatus(activeJob.paymentStatus) && !activeJob.invoiceNumber && (
+                      <button
+                        type="button"
+                        onClick={() => updateActiveJob((j) => ({ ...j, ...issueDocument(activeJob, 'invoice') }))}
+                        className="px-2.5 py-1.5 rounded-[8px] bg-[var(--accent)] text-white text-xs font-semibold hover:opacity-90 transition-colors active:scale-[0.98]"
+                      >
+                        Emitir factura
+                      </button>
+                    )}
+                    {activeJob.invoiceNumber && (
+                      <span className="font-mono-num text-[11px] px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Factura {activeJob.invoiceNumber}
+                        {activeJob.invoiceIssuedAt ? ` · ${activeJob.invoiceIssuedAt}` : ''}
+                        {activeJob.warrantyUntilDate
+                          ? ` · Garantía hasta ${activeJob.warrantyUntilDate}${activeJob.warrantyUntilKm ? ` / ${activeJob.warrantyUntilKm.toLocaleString('es-ES')} km` : ''}`
+                          : ''}
+                      </span>
+                    )}
+                    {creditNotesOf(activeJob).map((note) => (
+                      <span
+                        key={note.number}
+                        className="font-mono-num text-[11px] px-2 py-1 rounded-md bg-red-50 text-red-700 border border-red-200"
+                      >
+                        Rectif. {note.number} -{(note.amountEur ?? activeFinancials.totalConIva).toFixed(2)} €
+                      </span>
+                    ))}
+                    {activeJob.invoiceNumber && remainingCreditableEur(activeJob, activeFinancials.totalConIva) > 0 && (
+                      <>
+                        <input name="importearectificareneuros"
+                          key={activeJob.id}
+                          type="text"
+                          inputMode="decimal"
+                          value={creditAmount}
+                          onChange={(e) => setCreditAmount(e.target.value)}
+                          placeholder={`máx ${remainingCreditableEur(activeJob, activeFinancials.totalConIva).toFixed(2)} €`}
+                          aria-label="Importe a rectificar en euros"
+                          className="w-28 px-2 py-1.5 rounded-[8px] bg-[var(--bg-layer-1)] border border-red-300 text-[var(--ink-primary)] text-xs font-mono-num focus:outline-none focus:border-red-400"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const max = remainingCreditableEur(activeJob, activeFinancials.totalConIva);
+                            const amount = creditAmount.trim() ? parseLocalizedNumber(creditAmount) : max;
+                            if (!Number.isFinite(amount) || amount <= 0 || amount > max + 0.005) {
+                              notify(`Importe no válido: debe estar entre 0 y ${max.toFixed(2)} €`);
+                              return;
+                            }
+                            updateActiveJob((j) => ({ ...j, ...issueDocument(activeJob, 'credit', Math.round(amount * 100) / 100) }));
+                            setCreditAmount('');
+                          }}
+                          className="px-2.5 py-1.5 rounded-[8px] bg-white text-red-600 border border-red-300 text-xs font-semibold hover:bg-red-50 transition-colors active:scale-[0.98]"
+                        >
+                          Emitir rectificativa
+                        </button>
+                      </>
+                    )}
                   </div>
 
                   <div className="bento-tile w-full sm:w-80 p-4 space-y-1.5 text-xs">
@@ -1224,7 +1794,7 @@ export function App() {
 
             {/* TAB 2: FOTOS Y FACTURAS */}
             {sheetTab === 'files' && (
-              <div className="relative z-10">
+              <div role="tabpanel" id="sheet-panel-files" aria-labelledby="sheet-tab-files" className="relative z-10">
                 <VehicleDossierPanel
                   job={activeJob}
                   onUpdateJob={updateActiveJob}
@@ -1235,7 +1805,7 @@ export function App() {
 
             {/* TAB 3: FICHA TÉCNICA, ITV Y DIAGNOSIS */}
             {sheetTab === 'tech' && (
-              <div className="relative z-10 space-y-6">
+              <div role="tabpanel" id="sheet-panel-tech" aria-labelledby="sheet-tab-tech" className="relative z-10 space-y-6">
                 {/* Bento Technical Specs Grid */}
                 <div className="bento-tile p-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs">
                   <div className="flex justify-between py-2 border-b border-[var(--border-hairline)]">
@@ -1296,6 +1866,73 @@ export function App() {
                   onUpdateJob={updateActiveJob}
                   onNotify={notify}
                 />
+
+                {/* This car's own repair kit */}
+                <section aria-label={`Kit de reparaciones de ${activeModel.brandName} ${activeModel.modelName}`} className="bento-tile p-5">
+                  <h3 className="headline-tight text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+                    <Wrench className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+                    Kit de reparaciones · {activeModel.brandName} {activeModel.modelName}
+                  </h3>
+                  <p className="text-xs text-[var(--ink-muted)] mt-1">
+                    {activeModel.oem.serviceInterval} · {activeModel.oem.batteryOrTank} — dónde comprar cada pieza y añadirla a esta orden:
+                  </p>
+                  {activeModel.oem.spareParts.length === 0 ? (
+                    <p className="mt-3 text-xs text-[var(--ink-muted)]">Sin kit registrado para este coche.</p>
+                  ) : (
+                    <div className="mt-3 overflow-x-auto modal-scroll rounded-xl border border-[var(--border-hairline)]" tabIndex={0} aria-label={`Piezas de ${activeModel.brandName} ${activeModel.modelName}`}>
+                      <table className="w-full text-left text-xs border-collapse">
+                        <caption className="sr-only">Kit de reparaciones de {activeModel.brandName} {activeModel.modelName}</caption>
+                        <thead>
+                          <tr className="bg-[var(--bg-layer-2)] text-[var(--ink-muted)]">
+                            <th scope="col" className="py-2.5 px-3 font-semibold">Ref. OEM</th>
+                            <th scope="col" className="py-2.5 px-3 font-semibold">Pieza</th>
+                            <th scope="col" className="py-2.5 px-3 font-semibold">Disponibilidad</th>
+                            <th scope="col" className="py-2.5 px-3 font-semibold text-right">PVP</th>
+                            <th scope="col" className="py-2.5 px-3 font-semibold text-right">Dónde / Añadir</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--border-hairline)]">
+                          {activeModel.oem.spareParts.map((part) => (
+                            <tr key={part.oemCode} className="hover:bg-[var(--bg-layer-1)] transition-colors">
+                              <td className="py-2.5 px-3 font-mono-num text-[var(--ink-secondary)] whitespace-nowrap">{part.oemCode}</td>
+                              <td className="py-2.5 px-3">
+                                <span className="font-medium text-[var(--ink-primary)]">{part.name}</span>
+                                <span className="block text-[10px] text-[var(--ink-muted)]">
+                                  {part.category} · {part.supplierLabel}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-3 text-[var(--ink-secondary)]">{part.stockStatus}</td>
+                              <td className="py-2.5 px-3 text-right font-mono-num">{formatEUR(part.priceEur)}</td>
+                              <td className="py-2.5 px-3 whitespace-nowrap text-right">
+                                <span className="inline-flex items-center gap-2">
+                                  {part.officialBuyUrl && (
+                                    <a
+                                      href={part.officialBuyUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={`Comprar ${part.name} (${part.oemCode}) en ${part.supplierLabel}`}
+                                      className="inline-flex items-center gap-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
+                                    >
+                                      Dónde <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                                    </a>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddOemPartToActiveOrder(part)}
+                                    aria-label={`Añadir ${part.oemCode} a esta orden`}
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold transition-opacity hover:opacity-85 active:scale-[0.98]"
+                                  >
+                                    <Plus className="w-3 h-3" aria-hidden="true" /> Añadir
+                                  </button>
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
               </div>
             )}
           </main>
@@ -1305,6 +1942,7 @@ export function App() {
       {/* MODALS */}
       {showAddVehicle && (
         <AddVehicleModal
+          defaultTechnician={settings.team?.[0]}
           onClose={() => setShowAddVehicle(false)}
           onAdd={(newJob) => {
             setJobs((prev) => [newJob, ...prev]);
@@ -1322,6 +1960,8 @@ export function App() {
           job={portalJob}
           model={getCarModelById(portalJob.modelId)}
           vatPct={settings.vatPct}
+          shopName={settings.shopName}
+          shopPhone={settings.phone}
           onClose={() => setPortalJobId(null)}
           onApprovePin={(pinId) => handleApprovePin(portalJob.id, pinId)}
           onRejectPin={(pinId) => {
@@ -1355,6 +1995,7 @@ export function App() {
             notify('Configuración guardada');
           }}
           onResetDemo={() => {
+            if (!window.confirm('¿Seguro? Se restaurarán los datos demo y se perderán los cambios actuales.')) return;
             localStorage.removeItem(LS_JOBS_KEY);
             localStorage.removeItem(LS_SCHEDULE_KEY);
             setJobs(INITIAL_JOBS);
@@ -1364,12 +2005,32 @@ export function App() {
             notify('Datos restaurados');
           }}
           onClose={() => setShowSettings(false)}
+          syncSupported={isSyncSupported()}
+          syncLinked={syncHandle !== null}
+          syncLastAt={syncLastAt}
+          syncDirty={syncDirty}
+          syncConflict={syncConflict}
+          onLinkSyncFolder={handleLinkSyncFolder}
+          onSyncNow={handleSyncNow}
+          onResolveSyncLocal={handleResolveSyncLocal}
+          onResolveSyncRemote={handleResolveSyncRemote}
+          onExportBackupJson={handleExportBackupJson}
+          onImportBackupJson={handleImportBackupJson}
         />
       )}
 
       {toast && (
-        <div className="bento-tile fixed bottom-5 right-5 z-50 text-xs font-medium px-4 py-2.5 text-[var(--ink-primary)]">
-          {toast}
+        <div role="status" aria-live="polite" className="toast-enter bento-tile fixed bottom-5 right-5 z-50 text-xs font-medium pl-4 pr-2 py-2.5 text-[var(--ink-primary)] flex items-center gap-2">
+          <span>{toast}</span>
+          <button
+            type="button"
+            aria-label="Cerrar aviso"
+            title="Cerrar aviso"
+            onClick={() => setToast(null)}
+            className="p-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center shrink-0"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
         </div>
       )}
     </div>

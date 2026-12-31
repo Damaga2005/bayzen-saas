@@ -11,7 +11,9 @@ import {
 import { EXTRA_MODELS_A } from './brandExpansionA';
 import { EXTRA_MODELS_B } from './brandExpansionB';
 import { buildVariantsForModel } from './variantGenerator';
+import { resolveLocalGlbUrl } from './localGlbEmbeds';
 import { mergeWithAllRealWorldGlbBrands } from './worldBrandsCatalog';
+import { EXTRA_NEW_BRAND_PACKS } from './extraBrandsCatalog';
 import {
   FIAT_PACK,
   FORD_PACK,
@@ -107,7 +109,19 @@ const EXACT_MISMATCH_BLOCKLIST = new Set<string>([
   'audi-q4-etron',     // was audi-e-tron.glb (Q8 e-tron, not Q4)
   'jeep-avenger',      // was jeep-renegade.glb
   'mini-aceman',       // was mini-countryman.glb
+  // 2026 regression pass: source GLB scenes verified broken/wrong in-browser
+  'bmw-320i-g20',      // bmw-320i.glb is an exploded view (front clip detached)
+  'renault-master',    // renault-master.glb backdrop slab swallows the van
+  'porsche-macan',     // porsche-macan-kaban.glb is a cartoon chibi car, not a Macan
 ]);
+
+// Externally sourced exact GLBs for hand-crafted models whose placeholder file in the
+// main CDN repo is a different car. Attribution: Tesla Model Y 2025 by joyemeng
+// (Sketchfab), CC BY 4.0, via omribenami/ha-tesla-dashboard (modified).
+const GLB_OVERRIDES: Record<string, string> = {
+  'tesla-model-y':
+    'https://raw.githubusercontent.com/omribenami/ha-tesla-dashboard/main/dist/model_y_2025.glb',
+};
 
 function computeExactGlbMatch(m: CarModelSpec): boolean {
   if (EXACT_MISMATCH_BLOCKLIST.has(m.id)) return false;
@@ -171,7 +185,10 @@ const BASE_ENRICHED_PACKS: BrandPack[] = RAW_BRAND_PACKS.map((pack) => {
   ];
   const merged = [...pack.models, ...extras]
     .filter((m, idx, arr) => arr.findIndex((x) => x.id === m.id) === idx)
-    .map((m) => {
+    .map((rawM) => {
+      const m = GLB_OVERRIDES[rawM.id]
+        ? { ...rawM, glbUrl: GLB_OVERRIDES[rawM.id], hasExactGlb: true }
+        : rawM;
       let exact = computeExactGlbMatch(m);
       if (exact) {
         if (seenExactGlbUrls.has(m.glbUrl)) {
@@ -192,7 +209,30 @@ const BASE_ENRICHED_PACKS: BrandPack[] = RAW_BRAND_PACKS.map((pack) => {
   return { ...pack, models: merged };
 });
 
-export const BRAND_PACKS: BrandPack[] = mergeWithAllRealWorldGlbBrands(BASE_ENRICHED_PACKS);
+const ALL_PACKS_WITH_DUPES: BrandPack[] = [
+  ...mergeWithAllRealWorldGlbBrands(BASE_ENRICHED_PACKS).map((pack) => ({
+    ...pack,
+    models: pack.models.map((m) => ({ ...m, glbUrl: resolveLocalGlbUrl(m.glbUrl) })),
+  })),
+  ...EXTRA_NEW_BRAND_PACKS,
+];
+
+/** Some brands exist both in the GLB manifest and in the extra catalog: merge their models. */
+function dedupeBrandPacks(packs: BrandPack[]): BrandPack[] {
+  const byId = new Map<string, BrandPack>();
+  for (const pack of packs) {
+    const existing = byId.get(pack.id);
+    if (!existing) {
+      byId.set(pack.id, pack);
+    } else {
+      const seen = new Set(existing.models.map((m) => m.id));
+      existing.models = [...existing.models, ...pack.models.filter((m) => !seen.has(m.id))];
+    }
+  }
+  return [...byId.values()];
+}
+
+export const BRAND_PACKS: BrandPack[] = dedupeBrandPacks(ALL_PACKS_WITH_DUPES);
 
 export const ALL_CAR_MODELS: CarModelSpec[] = BRAND_PACKS.flatMap((p) => p.models);
 

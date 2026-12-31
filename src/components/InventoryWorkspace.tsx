@@ -1,0 +1,345 @@
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, Package, Plus, Search, Trash2 } from 'lucide-react';
+import type { InventoryItem, InventoryMovement } from '../types/workshop';
+import { formatEUR } from '../utils/workshopUtils';
+
+interface InventoryWorkspaceProps {
+  items: InventoryItem[];
+  onAddItem: (item: InventoryItem) => void;
+  onDeleteItem: (id: string) => void;
+  onRegisterMovement: (itemId: string, movement: InventoryMovement) => void;
+  onNotify: (msg: string) => void;
+}
+
+const CATEGORIES: InventoryItem['category'][] = [
+  'Frenos',
+  'Filtros & Aceite',
+  'Suspensión',
+  'Carrocería & Óptica',
+  'Batería & EV',
+  'Distribución & Motor',
+  'General',
+];
+
+export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
+  items,
+  onAddItem,
+  onDeleteItem,
+  onRegisterMovement,
+  onNotify,
+}) => {
+  const [query, setQuery] = useState('');
+  const [compatFilter, setCompatFilter] = useState<string>('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [moveQty, setMoveQty] = useState<Record<string, string>>({});
+  const [showAdd, setShowAdd] = useState(false);
+  const [draft, setDraft] = useState({ sku: '', name: '', category: 'General' as InventoryItem['category'], stock: '0', minStock: '2', unitCostEur: '0', supplier: '', location: '', compatibleWith: '' });
+
+  const compatOptions = useMemo(() => {
+    const labels = new Set<string>();
+    for (const it of items) for (const c of it.compatibleWith ?? []) labels.add(c);
+    return [...labels].sort((a, b) => a.localeCompare(b, 'es'));
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return items.filter((it) => {
+      if (q && ![it.sku, it.name, it.supplier, it.location, it.category, ...(it.compatibleWith ?? [])].some((f) => f.toLowerCase().includes(q)))
+        return false;
+      if (compatFilter === 'all') return true;
+      const compat = it.compatibleWith ?? [];
+      if (compatFilter === 'none') return compat.length === 0;
+      if (compatFilter === 'Universal') return compat.includes('Universal');
+      return compat.includes(compatFilter) || compat.includes('Universal');
+    });
+  }, [items, query, compatFilter]);
+
+  const lowStock = items.filter((it) => it.stock <= it.minStock);
+  const stockValue = items.reduce((s, it) => s + it.stock * it.unitCostEur, 0);
+
+  const register = (item: InventoryItem, kind: InventoryMovement['kind']) => {
+    const qty = Math.max(1, Math.floor(Number(moveQty[item.id]) || 1));
+    if (kind === 'salida' && qty > item.stock) {
+      onNotify(`No hay ${qty} uds. disponibles de ${item.name}`);
+      return;
+    }
+    onRegisterMovement(item.id, {
+      id: `mov-${Date.now().toString(36)}`,
+      timestamp: new Date().toISOString(),
+      kind,
+      qty,
+      unitCostEur: item.unitCostEur,
+    });
+    setMoveQty((prev) => ({ ...prev, [item.id]: '' }));
+    onNotify(`${kind === 'entrada' ? 'Entrada' : 'Salida'} registrada: ${item.name}`);
+  };
+
+  const handleAdd = () => {
+    if (!draft.name.trim()) {
+      onNotify('Escribe el nombre de la referencia');
+      return;
+    }
+    onAddItem({
+      id: `inv-${Date.now().toString(36)}`,
+      sku: draft.sku.trim() || '—',
+      name: draft.name.trim(),
+      category: draft.category,
+      stock: Math.max(0, Math.floor(Number(draft.stock) || 0)),
+      minStock: Math.max(0, Math.floor(Number(draft.minStock) || 0)),
+      unitCostEur: Math.max(0, Number(draft.unitCostEur) || 0),
+      supplier: draft.supplier.trim(),
+      location: draft.location.trim(),
+      compatibleWith: draft.compatibleWith
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      movements: [],
+    });
+    setDraft({ sku: '', name: '', category: 'General', stock: '0', minStock: '2', unitCostEur: '0', supplier: '', location: '', compatibleWith: '' });
+    setShowAdd(false);
+  };
+
+  const inputCls = 'w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl text-xs focus:outline-none focus:border-[#C84B24]';
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display font-bold text-lg text-[#1A1918] flex items-center gap-2">
+            <Package className="w-5 h-5 text-[#B13E1B]" aria-hidden="true" />
+            Almacén
+          </h2>
+          <p className="text-xs text-[#76716A]">Para qué coches sirve cada pieza, stock y movimientos.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowAdd((v) => !v)}
+          aria-expanded={showAdd}
+          aria-controls="inventory-add-form"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition-colors active:scale-[0.98]"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          Nueva referencia
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bento-tile p-4">
+          <div className="text-xs text-[#76716A] font-medium">Referencias</div>
+          <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">{items.length}</div>
+        </div>
+        <div className={`bento-tile p-4 ${lowStock.length > 0 ? 'border-red-200' : ''}`}>
+          <div className="text-xs text-[#76716A] font-medium">Bajo stock mínimo</div>
+          <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">
+            {lowStock.length}
+            {lowStock.length > 0 && <span className="text-xs font-normal text-red-500 ml-2">reponer</span>}
+          </div>
+        </div>
+        <div className="bento-tile p-4">
+          <div className="text-xs text-[#76716A] font-medium">Valor en stock</div>
+          <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">{formatEUR(stockValue)}</div>
+        </div>
+      </div>
+
+      {lowStock.length > 0 && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 flex items-start gap-2" role="alert">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            <strong>Stock mínimo:</strong>{' '}
+            {lowStock.map((it) => `${it.name} (${it.stock}/${it.minStock})`).join(' · ')}
+          </span>
+        </div>
+      )}
+
+      {showAdd && (
+        <div id="inventory-add-form" className="bento-tile p-4 space-y-3">
+          <div className="font-bold text-xs text-[#1A1918]">Nueva referencia</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="block">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Nombre</span>
+              <input name="pastillasdefreno" className={inputCls} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Pastillas de freno…" />
+            </label>
+            <label className="block">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Ref. OEM / SKU</span>
+              <input name="5q0698151h" className={inputCls} value={draft.sku} onChange={(e) => setDraft({ ...draft, sku: e.target.value })} placeholder="5Q0 698 151 H" />
+            </label>
+            <label className="block">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Categoría</span>
+              <select name="categoría" className={inputCls} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as InventoryItem['category'] })} aria-label="Categoría">
+                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Stock inicial</span>
+              <input className={inputCls} type="number" name="stock" min="0" inputMode="numeric" value={draft.stock} onChange={(e) => setDraft({ ...draft, stock: e.target.value })} />
+            </label>
+            <label className="block">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Stock mínimo</span>
+              <input className={inputCls} type="number" name="minStock" min="0" inputMode="numeric" value={draft.minStock} onChange={(e) => setDraft({ ...draft, minStock: e.target.value })} />
+            </label>
+            <label className="block">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Coste unitario (€)</span>
+              <input className={inputCls} type="number" name="unitCostEur" min="0" step="0.01" inputMode="decimal" value={draft.unitCostEur} onChange={(e) => setDraft({ ...draft, unitCostEur: e.target.value })} />
+            </label>
+            <label className="block">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Proveedor</span>
+              <input className={inputCls} name="supplier" value={draft.supplier} onChange={(e) => setDraft({ ...draft, supplier: e.target.value })} />
+            </label>
+            <label className="block">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Ubicación</span>
+              <input className={inputCls} name="location" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} />
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Para qué coches sirve</span>
+              <input
+                className={inputCls}
+                name="compatibleWith"
+                value={draft.compatibleWith}
+                onChange={(e) => setDraft({ ...draft, compatibleWith: e.target.value })}
+                placeholder="Volkswagen Golf 8, Volkswagen Tiguan… (o Universal)"
+              />
+            </label>
+          </div>
+          <button type="button" onClick={handleAdd} className="px-4 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition-colors active:scale-[0.98]">
+            Guardar referencia
+          </button>
+        </div>
+      )}
+
+      <div className="bento-tile overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#EFECE6] flex items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#76716A]" aria-hidden="true" />
+            <input
+              type="search"
+              name="inventorySearch"
+              enterKeyHint="search"
+              spellCheck={false}
+              className="w-full pl-8 pr-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-lg focus:outline-none focus:border-[#C84B24]"
+              placeholder="Buscar por ref., nombre, proveedor o ubicación"
+              aria-label="Buscar en el almacén"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-2">
+              <span className="text-[11px] text-[#76716A] whitespace-nowrap">Para qué coche</span>
+              <select
+                name="compatFilter"
+                aria-label="Filtrar por coche compatible"
+                value={compatFilter}
+                onChange={(e) => setCompatFilter(e.target.value)}
+                className="px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-lg focus:outline-none focus:border-[#C84B24] max-w-[210px]"
+              >
+                <option value="all">Todos los coches</option>
+                {compatOptions.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+                <option value="none">Sin asignar</option>
+              </select>
+            </label>
+            <span className="text-[11px] text-[#76716A] whitespace-nowrap" aria-live="polite">{filtered.length} referencias</span>
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <p className="px-4 py-10 text-center text-xs text-[#76716A]">Sin referencias para este criterio.</p>
+        ) : (
+          <div className="divide-y divide-[#F0ECE5]">
+            {filtered.map((item) => {
+              const low = item.stock <= item.minStock;
+              const expanded = expandedId === item.id;
+              return (
+                <div key={item.id} className="cv-auto">
+                  <div className="px-4 py-3 flex flex-wrap items-center gap-3 hover:bg-[#FAF8F5] transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(expanded ? null : item.id)}
+                      aria-expanded={expanded}
+                      className="flex-1 min-w-[180px] text-left transition-colors active:scale-[0.99] hover:bg-[var(--bg-layer-2)]"
+                    >
+                      <span className="font-semibold text-xs text-[#1A1918] block">{item.name}</span>
+                      <span className="text-[11px] text-[#76716A] block">
+                        {item.sku} · {item.category} · {item.supplier || 'Sin proveedor'} · {item.location || 'Sin ubicación'}
+                      </span>
+                      <span className="flex flex-wrap gap-1 mt-1.5">
+                        {(item.compatibleWith ?? []).length > 0 ? (
+                          item.compatibleWith!.map((c) => (
+                            <span
+                              key={c}
+                              className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
+                                c === 'Universal'
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                  : 'bg-white border-[#E6E0D6] text-[#4A4640]'
+                              }`}
+                            >
+                              {c}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[10px] text-[#B8B2A7] italic">Sin asignar a ningún coche</span>
+                        )}
+                      </span>
+                    </button>
+                    <span className={`text-xs font-mono-num font-bold px-2 py-1 rounded-lg ${low ? 'bg-red-100 text-red-700' : 'bg-[#F5F3EF] text-[#4A4640]'}`}>
+                      {item.stock} uds.
+                    </span>
+                    <span className="text-xs text-[#76716A] font-mono-num">{formatEUR(item.unitCostEur)}/ud.</span>
+                    <label className="flex items-center gap-1">
+                      <span className="sr-only">Cantidad para {item.name}</span>
+                      <input name="cant"
+                        className="w-16 px-2 py-1.5 text-xs bg-white border border-[#E6E0D6] rounded-lg font-mono-num focus:outline-none focus:border-[#C84B24]"
+                        type="number" min="1" inputMode="numeric" placeholder="Cant."
+                        aria-label={`Cantidad para ${item.name}`}
+                        value={moveQty[item.id] ?? ''}
+                        onChange={(e) => setMoveQty((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                      />
+                    </label>
+                    <button type="button" aria-label={`Registrar entrada de ${item.name}`} onClick={() => register(item, 'entrada')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
+                      + Entrada
+                    </button>
+                    <button type="button" aria-label={`Registrar salida de ${item.name}`} onClick={() => register(item, 'salida')} className="px-2.5 py-1.5 rounded-lg bg-[#1A1918] hover:bg-[#33312E] text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
+                      − Salida
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!window.confirm(`¿Eliminar ${item.name} del almacén?`)) return;
+                        onDeleteItem(item.id);
+                        onNotify('Referencia eliminada del almacén');
+                      }}
+                      aria-label={`Eliminar ${item.name}`}
+                      title="Eliminar referencia"
+                      className="p-2 rounded-lg text-[#76716A] hover:text-red-600 hover:bg-red-50 transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                  {expanded && (
+                    <div className="px-4 pb-3 text-[11px] text-[#76716A]">
+                      {item.movements.length === 0 ? (
+                        'Sin movimientos registrados.'
+                      ) : (
+                        <ul className="space-y-1">
+                          {[...item.movements].reverse().slice(0, 8).map((m) => (
+                            <li key={m.id} className="flex gap-2">
+                              <span className="font-mono-num shrink-0">{new Date(m.timestamp).toLocaleString('es-ES')}</span>
+                              <span className={m.kind === 'entrada' ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'}>{m.kind}</span>
+                              <span>{m.qty} uds.</span>
+                              {m.note && <span>· {m.note}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

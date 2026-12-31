@@ -145,10 +145,17 @@ export interface WorkshopSettings {
   hourlyRateEur: number;
   vatPct: number;
   themeMode: 'darkstar' | 'alabaster';
+  /** Invoice series prefix (e.g. 'A'); number = SERIES-YEAR-NNNN */
+  invoiceSeries: string;
+  /** Workshop staff (shown in Settings; first member is the default technician on new jobs). */
+  team?: { name: string; role: string }[];
+  /** Free-form internal workshop notes, saved with the settings. */
+  notes?: string;
 }
 
 export interface ScheduleSlot {
   id: string;
+  sedeId?: string;
   bay: string;
   time: string;
   car: string;
@@ -267,8 +274,17 @@ export interface PreDeliveryCheck {
   done: boolean;
 }
 
+export interface CreditNote {
+  number: string;
+  forInvoice?: string;
+  issuedAt?: string;
+  /** Credited amount incl. VAT. Undefined on legacy notes = full invoice total. */
+  amountEur?: number;
+}
+
 export interface VehicleJob {
   id: string;
+  sedeId?: string;
   otNumber: string;
   plate: string;
   bay: string;
@@ -325,6 +341,18 @@ export interface VehicleJob {
   };
   discountPct?: number;
   paymentStatus?: PaymentStatus;
+  /** Official correlative invoice number (SERIES-YEAR-NNNN), assigned once when first marked paid */
+  invoiceNumber?: string;
+  invoiceIssuedAt?: string;
+  /** Credit note (rectificativa) issued against this invoice, own correlative series (e.g. AR-2026-0001). Legacy single-note fields, superseded by creditNotes[]. */
+  creditNoteNumber?: string;
+  creditNoteFor?: string;
+  creditNoteIssuedAt?: string;
+  /** All credit notes issued against this invoice (partial or full rectifications) */
+  creditNotes?: CreditNote[];
+  /** Repair warranty sealed at invoice issuance: 3 months / +2.000 km (legal minimum) */
+  warrantyUntilDate?: string;
+  warrantyUntilKm?: number;
   clientRating?: number;
   rejectedPinIds?: string[];
   auditLog?: AuditEvent[];
@@ -333,4 +361,37 @@ export interface VehicleJob {
   timerElapsedSec?: number;
 }
 
-export type MainTab = 'overview' | 'boxes' | 'orders' | 'quotes' | 'schedule' | 'studio3d' | 'oem';
+export type MainTab =
+  | 'overview'
+  | 'boxes'
+  | 'orders'
+  | 'quotes'
+  | 'schedule'
+  | 'inventory'
+  | 'studio3d'
+  | 'oem';
+
+export interface InventoryMovement {
+  id: string;
+  timestamp: string;
+  kind: 'entrada' | 'salida';
+  qty: number;
+  unitCostEur?: number;
+  supplier?: string;
+  note?: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  sku: string;
+  name: string;
+  category: 'Frenos' | 'Filtros & Aceite' | 'Suspensión' | 'Carrocería & Óptica' | 'Batería & EV' | 'Distribución & Motor' | 'General';
+  stock: number;
+  minStock: number;
+  unitCostEur: number;
+  supplier: string;
+  location: string;
+  /** Labels "Brand Model" this part fits; ['Universal'] when it fits everything. */
+  compatibleWith?: string[];
+  movements: InventoryMovement[];
+}

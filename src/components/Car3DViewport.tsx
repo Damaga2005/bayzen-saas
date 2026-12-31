@@ -1276,13 +1276,20 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
         {/* Real GLB Loading Overlay */}
         {loadingPct !== null && (
           <div className="pointer-events-none absolute inset-0 bg-black/50 backdrop-blur-xs flex flex-col items-center justify-center gap-2.5 z-10">
-            <div className="w-48 h-1.5 bg-white/15 rounded-full overflow-hidden">
+            <div
+              role="progressbar"
+              aria-label="Cargando modelo 3D"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={loadingPct}
+              className="w-48 h-1.5 bg-white/15 rounded-full overflow-hidden"
+            >
               <div
                 className="h-full transition-all duration-150"
                 style={{ width: `${loadingPct}%`, backgroundColor: 'var(--accent)' }}
               />
             </div>
-            <div className="text-[11px] font-medium text-white/90">
+            <div className="text-[11px] font-medium text-white/90" aria-live="polite">
               Cargando modelo 3D real ({model.brandName} {model.modelName}) · {loadingPct}%
             </div>
           </div>
@@ -1330,6 +1337,8 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
               <button
                 key={pin.id}
                 type="button"
+                aria-label={`Pin de daño: ${pin.label}`}
+                aria-pressed={isSelected}
                 onClick={(ev) => {
                   ev.stopPropagation();
                   onSelectPin?.(pin);
@@ -1341,14 +1350,14 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
                     ? { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }
                     : {}),
                 }}
-                className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium shadow-lg backdrop-blur-md transition-transform hover:scale-105 ${
+                className={`active:scale-95 pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium shadow-lg backdrop-blur-md transition-transform hover:scale-105 ${
                   isSelected
                     ? 'ring-2 ring-white/50'
                     : 'bg-[#0F1218]/90 text-[#F3F5F8] border border-white/15'
                 }`}
               >
                 <span className={`w-2 h-2 rounded-full ring-4 ${dotColor}`} />
-                <span className="max-w-[130px] truncate">{pin.label}</span>
+                <span className="max-w-[130px] truncate" title={pin.label}>{pin.label}</span>
                 {pin.extraCost > 0 && !pin.approvedByClient && (
                   <span
                     className="text-[10px] font-mono-num font-semibold"

@@ -99,11 +99,10 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-xs text-[var(--ink-secondary)] mb-1">Marca</label>
-            <select
+            <select name="marca"
               value={selectedBrandId}
               onChange={(e) => handleBrandChange(e.target.value)}
-              className="w-52 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
-            >
+              className="w-52 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Marca">
               <optgroup label="Marcas habituales de taller">
                 {commonBrands.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -123,11 +122,10 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
 
           <div>
             <label className="block text-xs text-[var(--ink-secondary)] mb-1">Modelo</label>
-            <select
+            <select name="modelo"
               value={selectedModel.id}
               onChange={(e) => handleModelChange(e.target.value)}
-              className="w-64 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
-            >
+              className="w-64 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Modelo">
               {brandPack.models.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.modelName}
@@ -139,7 +137,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => onOpenIn3D(selectedModel)}
-            className="spring-btn px-3.5 py-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)]"
+            className="spring-btn px-3.5 py-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] transition-colors"
           >
             Ver en Estudio 3D
           </button>
@@ -156,7 +154,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
               className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1 underline underline-offset-4"
             >
               {lnk.label}
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
             </a>
           ))}
         </div>
@@ -201,7 +199,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                   key={paint.code}
                   type="button"
                   onClick={() => onApplyOemPaint(paint)}
-                  className="spring-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[11px]"
+                  className="spring-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[11px] transition-colors"
                 >
                   <span
                     className="w-3 h-3 rounded-full border border-white/25"
@@ -229,13 +227,14 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
           </div>
           <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse text-xs">
+              <caption className="sr-only">Variantes del modelo y características técnicas</caption>
               <thead>
-                <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60">
-                  <th className="py-2.5 px-4">Variante</th>
-                  <th className="py-2.5 px-3">Potencia</th>
-                  <th className="py-2.5 px-3">0–100</th>
-                  <th className="py-2.5 px-3">WLTP / Consumo</th>
-                  <th className="py-2.5 px-4 text-right">PVP desde</th>
+                <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60 hover:bg-[var(--bg-layer-2)] transition-colors">
+                  <th scope="col" className="py-2.5 px-4">Variante</th>
+                  <th scope="col" className="py-2.5 px-3">Potencia</th>
+                  <th scope="col" className="py-2.5 px-3">0–100</th>
+                  <th scope="col" className="py-2.5 px-3">WLTP / Consumo</th>
+                  <th scope="col" className="py-2.5 px-4 text-right">PVP desde</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -282,32 +281,35 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
             </p>
           </div>
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
-              type="text"
+              type="search"
+              name="partSearch"
+              enterKeyHint="search"
+              spellCheck={false}
               value={partSearch}
               onChange={(e) => setPartSearch(e.target.value)}
               placeholder="Filtrar por ref. OEM o pieza..."
-              className="w-64 pl-8 pr-3 py-1.5 text-xs bg-[var(--bg-layer-1)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
-            />
+              className="w-64 pl-8 pr-3 py-1.5 text-xs bg-[var(--bg-layer-1)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Filtrar por ref. OEM o pieza..." />
           </div>
         </div>
 
         <div className="bento-tile overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
+              <caption className="sr-only">Piezas OEM disponibles para añadir a la orden</caption>
               <thead>
-                <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60">
-                  <th className="py-3 px-4">Ref. OEM</th>
-                  <th className="py-3 px-4">Pieza</th>
-                  <th className="py-3 px-4">Disponibilidad</th>
-                  <th className="py-3 px-4 text-right">PVP OEM</th>
-                  <th className="py-3 px-4 text-right">Acción</th>
+                <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60 hover:bg-[var(--bg-layer-2)] transition-colors">
+                  <th scope="col" className="py-3 px-4">Ref. OEM</th>
+                  <th scope="col" className="py-3 px-4">Pieza</th>
+                  <th scope="col" className="py-3 px-4">Disponibilidad</th>
+                  <th scope="col" className="py-3 px-4 text-right">PVP OEM</th>
+                  <th scope="col" className="py-3 px-4 text-right">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
                 {filteredParts.map((part) => (
-                  <tr key={part.oemCode} className="hover:bg-[var(--bg-layer-2)]/70 transition">
+                  <tr key={part.oemCode} className="cv-auto hover:bg-[var(--bg-layer-2)]/70 transition">
                     <td className="py-3.5 px-4 font-mono-num font-medium text-[var(--ink-primary)] whitespace-nowrap">
                       {part.oemCode}
                     </td>
@@ -328,14 +330,15 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                           className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
                         >
                           Portal
-                          <ExternalLink className="w-3 h-3" />
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
                         </a>
                         <button
                           type="button"
+                          aria-label={`Añadir ${part.oemCode} a la orden`}
                           onClick={() => onAddPartToOrder(part)}
-                          className="spring-btn accent-btn px-2.5 py-1 rounded-[7px] text-xs font-semibold inline-flex items-center gap-1"
+                          className="spring-btn accent-btn px-2.5 py-1 rounded-[7px] text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-layer-2)] transition-colors"
                         >
-                          <Plus className="w-3 h-3" />
+                          <Plus className="w-3 h-3" aria-hidden="true" />
                           Añadir
                         </button>
                       </div>

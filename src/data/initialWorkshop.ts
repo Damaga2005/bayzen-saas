@@ -89,7 +89,7 @@ export const INITIAL_JOBS: VehicleJob[] = [
     ],
     sealCode: 'QC #BZ-409',
     techSheet: {
-      vin: 'WVWZZZCDZNW184920',
+      vin: 'WVWZZZCDXNW184920',
       variantName: 'R-Line',
       firstRegDate: '2022-05-14',
       nextItvDate: '2026-05-14',

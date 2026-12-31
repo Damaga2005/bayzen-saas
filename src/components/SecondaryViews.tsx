@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ArrowUpRight,
   Calendar,
   CheckCircle2,
   Clock,
@@ -8,23 +7,25 @@ import {
   FileText,
   MessageCircle,
   Plus,
-  Sparkles,
-  TrendingUp,
   Wrench,
 } from 'lucide-react';
 import { BRAND_PACKS, getCarModelById } from '../data/carPacks';
-import type { ScheduleSlot, VehicleJob } from '../types/workshop';
-import { computeOrderFinancials, exportOrdersToCsv } from '../utils/workshopUtils';
+import type { InventoryItem, ScheduleSlot, VehicleJob } from '../types/workshop';
+import { adjustedNetProfit, computeOrderFinancials, exportOrdersToCsv, findWarrantyCover, formatEUR, getItvStatus, isPaidPaymentStatus } from '../utils/workshopUtils';
+import { BrandLogo } from './BrandLogo';
+import { CountUp } from './CountUp';
 
 interface SecondaryViewsProps {
   tab: 'overview' | 'orders' | 'quotes' | 'schedule';
   jobs: VehicleJob[];
   schedule: ScheduleSlot[];
   vatPct: number;
+  inventory?: InventoryItem[];
   onAddScheduleSlot: (slot: ScheduleSlot) => void;
   onOpenJobInBoxes: (jobId: string) => void;
   onOpenClientPortal: (jobId: string) => void;
   onOpenStudio3D: () => void;
+  onOpenBrand?: (brandId: string) => void;
 }
 
 export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
@@ -32,10 +33,12 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
   jobs,
   schedule,
   vatPct,
+  inventory,
   onAddScheduleSlot,
   onOpenJobInBoxes,
   onOpenClientPortal,
   onOpenStudio3D,
+  onOpenBrand,
 }) => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'in_bay' | 'waiting_parts' | 'ready'>('all');
   const [addingSlot, setAddingSlot] = useState(false);
@@ -44,116 +47,140 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
   const [slotCar, setSlotCar] = useState('Audi Q3 35 TDI');
   const [slotPlate, setSlotPlate] = useState('2044 MNP');
   const [slotTask, setSlotTask] = useState('Revisión 60k + Pastillas');
-  const slotTech = 'Carlos V.';
+  const slotTech = jobs.find((j) => j.status !== 'ready')?.technician?.name ?? jobs[0]?.technician?.name ?? '—';
 
   const financials = jobs.map((j) => computeOrderFinancials(j, vatPct));
-  const totalBase = financials.reduce((s, f) => s + f.baseImponible, 0);
   const totalConIva = financials.reduce((s, f) => s + f.totalConIva, 0);
-  const totalNetProfit = financials.reduce((s, f) => s + f.netProfitEst, 0);
-  const avgTicket = jobs.length > 0 ? Math.round(totalConIva / jobs.length) : 0;
+  const totalNetProfit = jobs.reduce((s, j, i) => s + adjustedNetProfit(j, financials[i]), 0);
   const activeInBay = jobs.filter((j) => j.status !== 'ready');
   const readyCount = jobs.filter((j) => j.status === 'ready').length;
-  const pendingExtras = jobs.reduce(
-    (sum, j) =>
-      sum +
-      j.pins
-        .filter((p) => p.extraCost > 0 && !p.approvedByClient)
-        .reduce((s, p) => s + p.extraCost, 0),
-    0
+
+  // Workshop flow board: every job in bay order with its next action.
+  const flowJobs = [...jobs].sort(
+    (a, b) => Number(a.status === 'ready') - Number(b.status === 'ready') || a.bay.localeCompare(b.bay)
   );
+  const lowStockItems = (inventory ?? []).filter((it) => it.stock <= it.minStock);
+  const nextActionFor = (j: VehicleJob): string => {
+    if (j.status === 'ready') return 'Entregar';
+    if (j.pins.some((p) => p.extraCost > 0 && !p.approvedByClient)) return 'Revisar extras';
+    if (
+      j.status === 'waiting_parts' ||
+      j.items.some((it) => it.partStatus === 'Pendiente pedir' || it.partStatus === 'Pedida OEM')
+    )
+      return 'Ver piezas';
+    return 'Continuar';
+  };
+  const progressOf = (j: VehicleJob): number =>
+    j.zones.length > 0 ? Math.round(j.zones.reduce((sum, z) => sum + z.progress, 0) / j.zones.length) : 0;
 
   if (tab === 'overview') {
+    const unpaidTotal = jobs.reduce((s, j, i) => (isPaidPaymentStatus(j.paymentStatus) ? s : s + financials[i].totalConIva), 0);
     return (
-      <div className="space-y-4">
-        {/* Top KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-[#E9E4DC] p-4">
-            <div className="text-xs text-[#76716A] font-medium">Facturación en curso (IVA {vatPct}%)</div>
-            <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">
-              {totalConIva.toLocaleString('es-ES', { maximumFractionDigits: 0 })} €
-            </div>
-            <div className="text-[11px] text-emerald-600 font-medium mt-1.5 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5" /> Base {totalBase.toFixed(0)} € · Benef. est. {totalNetProfit.toFixed(0)} €
-            </div>
+      <div className="space-y-10">
+        {/* Workshop flow — live board of what's in the bays */}
+        <section aria-label="Flujo del taller">
+          <div className="flex items-baseline justify-between border-b border-[var(--border-hairline)] pb-2">
+            <h2 className="text-base font-semibold text-[var(--ink-primary)]">Flujo del taller</h2>
+            <span className="text-xs text-[var(--ink-muted)]" aria-live="polite">
+              {activeInBay.length} en boxes · {readyCount} listos
+            </span>
           </div>
-          <div className="bg-white rounded-2xl border border-[#E9E4DC] p-4">
-            <div className="text-xs text-[#76716A] font-medium">Ocupación & Ticket Medio</div>
-            <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">
-              {activeInBay.length} / 6 Boxes
-            </div>
-            <div className="text-[11px] text-[#C84B24] font-medium mt-1.5">
-              Ticket medio: {avgTicket.toLocaleString('es-ES')} € / OT
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-[#E9E4DC] p-4">
-            <div className="text-xs text-[#76716A] font-medium">Extras DVI pendientes de aprobar</div>
-            <div className="font-display font-extrabold text-2xl text-[#C84B24] mt-1 font-mono-num">
-              +{pendingExtras.toLocaleString('es-ES')} €
-            </div>
-            <div className="text-[11px] text-[#76716A] mt-1.5">
-              Enviados por WhatsApp en 1 clic
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-[#E9E4DC] p-4">
-            <div className="text-xs text-[#76716A] font-medium">Listos para entrega hoy</div>
-            <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">
-              {readyCount} vehículos
-            </div>
-            <div className="text-[11px] text-emerald-600 font-medium mt-1.5">
-              100% control calidad QC superado
-            </div>
-          </div>
-        </div>
+          {flowJobs.length === 0 ? (
+            <p className="py-4 text-sm text-[var(--ink-muted)]">Sin coches en el taller.</p>
+          ) : (
+            <ul className="divide-y divide-[var(--border-hairline)]">
+              {flowJobs.map((j, i) => {
+                const m = getCarModelById(j.modelId);
+                const itv = getItvStatus(j.techSheet?.nextItvDate);
+                const cover = findWarrantyCover(j, jobs);
+                const inWarranty = cover !== null && cover.id !== j.id;
+                const progress = progressOf(j);
+                return (
+                  <li key={j.id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenJobInBoxes(j.id)}
+                      aria-label={`Abrir orden de ${j.plate} (${m.brandName} ${m.modelName})`}
+                      className="flex w-full items-center gap-4 py-3 px-1 text-left rounded-md transition-colors hover:bg-[var(--bg-layer-1)] active:scale-[0.995]"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <strong className="font-mono-num font-semibold text-[var(--ink-primary)]">{j.plate}</strong>{' '}
+                        <span className="text-[var(--ink-muted)] text-sm">
+                          · {m.brandName} {m.modelName} · {j.bay}
+                        </span>
+                        <span className="block text-xs text-[var(--ink-muted)] mt-0.5">
+                          {j.client.name}
+                          {itv.severity !== 'ok' && (
+                            <span className={itv.severity === 'critical' ? 'text-red-500 font-medium' : 'text-amber-500 font-medium'}>
+                              {' '}· {itv.label}
+                            </span>
+                          )}
+                          {inWarranty && <span className="text-red-500 font-medium"> · En garantía</span>}
+                        </span>
+                      </span>
+                      <span className="hidden sm:flex items-center gap-2 shrink-0" aria-hidden="true">
+                        <span className="w-20 h-1.5 rounded-full bg-[var(--bg-layer-3)] overflow-hidden inline-block">
+                          <span className="block h-full bg-[var(--accent)]" style={{ width: `${progress}%` }} />
+                        </span>
+                        <span className="text-[11px] font-mono-num text-[var(--ink-muted)] w-8">{progress}%</span>
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
+                        {nextActionFor(j)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {lowStockItems.length > 0 && (
+            <p className="pt-3 text-xs text-[var(--ink-muted)]" aria-live="polite">
+              Stock mínimo: {lowStockItems.map((it) => `${it.name} (${it.stock}/${it.minStock})`).join(' · ')}
+            </p>
+          )}
+        </section>
 
-        {/* Brand Packs Installed Showcase */}
-        <div className="bg-white rounded-2xl border border-[#E9E4DC] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 className="font-display font-bold text-base text-[#1A1918]">
-                Packs 3D de Marcas Instalados en tu Taller
-              </h2>
-              <p className="text-xs text-[#76716A]">
-                Modelos interactivos 360° listos para inspección de daños, simulador PPF/Wrap y presupuestos visuales
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenStudio3D}
-              className="px-3.5 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold flex items-center gap-1.5 transition"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              Abrir Estudio 3D Completo
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* Money and occupation — one quiet line */}
+        <section aria-label="Resumen" className="flex flex-wrap gap-x-10 gap-y-3 text-sm text-[var(--ink-secondary)]">
+          <span>
+            Facturación en curso{' '}
+            <CountUp value={totalConIva} format={formatEUR} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+          </span>
+          <span>
+            Beneficio neto{' '}
+            <CountUp value={totalNetProfit} format={formatEUR} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+          </span>
+          <span>
+            Sin cobrar{' '}
+            <CountUp value={unpaidTotal} format={formatEUR} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+          </span>
+          <span>
+            Talleres{' '}
+            <strong className="font-semibold text-[var(--ink-primary)]">
+              {activeInBay.length} en taller · {readyCount} listos
+            </strong>
+          </span>
+        </section>
+
+        {/* Official brand logos — clean grid, colour on hover */}
+        <section aria-label="Marcas del taller">
+          <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">Marcas</h3>
+          <div className="mt-4 grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-2">
             {BRAND_PACKS.map((pack) => (
               <button
                 key={pack.id}
                 type="button"
-                onClick={onOpenStudio3D}
-                className="text-left p-3.5 rounded-xl bg-[#FAF8F5] hover:bg-[#FFF7F4] border border-[#EAE5DC] hover:border-[#C84B24]/50 transition group"
+                onClick={onOpenBrand ? () => onOpenBrand(pack.id) : onOpenStudio3D}
+                aria-label={`Página de la marca ${pack.name}`}
+                title={pack.name}
+                className="flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl transition-colors hover:bg-[var(--bg-layer-1)] active:scale-[0.97] [&>img]:bg-white/90 [&>img]:rounded-lg [&>img]:p-1.5 [&>img]:grayscale [&>img]:opacity-70 hover:[&>img]:grayscale-0 hover:[&>img]:opacity-100 [&>img]:transition-all"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-display font-bold text-sm text-[#1A1918]">
-                    {pack.name}
-                  </span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[#8A847C] group-hover:text-[#C84B24]" />
-                </div>
-                <div className="text-[11px] text-[#76716A] mt-0.5">{pack.tagline}</div>
-                <div className="flex flex-wrap gap-1 mt-2.5">
-                  {pack.models.map((m) => (
-                    <span
-                      key={m.id}
-                      className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white border border-[#E9E4DC] text-[#4A4640]"
-                    >
-                      {m.modelName}
-                    </span>
-                  ))}
-                </div>
+                <BrandLogo packId={pack.id} packName={pack.name} className="w-10 h-10" />
+                <span className="text-[11px] font-medium text-[var(--ink-secondary)] leading-tight text-center">{pack.name.replace(' Pack', '')}</span>
               </button>
             ))}
           </div>
-        </div>
+        </section>
       </div>
     );
   }
@@ -171,7 +198,8 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <select name="filtrarporestado"
+              aria-label="Filtrar por estado"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
               className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6] text-xs"
@@ -184,24 +212,25 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
             <button
               type="button"
               onClick={() => exportOrdersToCsv(jobs, getCarModelById, vatPct)}
-              className="px-3 py-1.5 rounded-lg bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-lg bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98]"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Exportar CSV
             </button>
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
+            <caption className="sr-only">Órdenes de trabajo activas</caption>
             <thead>
-              <tr className="bg-[#FAF8F5] text-[11px] uppercase tracking-wider text-[#8A847C] border-b border-[#EAE5DC]">
-                <th className="py-3 px-4 font-semibold">OT / Box</th>
-                <th className="py-3 px-4 font-semibold">Vehículo 3D</th>
-                <th className="py-3 px-4 font-semibold">Cliente</th>
-                <th className="py-3 px-4 font-semibold">Servicio</th>
-                <th className="py-3 px-4 font-semibold">Total</th>
-                <th className="py-3 px-4 font-semibold">Estado</th>
-                <th className="py-3 px-4 font-semibold text-right">Acciones</th>
+              <tr className="bg-[#FAF8F5] text-[11px] uppercase tracking-wider text-[#76716A] border-b border-[#EAE5DC] hover:bg-[var(--bg-layer-2)] transition-colors">
+                <th scope="col" className="py-3 px-4 font-semibold">OT / Box</th>
+                <th scope="col" className="py-3 px-4 font-semibold">Vehículo 3D</th>
+                <th scope="col" className="py-3 px-4 font-semibold">Cliente</th>
+                <th scope="col" className="py-3 px-4 font-semibold">Servicio</th>
+                <th scope="col" className="py-3 px-4 font-semibold">Total</th>
+                <th scope="col" className="py-3 px-4 font-semibold">Estado</th>
+                <th scope="col" className="py-3 px-4 font-semibold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0ECE5] text-xs">
@@ -214,7 +243,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                   .filter((p) => p.extraCost > 0 && !p.approvedByClient)
                   .reduce((s, p) => s + p.extraCost, 0);
                 return (
-                  <tr key={job.id} className="hover:bg-[#FAF8F5] transition">
+                  <tr key={job.id} className="cv-auto hover:bg-[#FAF8F5] transition">
                     <td className="py-3 px-4">
                       <div className="font-mono-num font-bold text-[#1A1918]">{job.otNumber}</div>
                       <div className="text-[11px] text-[#76716A]">{job.bay}</div>
@@ -245,7 +274,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                         {total.toLocaleString('es-ES')} €
                       </div>
                       {pendingExtra > 0 && (
-                        <div className="text-[10px] font-mono-num text-[#C84B24] font-semibold">
+                        <div className="text-[10px] font-mono-num text-[#B13E1B] font-semibold">
                           +{pendingExtra} € pendiente
                         </div>
                       )}
@@ -257,7 +286,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                             ? 'bg-emerald-50 text-emerald-700'
                             : job.status === 'waiting_parts'
                             ? 'bg-amber-50 text-amber-700'
-                            : 'bg-[#FFF3EE] text-[#C84B24]'
+                            : 'bg-[#FFF3EE] text-[#B13E1B]'
                         }`}
                       >
                         {job.status === 'ready'
@@ -271,19 +300,21 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          aria-label={`Abrir portal del cliente de ${job.plate}`}
                           onClick={() => onOpenClientPortal(job.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#F5F3EF] hover:bg-[#EAE5DC] text-[#1A1918] text-[11px] font-medium inline-flex items-center gap-1"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#F5F3EF] hover:bg-[#EAE5DC] text-[#1A1918] text-[11px] font-medium inline-flex items-center gap-1 transition-colors active:scale-[0.98]"
                         >
-                          <MessageCircle className="w-3 h-3 text-emerald-600" />
+                          <MessageCircle className="w-3 h-3 text-emerald-600" aria-hidden="true" />
                           Portal
                         </button>
                         <button
                           type="button"
+                          aria-label={`Abrir box de ${job.plate}`}
                           onClick={() => onOpenJobInBoxes(job.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#1A1918] hover:bg-[#33312E] text-white text-[11px] font-medium inline-flex items-center gap-1"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#1A1918] hover:bg-[#33312E] text-white text-[11px] font-medium inline-flex items-center gap-1 transition-colors active:scale-[0.98]"
                         >
-                          <FileText className="w-3 h-3" />
-                          Abrir Box
+                          <FileText className="w-3 h-3" aria-hidden="true" />
+                          Abrir box
                         </button>
                       </div>
                     </td>
@@ -302,7 +333,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
     <div className="bg-white rounded-2xl border border-[#E9E4DC] p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <Calendar className="w-5 h-5 text-[#C84B24]" />
+          <Calendar className="w-5 h-5 text-[#B13E1B]" aria-hidden="true" />
           <div>
             <h2 className="font-display font-bold text-base text-[#1A1918]">
               Agenda Diaria de Boxes · Hoy
@@ -315,9 +346,9 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
         <button
           type="button"
           onClick={() => setAddingSlot((v) => !v)}
-          className="px-3 py-1.5 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold flex items-center gap-1"
+          className="px-3 py-1.5 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold flex items-center gap-1 transition-colors active:scale-[0.98]"
         >
-          <Plus className="w-3.5 h-3.5" /> Nueva Cita
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Nueva Cita
         </button>
       </div>
 
@@ -339,13 +370,13 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
           }}
           className="grid grid-cols-2 sm:grid-cols-6 gap-2 bg-[#FAF8F5] p-3 rounded-2xl border border-[#ECE7DF] text-xs"
         >
-          <input value={slotBay} onChange={(e) => setSlotBay(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Box" />
-          <input value={slotTime} onChange={(e) => setSlotTime(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Hora" />
-          <input value={slotCar} onChange={(e) => setSlotCar(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Vehículo" />
-          <input value={slotPlate} onChange={(e) => setSlotPlate(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg font-mono-num" placeholder="Matrícula" />
-          <input value={slotTask} onChange={(e) => setSlotTask(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Trabajo" />
-          <button type="submit" className="px-3 py-1.5 rounded-lg bg-[#C84B24] text-white font-semibold">
-            Guardar Cita
+          <input name="box" value={slotBay} onChange={(e) => setSlotBay(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Box" aria-label="Box" />
+          <input name="hora" value={slotTime} onChange={(e) => setSlotTime(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Hora" aria-label="Hora" />
+          <input name="vehículo" value={slotCar} onChange={(e) => setSlotCar(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Vehículo" aria-label="Vehículo" />
+          <input name="matrícula" value={slotPlate} onChange={(e) => setSlotPlate(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg font-mono-num" placeholder="Matrícula" aria-label="Matrícula" />
+          <input name="trabajo" value={slotTask} onChange={(e) => setSlotTask(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Trabajo" aria-label="Trabajo" />
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-[#C84B24] text-white font-semibold hover:bg-[#B13E1B] transition-colors active:scale-[0.98]">
+            Guardar cita
           </button>
         </form>
       )}
@@ -361,7 +392,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                 {slot.bay}
               </span>
               <span className="text-[11px] text-[#76716A] flex items-center gap-1 font-mono-num">
-                <Clock className="w-3 h-3" /> {slot.time}
+                <Clock className="w-3 h-3" aria-hidden="true" /> {slot.time}
               </span>
             </div>
             <div>
@@ -370,18 +401,18 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-[#EAE5DC] text-[11px]">
               <span className="text-[#76716A] flex items-center gap-1">
-                <Wrench className="w-3 h-3 text-[#C84B24]" /> {slot.tech}
+                <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> {slot.tech}
               </span>
               <span
                 className={`font-semibold flex items-center gap-1 ${
                   slot.status === 'active'
-                    ? 'text-[#C84B24]'
+                    ? 'text-[#B13E1B]'
                     : slot.status === 'waiting'
                     ? 'text-amber-600'
                     : 'text-emerald-600'
                 }`}
               >
-                <CheckCircle2 className="w-3 h-3" />
+                <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                 {slot.status === 'active'
                   ? 'En curso'
                   : slot.status === 'waiting'
