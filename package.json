@@ -1,13 +1,17 @@
 {
   "name": "bayzen-saas",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Bayzen — SaaS de taller sin backend: órdenes, inventario, facturación correlativa con garantía y rectificativas, sincronización por carpeta compartida, portal del cliente y Estudio 3D con 569 modelos (WebGL).",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "build:single": "vite build --mode single",
+    "build:all": "vite build && vite build --mode single && node --input-type=commonjs -e \"require('fs').copyFileSync('dist/index.html','dist/bayzen.html')\""
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -25,6 +29,8 @@
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.98.0",
     "typescript": "~7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
   }
 }
