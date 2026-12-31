@@ -191,3 +191,18 @@ Método: hojas con miniatura Sketchfab (izquierda) frente a foto oficial/Commons
 - **Identidad obligatoria ≥3** antes de aceptar (marca + código de modelo o código de generación en el título, con variantes en inglés «E-Class»/«5 Series» y deduplicado de tokens): el bonus estético ya no puede hacer pasar la foto de otro modelo (caso Clase E ← Clase G detectado en revisión y corregido).
 - Cadena limitada para no agotar límites de API: máx. 2 consultas Commons con foto ya encontrada y 1 extra de Openverse buscando la de concesionario.
 - Verificación (Mercedes-Benz, el caso de la captura del usuario): **24/24 con foto**, Clase E = W214 y Clase C = W206 correctas en pantalla.
+
+## Caza Poly Pizza sobre las siluetas (punto 2)
+
+- Método: API pública `https://poly.pizza/api/search/<marca modelo>` (devuelve título, creador y licencia) sobre las 181 silhouetas, coincidencia estricta marca + primer token del modelo en el título, licencias CC0/CC-BY sin NC/ND, y verificación del GLB en la ficha (`static.poly.pizza/<uuid>.glb`, HEAD 200).
+- Resultado: solo 4 candidatas (de 181 consultas). **1 aceptada**: Mazda RX 7 (IvOfficial, CC-BY 3.0, `https://poly.pizza/m/SnIoWlh7S2`, GLB 1,36 MB) → override `glb-mazda-rx-7`; verificado en el Estudio 3D (renderiza completo). Las variantes `glb-mazda-rx-7-car`/`-fd` comparten el mismo GLB y quedan como silueta (invariante: sin URLs duplicadas).
+- **1 falso positivo cazado y rechazado**: «Ford Del Rey» ← «Ford Model T» (la subcadena «del» dentro de «model»).
+- El cruce previo con el CDN `pedrosoandre/carros` (567 GLB) también se revisó: el manifest ya lo cosechó; los aparentes emparejamientos eran de otros modelos/generaciones.
+- **Sketchfab sigue bloqueado sin token**: probado `GET /v3/models/<uid>/download` → `401 Authentication credentials were not provided` (uid de ejemplo `2df44a9a...`, MG HS 2020). Los 60 GLB registrados arriba solo esperan un token gratuito de Sketchfab para descargarse y embeber.
+- Catálogo tras esta caza: **72 marcas · 623 modelos · 443 exactos · 180 siluetas**.
+
+## Punto 6: tests de componentes, Lighthouse e idiomas
+
+- **Tests de componentes** (`src/components/components.test.tsx`, jsdom + Testing Library): CountUp (valor final con formato y reduced-motion; arranque en 0 sin él), ErrorBoundary (fallback con Reintentar, recuperación al cambiar `resetKey`, hijo sano intacto) y BrandLogo (logo oficial; monograma al fallar la carga). Suite total: **94/94**.
+- **Lighthouse en CI** (job `lighthouse` en `.github/workflows/ci.yml`, informativo con `continue-on-error`): sirve el build con `vite preview` y genera el informe como artefacto. Medición local con el mismo comando: **accesibilidad 100 · buenas prácticas 96 · rendimiento 28** (SPA con Three.js; el rendimiento queda como referencia, no como gate).
+- **Idiomas ES/EN/CA** (`src/i18n.ts` + selector ES/EN/CA en la cabecera, persistido en `localStorage` `bayzen-lang`): traducida la **cromática de la app** — navegación principal (Panel/Dashboard/Panell, Taller/Workshop, Recambios OEM, Almacén/Inventory, Agenda/Schedule, Estudio 3D/3D Studio), «Nueva entrada», ajustes y etiqueta del selector; `document.documentElement.lang` se actualiza. Las vistas interiores siguen en español: la cobertura se amplía añadiendo claves al diccionario (hay test de completitud es/en/ca en `src/i18n.test.ts`).

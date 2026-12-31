@@ -1,6 +1,6 @@
 # Bayzen — SaaS de Gestión de Talleres Mecánicos, Detailing y Estudio 3D
 
-**Bayzen** es una aplicación web para talleres mecánicos, centros de *detailing* y concesionarios: gestión operativa diaria (órdenes, inventario, facturación correlativa con garantía, portal del cliente) sin backend —los datos viven en tu navegador y, si quieres, en una carpeta compartida sincronizada entre equipos— combinada con un **Estudio 3D interactivo en WebGL** y un catálogo OEM auditado de **72 marcas y 623 modelos** (**442 modelos `.GLB` 3D reales verificados**).
+**Bayzen** es una aplicación web para talleres mecánicos, centros de *detailing* y concesionarios: gestión operativa diaria (órdenes, inventario, facturación correlativa con garantía, portal del cliente) sin backend —los datos viven en tu navegador y, si quieres, en una carpeta compartida sincronizada entre equipos— combinada con un **Estudio 3D interactivo en WebGL**, una **página global por marca** con fotos reales de concesionario/salón, especificaciones y kit de reparaciones por coche, y un catálogo OEM auditado de **72 marcas y 623 modelos** (**443 modelos `.GLB` 3D reales verificados**; el resto, siluetas honestas a escala).
 
 Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, funciona en `file://`) o servido desde cualquier hosting estático como PWA.
 
@@ -8,9 +8,10 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 
 ## Características principales
 
-### 1. Panel (`Panel`) — excepciones primero
-- **«Requieren tu atención»**: extras DVI por aprobar (con importe), vehículos en espera de piezas, ITV caducada o por vencer, retornos en garantía de reparación e inventario bajo stock mínimo. Cada aviso abre la orden correspondiente.
-- **Banda de dinero**: facturado con IVA, base imponible y **beneficio neto ya descontadas las rectificativas** (`adjustedNetProfit`); ocupación de boxes, ticket medio y listos para entrega.
+### 1. Panel (`Panel`) — flujo del taller
+- **«Flujo del taller»**: cada coche en box con su progreso y el botón de **siguiente acción**; los retornos en garantía y los avisos urgentes quedan destacados. Cada tarjeta abre la orden correspondiente.
+- **Línea de dinero** con contadores animados: facturado con IVA, base imponible y **beneficio neto ya descontadas las rectificativas** (`adjustedNetProfit`); ocupación de boxes, ticket medio y listos para entrega.
+- **Rejilla de marcas** con los 72 logos oficiales (con nombre): al pulsar una marca se abre su **página global** (no el Estudio 3D), con foto real de cada modelo, especificaciones y el kit de reparaciones dentro de cada tarjeta.
 
 ### 2. Taller (`Taller`)
 - **Vista operativa en 2 columnas**: cola izquierda de vehículos por matrícula, box asignado, cliente y estado (`En box`, `Faltan piezas`, `Listo`), con búsqueda rápida (`Ctrl+K`) y exportación a CSV (incluye columnas de factura, rectificativas e importe rectificado).
@@ -34,9 +35,10 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
   - Escritura automática unos segundos después de cada cambio; **exportación/importación de copia JSON** como red de seguridad.
   - Nota: el selector de carpeta (`showDirectoryPicker`) requiere Chrome/Edge con gesto de usuario real; sin gesto (p. ej. Chrome headless) rechaza con `SecurityError`, que la app captura y avisa. En `file://` funciona con clic del usuario en Chrome/Edge.
 
-### 5. Almacén (`Almacén`)
-- Inventario de recambios con referencias OEM, stock y **stock mínimo con alerta**, valor total en stock y búsqueda por referencia/nombre/proveedor/ubicación.
-- Alta de referencias nuevas y registro de **entradas/salidas con historial de movimientos** por pieza. Persistido entre sesiones.
+### 5. Almacén (`Almacén`) — por compatibilidad
+- Inventario organizado **por compatibilidad**: cada referencia declara para qué coche sirve (etiquetas «Marca Modelo» o «Universal») y el filtro **«Para qué coche»** muestra las piezas de un modelo concreto, universales incluidas.
+- Referencias OEM con stock y **stock mínimo con alerta**, valor total en stock y búsqueda por referencia/nombre/proveedor/ubicación.
+- Alta de referencias nuevas (con compatibilidad) y registro de **entradas/salidas con historial de movimientos** por pieza. Persistido entre sesiones.
 - Al montar una pieza de una orden, el stock se descuenta y se registra el movimiento («Salida»).
 
 ### 6. Catálogo OEM (`Recambios OEM`)
@@ -46,7 +48,9 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 ### 7. Estudio 3D (`Estudio 3D`)
 - **Motor Three.js / WebGL fotorrealista**: entorno PMREM tipo túnel de luz, iluminación de 4 puntos con contraluz, teleobjetivo 32°, sombras suaves 2048², AO de contacto y suelos PBR procedurales (Showroom, Detailing LED, Box Taller).
 - Acabados PBR con *clearcoat* (Brillo, Metalizado, Satinado, Mate, Cromo), colores OEM, tintado de cristales IR, llantas y pinzas configurables, elevador hidráulico y suspensión coilovizada animados, **pines de daño 3D** aprobables como extras, presets de cámara, rotación 360° y vista de chasis X-Ray.
-- **Catálogo auditado**: 442 modelos con `.GLB` real verificado; las escenas rotas detectadas en navegador (relojes de producto, silos, dioramas, explotados…) y los 181 modelos sin GLB libre se muestran **honestamente como silueta a escala real en mm**, con importación de `.GLB` propio (se guarda en IndexedDB, sobrevive recargas y viaja en la copia sincronizada).
+- **Catálogo auditado**: 443 modelos con `.GLB` real verificado (el último, un Mazda RX-7 CC-BY de Poly Pizza); las escenas rotas detectadas en navegador (relojes de producto, silos, dioramas, explotados…) y los 180 modelos sin GLB libre se muestran **honestamente como silueta a escala real en mm**, con importación de `.GLB` propio (se guarda en IndexedDB, sobrevive recargas y viaja en la copia sincronizada). **60 GLB adicionales ya localizados en Sketchfab** (registro con uid/licencia/miniatura en `docs/sketchfab-coverage.md`) esperan un token gratuito de API para embeberlos.
+- **Utilidades**: panel **«Kit de reparaciones»** del modelo activo (con «Añadir a la orden»), **comparador** de dos modelos con diferencias resaltadas y **captura PNG** del viewport.
+- **Fotos de concesionario primero**: en las tarjetas de marca la foto se busca priorizando concesionario/salón/presentación sobre fotos de calle, con coincidencia estricta marca + modelo + generación (nunca la foto de otro coche ni un render GLB como «foto»).
 - **9 modelos de España servidos embebidos** (Draco, ~0,5 MB c/u) para que el HTML único funcione también en `file://`.
 - Carga diferida del chunk del Estudio (solo al abrir la pestaña), precarga Draco y pausa de frames en idle.
 
@@ -59,13 +63,15 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 
 ### 10. Temas, acabado y accesibilidad
 - **Estilo único shadcn** (zinc neutro, bordes finos, radios contenidos) sobre la base tonal de la app. Tipografía IBM Plex Sans/Mono, rejilla de 8 pt, sombras ambientales, fílm grain al 2%.
-- Accesibilidad auditada: skip-link «Saltar al contenido», modales con trampa de foco y Escape, lightbox cerrable con Escape, landmarks etiquetados, `aria-pressed` en toggles, `aria-live` en avisos, contraste **AA verificado en los 3 temas**, `prefers-reduced-motion`, iconos decorativos ocultos a lectores de pantalla y **0 campos sin etiqueta** (escáner automatizado en CI local de desarrollo).
+- Accesibilidad auditada: skip-link «Saltar al contenido», modales con trampa de foco y Escape, lightbox cerrable con Escape, landmarks etiquetados, `aria-pressed` en toggles, `aria-live` en avisos, contraste **AA** en el tema único, `prefers-reduced-motion`, iconos decorativos ocultos a lectores de pantalla y **0 campos sin etiqueta**. Lighthouse corre en CI como job informativo (artefacto): accesibilidad **100**, buenas prácticas **96**.
+- **Idiomas ES/EN/CA** en la cabecera (selector persistente + `<html lang>`): navegación principal y acciones traducidas y verificadas; las vistas interiores siguen en español y la cobertura se amplía añadiendo claves al diccionario (`src/i18n.ts`, con test de completitud).
 
 ---
 
 ## Atribuciones de modelos 3D (CC BY)
 
 - Tesla Model Y 2025 — joyemeng (Sketchfab), CC BY 4.0, vía omribenami/ha-tesla-dashboard.
+- Mazda RX-7 — IvOfficial (Poly Pizza), CC-BY 3.0, https://poly.pizza/m/SnIoWlh7S2
 - Vía cadusr/obd-car-models: Audi A5 (Unn Tech), Mercedes-Benz GLA (ItsDiyor), Peugeot 2008 (David_Holiday), Peugeot 308 (kevin), Renault Captur y Citroën C3 (tonielpro520), Kia Sorento (twr422), Chevrolet Chevette (Laerte.Hubaleque).
 - Mercedes-Benz Vito — Open3DWorld (voitures-france), CC BY 4.0.
 - Vía Cdevida (vehiculos-3D-españa, CC BY 4.0), comprimidos con Draco para el bundle: Dacia Sandero II Stepway, Citroën Jumper, SEAT Ibiza IV, SEAT León III, SEAT Ateca, SEAT Arona, Škoda Octavia IV, Renault ZOE R135 y Citroën Berlingo.
@@ -79,14 +85,14 @@ Solo se integran GLB con licencia comercialmente utilizable (CC BY/CC0 o equival
 - **Frontend**: React 19 + TypeScript + Vite 8 + Tailwind CSS v4
 - **3D / WebGL**: Three.js (`GLTFLoader`, `DRACOLoader`, `MeshoptDecoder`, `OrbitControls`, `PMREMGenerator`)
 - **Iconografía**: Lucide React
-- **Tests**: Vitest · **Lint**: oxlint · **PWA**: manifest + HTML único (`vite-plugin-singlefile`)
+- **Tests**: Vitest + Testing Library (94 casos: finanzas, VIN, sync, catálogo, componentes e i18n) · **Lint**: oxlint · **CI**: GitHub Actions (test/lint/build) + Lighthouse informativo · **PWA**: manifest + HTML único (`vite-plugin-singlefile`)
 
 ## Scripts
 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo Vite |
-| `npm test` | Tests Vitest (84 casos: finanzas, VIN, ITV/garantía, CSV/PDF, saneadores, merge de sync, contadores) |
+| `npm test` | Tests Vitest (94 casos: finanzas, VIN, ITV/garantía, CSV/PDF, saneadores, merge de sync, contadores, catálogo, componentes e i18n) |
 | `npm run lint` | oxlint |
 | `npm run build` | `tsc -b` + build dividido (con chequeo de tipos) |
 | `npm run build:single` | Solo HTML único (`dist/index.html` autónomo) |
@@ -98,7 +104,7 @@ Solo se integran GLB con licencia comercialmente utilizable (CC BY/CC0 o equival
 ```bash
 npm install
 npm run dev        # desarrollo
-npm test           # verificar (84 tests)
+npm test           # verificar (94 tests)
 npm run lint
 npm run build      # tipos + build
 npm run build:all  # genera dist/bayzen.html listo para abrir en file://
@@ -108,7 +114,7 @@ npm run build:all  # genera dist/bayzen.html listo para abrir en file://
 
 ```text
 src/
-├── App.tsx                        # Shell, navegación, temas, facturación, sync y persistencia
+├── App.tsx                        # Shell, navegación e i18n, facturación, sync y persistencia
 ├── index.css                      # Tokens de temas/motion, Bento, scrollbars, reduced-motion
 ├── components/
 │   ├── Car3DViewport.tsx          # Motor WebGL / Three.js (caché GLB, siluetas, pins)
@@ -119,12 +125,14 @@ src/
 │   ├── DiagnosticsProPanel.tsx    # Neumáticos, frenos, OBD-II y seguridad HV
 │   ├── AddVehicleModal.tsx        # Recepción de vehículos (4 pasos + firma digital)
 │   ├── ClientPortalModal.tsx      # Portal compartible del cliente
-│   ├── SecondaryViews.tsx         # Panel de excepciones, órdenes e ITV, agenda
-│   ├── WorkshopSettingsModal.tsx  # Datos fiscales, serie de factura, tema y sincronización
+│   ├── SecondaryViews.tsx         # Panel (flujo del taller, dinero, logos), agenda e ITV
+│   ├── BrandPanel.tsx             # Página global de marca: fotos reales, specs y kit por coche
+│   ├── WorkshopSettingsModal.tsx  # Datos fiscales, serie de factura, personal, notas y sync
 │   ├── ErrorBoundary.tsx          # Fronteras de error con reintento por vista
 │   └── ResolvedImage.tsx          # Imágenes con resolución idb:
 ├── data/                          # 72 marcas, 623 modelos, OEM, inventario y seeds
 │   └── localGlbEmbeds.ts          # Los 9 GLB de España embebidos para file://
+├── i18n.ts                        # Diccionario ES/EN/CA de la cabecera + persistencia de idioma
 ├── types/workshop.ts              # Tipos del dominio (órdenes, inventario, facturación)
 └── utils/
     ├── workshopUtils.ts           # Finanzas, VIN, ITV/garantía, CSV/PDF, contadores, WhatsApp
@@ -137,4 +145,6 @@ src/
 
 - Un navegador por equipo: la «autoridad» de contadores es por escaneo + merge, no central. Dos equipos emitiendo el mismo número offline se detecta como conflicto manual, nunca se fusiona en silencio.
 - La sincronización por carpeta es por fichero compartido (no multiusuario en tiempo real) y el picker real requiere Chrome/Edge con clic del usuario.
-- 181 de 623 modelos se muestran como silueta a escala por no existir GLB con licencia libre utilizable.
+- 180 de 623 modelos se muestran como silueta a escala por no existir GLB con licencia libre utilizable (60 más localizados en Sketchfab a la espera de token de API).
+- Las traducciones EN/CA cubren la cabecera; las vistas interiores siguen en español.
+- Un solo navegador por equipo: no hay multiusuario en tiempo real (la carpeta compartida hace de «servidor»).
