@@ -1846,6 +1846,7 @@ function App() {
             {sheetTab === 'files' && (
               <div role="tabpanel" id="sheet-panel-files" aria-labelledby="sheet-tab-files" className="relative z-10">
                 <VehicleDossierPanel
+          lang={lang}
                   job={activeJob}
                   onUpdateJob={updateActiveJob}
                   onNotify={notify}
@@ -1912,6 +1913,7 @@ function App() {
                 {/* Diagnostics Pro (Tires, Brakes, DTCs, HV, Notes) */}
                 <React.Suspense fallback={<div className="bento-tile p-5 h-64 animate-pulse" aria-hidden="true" aria-busy="true" />}>
                   <DiagnosticsProPanel
+                    lang={lang}
                     job={activeJob}
                     model={activeModel}
                     onUpdateJob={updateActiveJob}
@@ -2009,6 +2011,7 @@ function App() {
 
       {portalJob && (
         <ClientPortalModal
+          lang={lang}
           job={portalJob}
           model={getCarModelById(portalJob.modelId)}
           vatPct={settings.vatPct}

@@ -14,11 +14,14 @@ import type {
   UploadedPhoto,
   VehicleJob,
 } from '../types/workshop';
+import { formatEUR } from '../utils/workshopUtils';
+import { translate, type Lang, type UiKey } from '../i18n';
 
 interface VehicleDossierPanelProps {
   job: VehicleJob;
   onUpdateJob: (updater: (j: VehicleJob) => VehicleJob) => void;
   onNotify: (msg: string) => void;
+  lang?: Lang;
 }
 
 const PHOTO_CATEGORIES: UploadedPhoto['category'][] = [
@@ -41,7 +44,9 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
   job,
   onUpdateJob,
   onNotify,
+  lang = 'es',
 }) => {
+  const t = (k: UiKey) => translate(lang, k);
   const [photoCategory, setPhotoCategory] = useState<UploadedPhoto['category']>('Pieza Dañada');
   const [photoTitle, setPhotoTitle] = useState('');
   const [docCategory, setDocCategory] = useState<UploadedDocument['docCategory']>('Factura Proveedor');
@@ -93,17 +98,17 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="headline-tight text-base font-semibold text-[var(--ink-primary)]">
-              Fotos reales del coche y piezas ({photos.length})
+              {t('dos.photos')} ({photos.length})
             </h3>
             <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-              Las fotos marcadas como visibles aparecen directamente en el enlace del cliente.
+              {t('dos.photosSub')}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <select name="categoríadelafoto"
-            aria-label="Categoría de la foto"
+            aria-label={t('dos.catAria')}
             value={photoCategory}
             onChange={(e) => setPhotoCategory(e.target.value as UploadedPhoto['category'])}
             className="px-2.5 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]"
@@ -118,11 +123,11 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
             type="text"
             value={photoTitle}
             onChange={(e) => setPhotoTitle(e.target.value)}
-            placeholder="Nota de foto (ej. Pastilla gastada 2 mm)..."
-            className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Nota de foto (ej. Pastilla gastada 2 mm)..." />
+            placeholder={t('dos.notePh')}
+            className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label={t('dos.notePh')} />
           <label className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-            Subir foto
+            {t('dos.uploadPhoto')}
             <input
               type="file"
               accept="image/*"
@@ -138,7 +143,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
 
         {photos.length === 0 ? (
           <div className="p-6 rounded-[10px] border border-dashed border-[var(--border-strong)] text-center text-xs text-[var(--ink-muted)]">
-            Sin fotos subidas todavía. Sube fotos del vehículo en el box o de las piezas sustituidas.
+            {t('dos.noPhotos')}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -146,8 +151,8 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
               <div key={ph.id} className="bento-sub overflow-hidden">
                 <button
                   type="button"
-                  aria-label={`Ver foto ${ph.title}`}
-                  title="Ver foto"
+                  aria-label={`${t('dos.viewPhoto')} ${ph.title}`}
+                  title={t('dos.viewPhoto')}
                   onClick={() => setLightboxPhoto(ph)}
                   className="block w-full h-32 overflow-hidden hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98]"
                 >
@@ -175,7 +180,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                       className={`transition-colors hover:bg-[var(--bg-layer-2)] active:scale-[0.98] p-1 rounded-[4px] min-w-8 min-h-8 inline-flex items-center justify-center ${
                         ph.visibleToClient ? 'text-emerald-500' : 'text-[var(--ink-muted)]'
                       }`}
-                      title={ph.visibleToClient ? 'Visible para el cliente' : 'Solo uso interno'}
+                      title={ph.visibleToClient ? t('dos.visibleTitle') : t('dos.internalTitle')}
                     >
                       {ph.visibleToClient ? (
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
@@ -185,10 +190,10 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                     </button>
                     <button
                       type="button"
-                      aria-label="Eliminar foto"
-                      title="Eliminar foto"
+                      aria-label={t('dos.deletePhoto')}
+                      title={t('dos.deletePhoto')}
                       onClick={() => {
-                        if (!window.confirm('¿Eliminar esta foto?')) return;
+                        if (!window.confirm(t('dos.confirmDeletePhoto'))) return;
                         onUpdateJob((j) => ({
                           ...j,
                           photos: (j.photos ?? []).filter((p) => p.id !== ph.id),
@@ -211,13 +216,13 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="headline-tight text-base font-semibold text-[var(--ink-primary)]">
-              Facturas, albaranes y ficha técnica ({documents.length})
+              {t('dos.docsTitle')} ({documents.length})
             </h3>
             {totalDocsAmount > 0 && (
               <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
-                Total registrado en facturas de proveedor:{' '}
+                {t('dos.docsTotal')}{' '}
                 <strong className="font-mono-num text-[var(--ink-primary)]">
-                  {totalDocsAmount} €
+                  {formatEUR(totalDocsAmount, 2, lang)}
                 </strong>
               </p>
             )}
@@ -226,7 +231,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
 
         <div className="flex flex-wrap items-center gap-2">
           <select name="categoríadeldocumento"
-            aria-label="Categoría del documento"
+            aria-label={t('dos.docCatAria')}
             value={docCategory}
             onChange={(e) => setDocCategory(e.target.value as UploadedDocument['docCategory'])}
             className="px-2.5 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]"
@@ -241,11 +246,11 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
             type="number" min="0" inputMode="decimal"
             value={docAmount}
             onChange={(e) => setDocAmount(e.target.value)}
-            placeholder="Importe €"
-            className="w-36 px-3 py-1.5 text-xs font-mono-num bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]" aria-label="Importe €" />
+            placeholder={t('dos.amountPh')}
+            className="w-36 px-3 py-1.5 text-xs font-mono-num bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]" aria-label={t('dos.amountPh')} />
           <label className="spring-btn px-3.5 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] hover:border-[var(--border-strong)] text-[var(--ink-primary)] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer">
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-            Adjuntar PDF o imagen
+            {t('dos.attach')}
             <input
               type="file"
               accept=".pdf,image/*"
@@ -274,7 +279,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                       {doc.docCategory} · {doc.uploadedAt}
                       {doc.amountEur ? (
                         <span className="font-mono-num text-[var(--ink-secondary)] ml-2">
-                          {doc.amountEur} €
+                          {formatEUR(doc.amountEur, 2, lang)}
                         </span>
                       ) : null}
                     </div>
@@ -287,15 +292,15 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                     rel="noopener noreferrer"
                     className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
                   >
-                    Abrir
+                    {t('dos.open')}
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
                   </a>
                   <button
                     type="button"
-                    aria-label="Eliminar documento"
-                    title="Eliminar documento"
+                    aria-label={t('dos.deleteDoc')}
+                    title={t('dos.deleteDoc')}
                     onClick={() => {
-                      if (!window.confirm('¿Eliminar este documento?')) return;
+                      if (!window.confirm(t('dos.confirmDeleteDoc'))) return;
                       onUpdateJob((j) => ({
                         ...j,
                         documents: (j.documents ?? []).filter((d) => d.id !== doc.id),
@@ -319,7 +324,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
           autoFocus
           role="dialog"
           aria-modal="true"
-          aria-label="Foto ampliada"
+          aria-label={t('dos.lightboxAria')}
           onKeyDown={(e) => {
             if (e.key === 'Escape') setLightboxPhoto(null);
           }}

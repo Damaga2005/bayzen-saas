@@ -309,3 +309,11 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Taller (cromática): buscador, filtros, pie de cola con export CSV, pestañas, motivo de entrada con par OEM, cronómetro, total IVA y cabeceras de tabla. Valores de datos (estados) sin tocar.
 - [x] +69 claves i18n nuevas (completitud es/en/ca por test).
 - Verificado CDP: EN en las tres vistas (Studio/OEM/Taller) y CA en el Estudio; las secciones bajo el pliegue del panel (comparador/kit) verificadas por textContent y código (líneas 932/980).
+
+## Tanda 7 (i18n profunda: portal, dossier, diagnósticos) — 2027-01-01
+
+- [x] Portal del cliente traducido ES/EN/CA (cabecera, estado, totales con formatEUR por lang, hallazgos con aprobar/rechazar, fotos, DVI, valoración).
+- [x] VehicleDossierPanel (Fotos y facturas) traducido: secciones, subida, visibilidad, documentos con importes localizados y lightbox.
+- [x] DiagnosticsProPanel traducido: neumáticos (etiquetas por rueda), pastillas por eje, DTCs (presets manuales/descripciones por defecto, avisos) y seguridad HV.
+- [x] +52 claves i18n nuevas; completitud es/en/ca cubierta por test.
+- Verificado CDP en EN: pestaña Fotos (todo EN), Ficha técnica (Tire tread/Brake pads/OBD-II) y portal (Client portal + textos); los valores de datos (categorías, estados, descripciones de presets) permanecen en su idioma de origen.
