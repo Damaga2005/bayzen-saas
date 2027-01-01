@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { CountUp } from './CountUp';
 import { ErrorBoundary } from './ErrorBoundary';
 import { BrandLogo } from './BrandLogo';
@@ -24,6 +24,32 @@ describe('CountUp', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     render(<CountUp value={42} />);
     expect(screen.getByText('42')).toBeTruthy();
+  });
+
+  it('tweens from the current value instead of restarting at zero', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    let cbs: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      cbs.push(cb);
+      return cbs.length;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    const flush = (ts: number) => {
+      const q = cbs;
+      cbs = [];
+      act(() => q.forEach((cb) => cb(ts)));
+    };
+    const fmt = (n: number) => `${Math.round(n)}`;
+    const { rerender } = render(<CountUp value={100} format={fmt} durationMs={800} />);
+    const t0 = performance.now() + 16;
+    flush(t0);
+    flush(t0 + 900);
+    expect(screen.getByLabelText('100').textContent).toBe('100');
+    rerender(<CountUp value={150} format={fmt} durationMs={800} />);
+    flush(performance.now() + 32);
+    const shown = Number(screen.getByLabelText('150').textContent);
+    expect(shown).toBeGreaterThanOrEqual(100);
+    expect(shown).toBeLessThan(150);
   });
 
   it('starts at zero without reduced motion', () => {

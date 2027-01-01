@@ -187,6 +187,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
     const monthMax = Math.max(1, ...monthSums);
     const monthFmt = new Intl.DateTimeFormat(monthLocale, { month: 'short' });
     const monthTotals = monthSums.map((total, i) => ({ label: monthFmt.format(new Date(currentYear, i, 1)), total }));
+    const bestMonth = monthTotals.reduce((best, m) => (m.total > best.total ? m : best), monthTotals[0]);
     return (
       <div className="space-y-10">
         {/* Workshop flow — live board of what's in the bays */}
@@ -240,7 +241,11 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
           <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
             {t('panel.monthlyTitle')} · {currentYear}
           </h3>
-          <div className="mt-3 flex items-end gap-1.5 h-20" role="img" aria-label={t('panel.monthlyTitle')}>
+          <div
+            className="mt-3 flex items-end gap-1.5 h-20"
+            role="img"
+            aria-label={`${t('panel.monthlyTitle')} ${currentYear}: ${bestMonth.label} ${formatEUR(bestMonth.total, 0, lang)}`}
+          >
             {monthTotals.map((m) => (
               <div
                 key={m.label}

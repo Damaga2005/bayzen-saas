@@ -462,3 +462,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] ResolvedImage con fundido de entrada (opacity 0→1 en 300ms al cargar, reset al cambiar la fuente/src resuelta): verificado opacity=1 y transition-duration 0.3s en foto subida al dossier.
 - [x] view-enter también en los mains de Estudio 3D, Recambios OEM y Agenda (antes solo Panel/Almacén/Taller): transición de vista consistente en toda la app, verificada (bayzen-view-in 0,2s).
 - [x] Último resto visible traducido: opción Transferencia del selector de pago (el valor de datos no cambia). La rama orders/quotes de SecondaryViews sigue sin traducir por no ser alcanzable desde App.
+
+## Tanda 28 (CountUp desde valor actual + aria del gráfico) — 2027-01-01
+
+- [x] CountUp anima desde el valor actual (no desde cero) al cambiar la cifra: la línea de dinero del Panel ya no salta a 0 en cada actualización; con test de tween con cola rAF manual (137 tests).
+- [x] El mini-gráfico mensual lleva aria-label con resumen (mes máximo + importe): «Facturación por meses 2027: ene 0 €» con datos demo.

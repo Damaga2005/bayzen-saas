@@ -14,16 +14,23 @@ export const CountUp: React.FC<CountUpProps> = ({ value, format, durationMs = 80
   );
   const [display, setDisplay] = useState(0);
   const rafRef = useRef<number | null>(null);
+  const displayRef = useRef(0);
 
   useEffect(() => {
     if (reduced || !Number.isFinite(value)) {
+      displayRef.current = value;
       return;
     }
+    // Tween from the CURRENT value, not zero: money figures update often
+    // (every job change) and restarting at 0 made the line jump.
+    const from = displayRef.current;
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / durationMs);
       const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(value * eased);
+      const next = from + (value - from) * eased;
+      displayRef.current = next;
+      setDisplay(next);
       if (t < 1) rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
