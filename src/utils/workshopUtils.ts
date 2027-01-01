@@ -1,3 +1,4 @@
+import { translate, type Lang, type UiKey } from '../i18n';
 import type {
   CarModelSpec,
   CreditNote,
@@ -243,10 +244,16 @@ export function decodePortalSnapshot(hash: string): PortalSnapshot | null {
   }
 }
 
-export function buildWhatsAppLink(job: VehicleJob, model: CarModelSpec, vatPct = 21, shopName = 'Bayzen Taller'): string {
+export function buildWhatsAppLink(job: VehicleJob, model: CarModelSpec, vatPct = 21, shopName = 'Bayzen Taller', lang: Lang = 'es'): string {
   const phone = normalizeWhatsAppPhone(job.client.phone);
   const fin = computeOrderFinancials(job, vatPct);
-  const text = `Hola ${job.client.name}, te escribimos de ${shopName} sobre tu ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Estado actual: ${job.bay} (${job.etd}). Total estimado IVA incl.: ${fin.totalConIva.toFixed(2)} €. Puedes ver fotos y aprobar extras en tu portal en vivo.`;
+  const total = formatEUR(fin.totalConIva, 2, lang);
+  const text =
+    lang === 'en'
+      ? `Hello ${job.client.name}, writing from ${shopName} about your ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Current status: ${job.bay} (${job.etd}). Estimated total incl. VAT: ${total}. You can view photos and approve extras in your live portal.`
+      : lang === 'ca'
+        ? `Hola ${job.client.name}, t'escrivim de ${shopName} sobre el teu ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Estat actual: ${job.bay} (${job.etd}). Total estimat amb IVA: ${total}. Pots veure fotos i aprovar extres al teu portal en viu.`
+        : `Hola ${job.client.name}, te escribimos de ${shopName} sobre tu ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Estado actual: ${job.bay} (${job.etd}). Total estimado IVA incl.: ${total}. Puedes ver fotos y aprobar extras en tu portal en vivo.`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
@@ -599,7 +606,9 @@ export function adjustedNetProfit(
   return fin.netProfitEst * (1 - credited);
 }
 
-export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: WorkshopSettings, variant?: TrimVariantSpec) {
+export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: WorkshopSettings, variant?: TrimVariantSpec, lang: Lang = 'es') {
+  const t = (k: UiKey) => translate(lang, k);
+  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const fin = computeOrderFinancials(job, settings.vatPct);
   const notes = creditNotesOf(job);
   const credited = creditedTotalEur(job, fin.totalConIva);
@@ -611,12 +620,12 @@ export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: Wo
   if (!win) return;
   const esc = escapeHtml;
   const safeNum = (n: number) => (Number.isFinite(n) ? n : 0);
-  const money = (n: number) => formatEUR(safeNum(n));
-  const today = new Date().toLocaleDateString('es-ES');
+  const money = (n: number) => formatEUR(safeNum(n), 2, lang);
+  const today = new Date().toLocaleDateString(locale);
   const warrantyText = job.warrantyUntilDate
-    ? `Garantía sellada hasta el ${job.warrantyUntilDate}${job.warrantyUntilKm ? ` / ${safeNum(job.warrantyUntilKm).toLocaleString('es-ES')} km` : ''}.`
-    : 'Garantía legal de reparación 3 meses / 2.000 km.';
-  const docKind = job.invoiceNumber ? 'FACTURA' : 'RESGUARDO DE DEPÓSITO';
+    ? `${t('pdf.sealedTo')} ${job.warrantyUntilDate}${job.warrantyUntilKm ? ` / ${safeNum(job.warrantyUntilKm).toLocaleString(locale)} km` : ''}.`
+    : t('pdf.legalWarranty');
+  const docKind = job.invoiceNumber ? t('pdf.invoice') : t('pdf.deposit');
 
   const rowsHtml =
     job.items.length > 0
@@ -632,13 +641,13 @@ export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: Wo
       </tr>`
           )
           .join('')
-      : `<tr><td colspan="5" style="padding:14px;text-align:center;color:#777;">Sin partidas en esta orden.</td></tr>`;
+      : `<tr><td colspan="5" style="padding:14px;text-align:center;color:#777;">${t('pdf.noItems')}</td></tr>`;
 
   const notesHtml =
     notes.length > 0
-      ? `<div class="section-title">Rectificativas emitidas</div>
+      ? `<div class="section-title">${t('pdf.creditNotes')}</div>
   <table class="notes">
-    <thead><tr><th>N.º rectificativa</th><th>Sobre factura</th><th>Fecha</th><th class="r">Importe</th></tr></thead>
+    <thead><tr><th>${t('pdf.thCreditNo')}</th><th>${t('pdf.thOnInvoice')}</th><th>${t('pdf.thDate')}</th><th class="r">${t('pdf.thAmount')}</th></tr></thead>
     <tbody>${notes
       .map(
         (n) => `<tr><td class="mono">${esc(n.number)}</td><td>${esc(n.forInvoice ?? job.invoiceNumber ?? '—')}</td><td>${esc(n.issuedAt ?? '—')}</td><td class="num" style="color:#b91c1c;">-${money(n.amountEur ?? fin.totalConIva)}</td></tr>`
@@ -650,14 +659,14 @@ export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: Wo
   const signature = job.techSheet?.signatureDataUrl;
   const signatureHtml =
     signature && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/.test(signature)
-      ? `<img src="${esc(signature)}" decoding="async" alt="Firma del cliente"/>`
+      ? `<img src="${esc(signature)}" decoding="async" alt="${t('pdf.signatureAlt')}"/>`
       : '';
 
   const infoRow = (label: string, value: string) =>
     value && value !== '—' ? `<div class="info-row"><span>${label}</span><strong>${value}</strong></div>` : '';
 
   win.document.write(`<!doctype html>
-  <html lang="es"><head><meta charset="utf-8"><title>${esc(job.otNumber)} - ${esc(job.plate)}</title>
+  <html lang="${lang}"><head><meta charset="utf-8"><title>${esc(job.otNumber)} - ${esc(job.plate)}</title>
   <style>
     @page{margin:12mm}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -724,58 +733,58 @@ export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: Wo
     <div class="doc">
       <div class="doc-kind">${docKind}</div>
       <div class="doc-ot">${esc(job.otNumber)}</div>
-      <div class="doc-sub">Resguardo: ${esc(job.techSheet?.depositReceiptCode ?? job.sealCode)}<br/>Emitido: ${today}</div>
-      ${job.invoiceNumber ? `<div><span class="doc-invoice">Factura ${esc(job.invoiceNumber)}${job.invoiceIssuedAt ? ` · ${esc(job.invoiceIssuedAt)}` : ''}</span></div>` : ''}
+      <div class="doc-sub">${t('pdf.receipt')}: ${esc(job.techSheet?.depositReceiptCode ?? job.sealCode)}<br/>${t('pdf.issued')}: ${today}</div>
+      ${job.invoiceNumber ? `<div><span class="doc-invoice">${t('pdf.invoiceWord')} ${esc(job.invoiceNumber)}${job.invoiceIssuedAt ? ` · ${esc(job.invoiceIssuedAt)}` : ''}</span></div>` : ''}
     </div>
   </div>
   <div class="grid">
     <div class="card">
-      <div class="card-title">VEHÍCULO</div>
-      ${infoRow('Vehículo', `${esc(model.brandName)} ${esc(model.modelName)}${model.trim ? ` ${esc(model.trim)}` : ''}`)}
-      ${infoRow('Variante', variant ? `${esc(variant.name)} · ${esc(variant.power)} · ${esc(variant.torque)}` : '')}
-      ${infoRow('Matrícula', esc(job.plate))}
-      ${infoRow('Kilometraje', `${safeNum(job.km).toLocaleString('es-ES')} km`)}
+      <div class="card-title">${t('pdf.vehicle')}</div>
+      ${infoRow(t('pdf.vehicle').charAt(0) + t('pdf.vehicle').slice(1).toLowerCase(), `${esc(model.brandName)} ${esc(model.modelName)}${model.trim ? ` ${esc(model.trim)}` : ''}`)}
+      ${infoRow(t('pdf.variant'), variant ? `${esc(variant.name)} · ${esc(variant.power)} · ${esc(variant.torque)}` : '')}
+      ${infoRow(t('pdf.plate'), esc(job.plate))}
+      ${infoRow(t('pdf.mileage'), `${safeNum(job.km).toLocaleString(locale)} km`)}
       ${infoRow('VIN', esc(job.techSheet?.vin ?? '—'))}
-      ${infoRow('Par OEM', esc(model.oem.wheelTorqueNm))}
-      ${infoRow('Aceite / Refrigerante', esc(model.oem.oilOrCoolantSpec))}
-      ${infoRow('Próxima ITV', esc(job.techSheet?.nextItvDate ?? '—'))}
+      ${infoRow(t('ws.torque'), esc(model.oem.wheelTorqueNm))}
+      ${infoRow(t('oem.oilCoolant'), esc(model.oem.oilOrCoolantSpec))}
+      ${infoRow(t('pdf.nextMot'), esc(job.techSheet?.nextItvDate ?? '—'))}
       ${infoRow('Box', esc(job.bay))}
     </div>
     <div class="card">
-      <div class="card-title">CLIENTE</div>
-      ${infoRow('Nombre', esc(job.client.name))}
+      <div class="card-title">${t('pdf.client')}</div>
+      ${infoRow(t('pdf.name'), esc(job.client.name))}
       ${infoRow('NIF/CIF', esc(job.techSheet?.nifCif ?? '—'))}
-      ${infoRow('Teléfono', esc(job.client.phone))}
+      ${infoRow(t('pdf.phone'), esc(job.client.phone))}
       ${infoRow('Email', esc(job.techSheet?.clientEmail ?? '—'))}
-      ${infoRow('Servicio', esc(job.serviceType))}
-      ${infoRow('Técnico', esc(job.technician?.name ?? '—'))}
-      ${infoRow('Entrada', esc(job.techSheet?.entryTimestamp ?? '—'))}
-      ${infoRow('Entrega est.', esc(job.etd))}
+      ${infoRow(t('pdf.service'), esc(job.serviceType))}
+      ${infoRow(t('pdf.technician'), esc(job.technician?.name ?? '—'))}
+      ${infoRow(t('pdf.entry'), esc(job.techSheet?.entryTimestamp ?? '—'))}
+      ${infoRow(t('pdf.eta'), esc(job.etd))}
     </div>
   </div>
-  ${job.techSheet?.clientSymptom ? `<div class="motivo"><span>MOTIVO DE ENTRADA</span><br/>${esc(job.techSheet.clientSymptom)}</div>` : ''}
+  ${job.techSheet?.clientSymptom ? `<div class="motivo"><span>${t('pdf.reason')}</span><br/>${esc(job.techSheet.clientSymptom)}</div>` : ''}
   <table>
-    <thead><tr><th style="width:118px;">Ref. OEM</th><th>Concepto</th><th class="num" style="width:52px;">Ud.</th><th class="num" style="width:96px;">Precio</th><th class="num" style="width:104px;">Importe</th></tr></thead>
+    <thead><tr><th style="width:118px;">Ref. OEM</th><th>${t('ws.thConcept')}</th><th class="num" style="width:52px;">${t('pdf.thQty')}</th><th class="num" style="width:96px;">${t('pdf.thPrice')}</th><th class="num" style="width:104px;">${t('pdf.thAmount')}</th></tr></thead>
     <tbody>${rowsHtml}</tbody>
   </table>
   ${notesHtml}
   <div class="totals">
-    <div class="trow"><span>Base imponible</span><strong>${money(fin.baseImponible)}</strong></div>
-    ${fin.discountPct > 0 ? `<div class="trow"><span>Descuento (${esc(fin.discountPct)}%)</span><span>−${money(fin.discountEur)}</span></div>` : ''}
-    <div class="trow"><span>IVA (${settings.vatPct}%)</span><strong>${money(fin.ivaEur)}</strong></div>
+    <div class="trow"><span>${t('pdf.base')}</span><strong>${money(fin.baseImponible)}</strong></div>
+    ${fin.discountPct > 0 ? `<div class="trow"><span>${t('pdf.discount')} (${esc(fin.discountPct)}%)</span><span>−${money(fin.discountEur)}</span></div>` : ''}
+    <div class="trow"><span>${t('pdf.vat')} (${settings.vatPct}%)</span><strong>${money(fin.ivaEur)}</strong></div>
     <div class="trow grand"><span>TOTAL</span><strong>${money(fin.totalConIva)}</strong></div>
-    ${notes.length > 0 ? `<div class="trow credit"><span>Base rectificada</span><strong>−${money(creditBase)}</strong></div><div class="trow credit"><span>IVA rectificado</span><strong>−${money(creditIva)}</strong></div><div class="trow credit"><span>Total rectificativas</span><strong>−${money(credited)}</strong></div><div class="trow net"><span>TOTAL NETO</span><strong>${money(netTotal)}</strong></div>` : ''}
+    ${notes.length > 0 ? `<div class="trow credit"><span>${t('pdf.creditBase')}</span><strong>−${money(creditBase)}</strong></div><div class="trow credit"><span>${t('pdf.creditVat')}</span><strong>−${money(creditIva)}</strong></div><div class="trow credit"><span>${t('pdf.creditTotal')}</span><strong>−${money(credited)}</strong></div><div class="trow net"><span>${t('pdf.netTotal')}</span><strong>${money(netTotal)}</strong></div>` : ''}
   </div>
-  <div class="pay">Estado de pago: <strong>${esc(job.paymentStatus ?? 'Pendiente')}</strong>${job.invoiceNumber && job.warrantyUntilDate ? ` · <strong>Garantía de reparación incluida</strong> hasta el ${esc(job.warrantyUntilDate)}${job.warrantyUntilKm ? ` (${safeNum(job.warrantyUntilKm).toLocaleString('es-ES')} km)` : ''}` : ''}</div>
+  <div class="pay">${t('pdf.payStatus')} <strong>${esc(job.paymentStatus ?? t('ws.pending'))}</strong>${job.invoiceNumber && job.warrantyUntilDate ? ` · <strong>${t('pdf.warrantyInc')}</strong> ${t('pdf.until')} ${esc(job.warrantyUntilDate)}${job.warrantyUntilKm ? ` (${safeNum(job.warrantyUntilKm).toLocaleString(locale)} km)` : ''}` : ''}</div>
   <div class="bottom">
     <div class="sig-block">
-      <div class="sig-label">Firma de conformidad del cliente / Resguardo de depósito</div>
+      <div class="sig-label">${t('pdf.signature')}</div>
       ${signatureHtml}
-      <div class="sig-line">El cliente</div>
+      <div class="sig-line">${t('pdf.clientWord')}</div>
     </div>
-    <div class="warranty"><strong>Garantía</strong><br/>${esc(warrantyText)}<br/>Recambios originales OEM: 2 años.</div>
+    <div class="warranty"><strong>${t('pdf.warranty')}</strong><br/>${esc(warrantyText)}<br/>${t('pdf.oemParts')}</div>
   </div>
-  <div class="foot"><span>${esc(settings.shopName)} · NIF ${esc(settings.nif)} · ${esc(settings.address)}</span><span>${esc(job.otNumber)} · ${esc(job.plate)} · Página 1</span></div>
+  <div class="foot"><span>${esc(settings.shopName)} · NIF ${esc(settings.nif)} · ${esc(settings.address)}</span><span>${esc(job.otNumber)} · ${esc(job.plate)} · ${t('pdf.page')} 1</span></div>
   <script>window.onload=()=>window.print();</script>
   </body></html>`);
   win.document.close();

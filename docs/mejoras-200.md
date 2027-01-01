@@ -317,3 +317,11 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] DiagnosticsProPanel traducido: neumáticos (etiquetas por rueda), pastillas por eje, DTCs (presets manuales/descripciones por defecto, avisos) y seguridad HV.
 - [x] +52 claves i18n nuevas; completitud es/en/ca cubierta por test.
 - Verificado CDP en EN: pestaña Fotos (todo EN), Ficha técnica (Tire tread/Brake pads/OBD-II) y portal (Client portal + textos); los valores de datos (categorías, estados, descripciones de presets) permanecen en su idioma de origen.
+
+## Tanda 8 (formularios profundos + PDF/WhatsApp por idioma) — 2027-01-01
+
+- [x] Alta de vehículo traducida ES/EN/CA (cabecera, stepper, 4 pasos: técnica, cliente/legal con inventario y firma, piezas OEM, fotos/facturas; botones Anterior/Siguiente/Registrar). Los valores guardados (servicios, inventario) se muestran traducidos por mapeo, sin alterar el dato.
+- [x] WhatsApp por idioma: buildWhatsAppLink(lang) con plantillas ES/EN/CA y total localizado.
+- [x] PDF de orden por idioma: printOrderPdf(lang) con ~28 claves pdf.* (factura/resguardo, vehículos/cliente, partidas, rectificativas, totales, garantía sellada, firmas) y moneda/fechas localizadas.
+- [x] Tests nuevos: formatEUR por lang, WhatsApp EN/CA (123/123) y PDF ES/EN/CA capturando el HTML con window.open simulado.
+- Verificado CDP: modal de alta en EN en los 4 pasos vía Siguiente; PDF verificado por test jsdom (la navegación al popup real cuelga el headless).

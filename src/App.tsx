@@ -957,7 +957,7 @@ function App() {
   });
 
   const portalJob = portalJobId ? jobs.find((j) => j.id === portalJobId) ?? null : null;
-  const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName);
+  const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName, lang);
 
   const statusLabel = (st: VehicleJob['status']) =>
     st === 'ready' ? 'Listo' : st === 'waiting_parts' ? 'Faltan piezas' : 'En box';
@@ -1403,7 +1403,7 @@ function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => printOrderPdf(activeJob, activeModel, settings, activeBoxVariant)}
+                  onClick={() => printOrderPdf(activeJob, activeModel, settings, activeBoxVariant, lang)}
                   className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 transition-colors"
                 >
                   <Printer className="w-3.5 h-3.5 text-[var(--ink-secondary)]" aria-hidden="true" />
@@ -1996,6 +1996,7 @@ function App() {
       {/* MODALS */}
       {showAddVehicle && (
         <AddVehicleModal
+          lang={lang}
           defaultTechnician={settings.team?.[0]}
           onClose={() => setShowAddVehicle(false)}
           onAdd={(newJob) => {

@@ -118,6 +118,6 @@ describe('buildWhatsAppLink', () => {
     expect(text).toContain('Ana Pérez');
     expect(text).toContain('Mi Taller');
     expect(text).toContain('1234ABC');
-    expect(text).toContain('121.00 €');
+    expect(text).toContain('121,00 €');
   });
 });

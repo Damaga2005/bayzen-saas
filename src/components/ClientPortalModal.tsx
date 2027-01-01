@@ -57,7 +57,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
     (p) => p.extraCost > 0 && !p.approvedByClient && !rejectedIds.includes(p.id)
   );
   const clientPhotos = (job.photos ?? []).filter((p) => p.visibleToClient);
-  const waUrl = buildWhatsAppLink(job, model, vatPct, shopName);
+  const waUrl = buildWhatsAppLink(job, model, vatPct, shopName, lang);
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
 
   return (

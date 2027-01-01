@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { buildWhatsAppLink, formatEUR } from './workshopUtils';
+import type { CarModelSpec, VehicleJob } from '../types/workshop';
+
+const job = {
+  client: { name: 'Ana Pérez', phone: '+34 612 345 678' },
+  plate: '1234ABC',
+  otNumber: 'OT-7',
+  bay: 'Box 2',
+  etd: '2026-12-31',
+  items: [{ qty: 2, unitPrice: 50, category: 'Mano de obra' }],
+} as unknown as VehicleJob;
+const model = { brandName: 'Toyota', modelName: 'Corolla' } as unknown as CarModelSpec;
+
+describe('formatEUR by lang', () => {
+  it('formats es-ES by default (dot thousands, comma decimals)', () => {
+    expect(formatEUR(3633.2)).toBe('3633,20 €');
+  });
+  it('formats en-GB grouping when lang=en', () => {
+    expect(formatEUR(3633.2, 2, 'en')).toBe('3,633.20 €');
+  });
+  it('formats ca-ES when lang=ca', () => {
+    expect(formatEUR(3633.2, 2, 'ca')).toBe('3.633,20 €');
+  });
+});
+
+describe('buildWhatsAppLink by lang', () => {
+  const textOf = (l: 'es' | 'en' | 'ca') =>
+    decodeURIComponent(buildWhatsAppLink(job, model, 21, 'Mi Taller', l).split('?text=')[1] ?? '');
+
+  it('writes the Spanish template by default', () => {
+    const text = textOf('es');
+    expect(text).toContain('te escribimos de Mi Taller');
+    expect(text).toContain('Total estimado IVA incl.: 121,00 €');
+  });
+  it('writes the English template when lang=en', () => {
+    const text = textOf('en');
+    expect(text).toContain('writing from Mi Taller');
+    expect(text).toContain('Estimated total incl. VAT: 121.00 €');
+  });
+  it('writes the Catalan template when lang=ca', () => {
+    const text = textOf('ca');
+    expect(text).toContain("t'escrivim de Mi Taller");
+    expect(text).toContain('Total estimat amb IVA: 121,00 €');
+  });
+});

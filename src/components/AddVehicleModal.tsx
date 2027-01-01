@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { translate, type Lang, type UiKey } from '../i18n';
 import {
   AlertTriangle,
   Camera,
@@ -33,6 +34,7 @@ interface AddVehicleModalProps {
   onAdd: (job: VehicleJob) => void;
   /** Default technician for the new job (first member of Settings → Personal). */
   defaultTechnician?: { name: string; role: string };
+  lang?: Lang;
 }
 
 const WARNING_LIGHTS = [
@@ -62,7 +64,12 @@ const DOC_CATEGORIES: UploadedDocument['docCategory'][] = [
   'Parte Seguro',
 ];
 
-export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd, defaultTechnician }) => {
+export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd, defaultTechnician, lang = 'es' }) => {
+  const t = (k: UiKey) => translate(lang, k);
+  const serviceTypeLabel = (v: string) =>
+    v === 'Mecánica Avanzada' ? t('av.svc0') : v === 'Detailing & PPF' ? t('av.svc1') : v === 'Chapa & Pintura' ? t('av.svc2') : v === 'Preparación EV' ? t('av.svc3') : v;
+  const inventoryLabel = (v: string) =>
+    v === 'Documentación original' ? t('av.inv0') : v === 'Llave antirrobo ruedas' ? t('av.inv1') : v === '2ª Llave' ? t('av.inv2') : v === 'Baliza V16 / Triángulos' ? t('av.inv3') : v === 'Kit pinchazos / Rueda' ? t('av.inv4') : v;
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
@@ -406,15 +413,15 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
   };
 
   const stepsMeta = [
-    { num: 1 as const, label: 'Ficha Técnica', icon: Car },
-    { num: 2 as const, label: 'Cliente & Legal', icon: User },
-    { num: 3 as const, label: 'Piezas a Cambiar', icon: Wrench },
-    { num: 4 as const, label: 'Fotos & Facturas', icon: Camera },
+    { num: 1 as const, label: t('av.step1'), icon: Car },
+    { num: 2 as const, label: t('av.step2'), icon: User },
+    { num: 3 as const, label: t('av.step3'), icon: Wrench },
+    { num: 4 as const, label: t('av.step4'), icon: Camera },
   ];
 
   return (
     <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
-      <div ref={trapRef} role="dialog" aria-modal="true" aria-label="Entrada de vehículo" onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl border border-[#E9E4DC] shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
+      <div ref={trapRef} role="dialog" aria-modal="true" aria-label={t('av.aria')} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl border border-[#E9E4DC] shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#EAE5DC] flex items-center justify-between bg-[#FAF8F5]">
           <div className="flex items-center gap-2.5">
@@ -423,17 +430,17 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
             </span>
             <div>
               <h2 className="font-display font-extrabold text-base text-[#1A1918]">
-                Entrada de Vehículo al Taller · Hoja de Recepción
+                {t('av.title')}
               </h2>
               <p className="text-[11px] text-[#76716A]">
-                Ficha técnica, resguardo de depósito, piezas OEM a cambiar, fotos reales y facturas
+                {t('av.subtitle')}
               </p>
             </div>
           </div>
           <button
             type="button"
-            aria-label="Cerrar entrada de vehículo"
-            title="Cerrar"
+            aria-label={t('av.closeAria')}
+            title={t('av.close')}
             onClick={onClose}
             className="p-1.5 rounded-lg hover:bg-[#EAE5DC] text-[#76716A] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
           >
@@ -486,12 +493,12 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Marca ({BRAND_PACKS.length} disponibles)
+                    {t('av.brand')} ({BRAND_PACKS.length} {t('av.available')})
                   </label>
                   <select name="marcadisponibles"
                     value={brandId}
                     onChange={(e) => handleBrandChange(e.target.value as BrandPackId)}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label="Marca ( disponibles)">
+                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.brand')}>
                     {BRAND_PACKS.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name} ({b.models.length})
@@ -502,12 +509,12 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
 
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Modelo 3D
+                    {t('av.model3d')}
                   </label>
                   <select name="modelo3d"
                     value={modelId}
                     onChange={(e) => handleModelChange(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label="Modelo 3D">
+                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.model3d')}>
                     {brandPack.models.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.modelName}
@@ -518,12 +525,12 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
 
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Variante / Acabado
+                    {t('av.variant')}
                   </label>
                   <select name="varianteacabado"
                     value={variantIdx}
                     onChange={(e) => setVariantIdx(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label="Variante / Acabado">
+                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.variant')}>
                     {variants.map((v, idx) => (
                       <option key={v.id} value={idx}>
                         {v.name} ({v.power.split(' ')[0]} CV)
@@ -536,7 +543,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Matrícula *
+                    {t('av.plate')}
                   </label>
                   <input
                     type="text"
@@ -548,12 +555,12 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     spellCheck={false}
                     value={plate}
                     onChange={(e) => setPlate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono-num font-bold uppercase bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label="Matrícula" />
+                    className="w-full px-3 py-2 text-xs font-mono-num font-bold uppercase bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.plateShort')} />
                 </div>
                 <div className="col-span-2">
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-[10px] font-bold uppercase tracking-wider text-[#76716A]">
-                      Nº Bastidor (VIN · 17 caracteres) *
+                      {t('av.vin')}
                     </label>
                     <span
                       className={`text-[10px] font-semibold ${
@@ -569,7 +576,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     autoCapitalize="characters"
                     autoCorrect="off"
                     spellCheck={false}
-                    aria-label="Número de bastidor VIN"
+                    aria-label={t('av.vinAria')}
                     maxLength={17}
                     value={vin}
                     onChange={(e) => setVin(e.target.value.toUpperCase())}
@@ -578,47 +585,47 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Kilometraje entrada
+                    {t('av.kmIn')}
                   </label>
                   <input name="kilometrajeentrada"
                     type="number" min="0" inputMode="decimal"
                     value={km}
                     onChange={(e) => setKm(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label="Kilometraje entrada" />
+                    className="w-full px-3 py-2 text-xs font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.kmIn')} />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    1ª Matriculación
+                    {t('av.firstReg')}
                   </label>
                   <input name="1matriculación"
                     type="date"
                     value={firstRegDate}
                     onChange={(e) => setFirstRegDate(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="1ª Matriculación" />
+                    className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.firstReg')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Próxima ITV
+                    {t('av.nextItv')}
                   </label>
                   <input name="próximaitv"
                     type="date"
                     value={nextItvDate}
                     onChange={(e) => setNextItvDate(e.target.value)}
-                    className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Próxima ITV" />
+                    className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.nextItv')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Box Asignado
+                    {t('av.assignedBay')}
                   </label>
                   <select name="boxasignado"
                     value={bay}
                     onChange={(e) => setBay(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Box Asignado">
-                    <option value="Box 03">Box 03 (Libre)</option>
-                    <option value="Box 05">Box 05 (Libre)</option>
+                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.assignedBay')}>
+                    <option value="Box 03">Box 03 ({t('av.free')})</option>
+                    <option value="Box 05">Box 05 ({t('av.free')})</option>
                     <option value="Box 01">Box 01</option>
                     <option value="Box 02">Box 02</option>
                     <option value="Box 04">Box 04</option>
@@ -627,13 +634,13 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Entrega Estimada
+                    {t('av.eta')}
                   </label>
                   <input name="entregaestimada"
                     type="text"
                     value={etd}
                     onChange={(e) => setEtd(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Entrega Estimada" />
+                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.eta')} />
                 </div>
               </div>
 
@@ -642,14 +649,14 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-[#1A1918] flex items-center gap-1.5">
                     <Fuel className="w-3.5 h-3.5 text-[#B13E1B]" aria-hidden="true" />
-                    Nivel Combustible / Batería HV en Recepción
+                    {t('av.fuelTitle')}
                   </span>
                   <span className="font-mono-num font-bold text-[#B13E1B]">{fuelOrSocPct}%</span>
                 </div>
                 <input name="niveldecombustibleobateríaenporcentaje"
                   type="range"
-                  aria-valuetext={`${fuelOrSocPct} por ciento`}
-                  aria-label="Nivel de combustible o batería en porcentaje"
+                  aria-valuetext={`${fuelOrSocPct} ${t('av.percent')}`}
+                  aria-label={t('av.fuelAria')}
                   min={0}
                   max={100}
                   step={5}
@@ -661,7 +668,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 <div>
                   <div className="text-[11px] font-semibold text-[#1A1918] mb-1.5 flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
-                    Testigos encendidos en el cuadro al recibir el coche:
+                    {t('av.lightsTitle')}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {WARNING_LIGHTS.map((light) => {
@@ -695,7 +702,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Nombre / Razón Social *
+                    {t('av.clientName')}
                   </label>
                   <input
                     type="text"
@@ -705,22 +712,22 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     autoComplete="name"
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Nombre / Razón Social" />
+                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.clientName')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    NIF / CIF (Para factura y resguardo)
+                    {t('av.nif')}
                   </label>
                   <input
                     type="text"
                     name="nifCif"
                     value={nifCif}
                     onChange={(e) => setNifCif(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono-num uppercase bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="NIF / CIF (Para factura y resguardo)" />
+                    className="w-full px-3 py-2 text-xs font-mono-num uppercase bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.nif')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Teléfono / WhatsApp (Portal Cliente)
+                    {t('av.phone')}
                   </label>
                   <input
                     type="tel"
@@ -728,11 +735,11 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     autoComplete="tel"
                     value={clientPhone}
                     onChange={(e) => setClientPhone(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Teléfono / WhatsApp (Portal Cliente)" />
+                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.phone')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                    Email Cliente
+                    {t('av.email')}
                   </label>
                   <input
                     type="email"
@@ -740,13 +747,13 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     autoComplete="email"
                     value={clientEmail}
                     onChange={(e) => setClientEmail(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Email Cliente" />
+                    className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.email')} />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                  Tipo de Intervención
+                  {t('av.serviceTypeLbl')}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {(['Mecánica Avanzada', 'Detailing & PPF', 'Chapa & Pintura', 'Preparación EV'] as const).map(
@@ -762,7 +769,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                             : 'bg-[#FAF8F5] border-[#E6E0D6] text-[#6B665F] hover:border-[#C84B24]'
                         }`}
                       >
-                        {st}
+                        {serviceTypeLabel(st)}
                       </button>
                     )
                   )}
@@ -771,31 +778,31 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                  Motivo de entrada / Síntoma reportado por el cliente
+                  {t('av.symptom')}
                 </label>
                 <textarea name="motivodeentradasíntomareportadoporelclie"
                   rows={2}
                   value={clientSymptom}
                   onChange={(e) => setClientSymptom(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label="Motivo de entrada / Síntoma reportado por el cliente" />
+                  className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.symptom')} />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
-                  Observaciones de recepción (llave antirrobo, daños previos, objetos)
+                  {t('av.receptionNotes')}
                 </label>
                 <textarea name="observacionesderecepciónllaveantirroboda"
                   rows={2}
                   value={receptionNotes}
                   onChange={(e) => setReceptionNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label="Observaciones de recepción (llave antirrobo, daños previos, objetos)" />
+                  className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.receptionNotes')} />
               </div>
 
               {/* Inventory + Drawable Digital Signature */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FAF8F5] p-3.5 rounded-2xl border border-[#ECE7DF] text-xs">
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-bold uppercase text-[#76716A]">
-                    Inventario entregado en recepción
+                    {t('av.inventoryLbl')}
                   </div>
                   {['Documentación original', 'Llave antirrobo ruedas', '2ª Llave', 'Baliza V16 / Triángulos', 'Kit pinchazos / Rueda'].map((inv) => {
                     const checked = inventoryChecks.includes(inv);
@@ -813,7 +820,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                           }
                           className="rounded accent-[#C84B24]"
                         />
-                        <span className="text-[#1A1918]">{inv}</span>
+                        <span className="text-[#1A1918]">{inventoryLabel(inv)}</span>
                       </label>
                     );
                   })}
@@ -821,14 +828,14 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase text-[#76716A]">
-                      Firma digital cliente (dibuja aquí)
+                      {t('av.signLbl')}
                     </span>
                     <button
                       type="button"
                       onClick={clearSig}
                       className="text-[10px] text-[#B13E1B] hover:underline transition-colors active:scale-[0.98]"
                     >
-                      Limpiar
+                      {t('av.clear')}
                     </button>
                   </div>
                   <canvas
@@ -847,10 +854,10 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               {/* Legal Checkboxes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-[#FAF8F5] p-3.5 rounded-2xl border border-[#ECE7DF] text-xs">
                 {[
-                  { label: 'Autoriza prueba dinámica en carretera', val: roadTestAuthorized, set: setRoadTestAuthorized },
-                  { label: 'Requiere presupuesto previo antes de reparar', val: quoteRequiredBeforeWork, set: setQuoteRequiredBeforeWork },
-                  { label: 'Solicita vehículo de sustitución', val: courtesyCar, set: setCourtesyCar },
-                  { label: 'Firma digital Resguardo de Depósito (RD)', val: signedByClient, set: setSignedByClient },
+                  { label: t('av.legal1'), val: roadTestAuthorized, set: setRoadTestAuthorized },
+                  { label: t('av.legal2'), val: quoteRequiredBeforeWork, set: setQuoteRequiredBeforeWork },
+                  { label: t('av.legal3'), val: courtesyCar, set: setCourtesyCar },
+                  { label: t('av.legal4'), val: signedByClient, set: setSignedByClient },
                 ].map((item) => (
                   <label key={item.label} className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -875,14 +882,14 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 <div>
                   <h3 className="font-display font-bold text-sm text-[#1A1918] flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
-                    Piezas Oficiales OEM a cambiar ({selectedModel.brandName} {selectedModel.modelName})
+                    {t('av.partsTitle')} ({selectedModel.brandName} {selectedModel.modelName})
                   </h3>
                   <p className="text-[11px] text-[#76716A]">
-                    Marca las piezas que requiere esta entrada; se añadirán directamente a la OT
+                    {t('av.partsSub')}
                   </p>
                 </div>
                 <span className="text-xs font-mono-num font-bold text-[#B13E1B]">
-                  {Object.keys(selectedOemCodes).length + customParts.length} seleccionadas
+                  {Object.keys(selectedOemCodes).length + customParts.length} {t('av.selectedSuffix')}
                 </span>
               </div>
 
@@ -930,18 +937,18 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               {/* Add custom part */}
               <div className="bg-[#FAF8F5] p-3 rounded-xl border border-[#ECE7DF] space-y-2">
                 <div className="text-[11px] font-semibold text-[#1A1918]">
-                  Añadir otra pieza o recambio manual:
+                  {t('av.addManualLbl')}
                 </div>
                 <div className="flex gap-2">
                   <input name="ejbrazosuspensióndelderbateríaagm70ah"
                     type="text"
                     value={newPartName}
                     onChange={(e) => setNewPartName(e.target.value)}
-                    placeholder="Ej. Brazo suspensión del. der. / Batería AGM 70Ah..."
-                    className="flex-1 px-3 py-1.5 text-xs bg-white border border-[#E6E0D6] rounded-lg" aria-label="Ej. Brazo suspensión del. der. / Batería AGM 70Ah..." />
+                    placeholder={t('av.partExamplePh')}
+                    className="flex-1 px-3 py-1.5 text-xs bg-white border border-[#E6E0D6] rounded-lg" aria-label={t('av.partExamplePh')} />
                   <input name="preciodelapiezaeneuros"
                     type="number" min="0" inputMode="decimal"
-                    aria-label="Precio de la pieza en euros"
+                    aria-label={t('av.partPriceAria')}
                     value={newPartPrice}
                     onChange={(e) => setNewPartPrice(e.target.value)}
                     className="w-24 px-2.5 py-1.5 text-xs font-mono-num bg-white border border-[#E6E0D6] rounded-lg"
@@ -952,7 +959,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     onClick={handleAddCustomPart}
                     className="px-3 py-1.5 rounded-lg bg-[#1A1918] text-white text-xs font-semibold flex items-center gap-1 hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98]"
                   >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Añadir
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {t('av.add')}
                   </button>
                 </div>
                 {customParts.length > 0 && (
@@ -965,8 +972,8 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                         <strong>{cp.name}</strong> ({cp.unitPrice} €)
                         <button
                           type="button"
-                          aria-label={`Quitar ${cp.name}`}
-                          title="Quitar pieza"
+                          aria-label={`${t('av.remove')} ${cp.name}`}
+                          title={t('av.removePartTitle')}
                           onClick={() => setCustomParts((prev) => prev.filter((x) => x.id !== cp.id))}
                           className="text-red-500 hover:text-red-700 transition-colors active:scale-[0.98]"
                         >
@@ -988,20 +995,20 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[#1A1918] flex items-center gap-1.5">
                     <Camera className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
-                    Fotos Reales (Recepción / Piezas)
+                    {t('av.photosTitle')}
                   </span>
-                  <span className="text-[10px] font-mono-num text-[#76716A]">{photos.length} fotos</span>
+                  <span className="text-[10px] font-mono-num text-[#76716A]">{photos.length} {t('av.photosWord')}</span>
                 </div>
 
                 <select name="categoríadelafoto"
-                  aria-label="Categoría de la foto"
+                  aria-label={t('dos.catAria')}
                   value={photoCat}
                   onChange={(e) => setPhotoCat(e.target.value as UploadedPhoto['category'])}
                   className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#E6E0D6] rounded-lg"
                 >
                   {PHOTO_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
-                      Categoría: {c}
+                      {t('av.catWord')} {c}
                     </option>
                   ))}
                 </select>
@@ -1009,9 +1016,9 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 <label className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 border-dashed border-[#D8CFC3] hover:border-[#C84B24] bg-white cursor-pointer transition text-center">
                   <Upload className="w-5 h-5 text-[#B13E1B]" aria-hidden="true" />
                   <span className="text-xs font-semibold text-[#1A1918]">
-                    Subir fotos reales de piezas o coche
+                    {t('av.uploadPhotos')}
                   </span>
-                  <span className="text-[10px] text-[#76716A]">JPG, PNG, WEBP · Selección múltiple</span>
+                  <span className="text-[10px] text-[#76716A]">{t('av.uploadHintPhotos')}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1034,8 +1041,8 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                         </div>
                         <button
                           type="button"
-                          aria-label="Eliminar foto"
-                          title="Eliminar foto"
+                          aria-label={t('dos.deletePhoto')}
+                          title={t('dos.deletePhoto')}
                           onClick={() => setPhotos((prev) => prev.filter((x) => x.id !== ph.id))}
                           className="absolute top-1 right-1 p-1 rounded-full bg-black/65 text-white hover:bg-red-600 min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
                         >
@@ -1052,14 +1059,14 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[#1A1918] flex items-center gap-1.5">
                     <FileText className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
-                    Facturas, Albaranes y Ficha ITV
+                    {t('av.docsTitle')}
                   </span>
-                  <span className="text-[10px] font-mono-num text-[#76716A]">{documents.length} docs</span>
+                  <span className="text-[10px] font-mono-num text-[#76716A]">{documents.length} {t('av.docsWord')}</span>
                 </div>
 
                 <div className="flex gap-1.5">
                   <select name="categoríadeldocumento"
-                    aria-label="Categoría del documento"
+                    aria-label={t('dos.docCatAria')}
                     value={docCat}
                     onChange={(e) => setDocCat(e.target.value as UploadedDocument['docCategory'])}
                     className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-[#E6E0D6] rounded-lg"
@@ -1074,16 +1081,16 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     type="number" min="0" inputMode="decimal"
                     value={docAmount}
                     onChange={(e) => setDocAmount(e.target.value)}
-                    placeholder="Importe €"
-                    className="w-24 px-2 py-1.5 text-xs font-mono-num bg-white border border-[#E6E0D6] rounded-lg" aria-label="Importe €" />
+                    placeholder={t('dos.amountPh')}
+                    className="w-24 px-2 py-1.5 text-xs font-mono-num bg-white border border-[#E6E0D6] rounded-lg" aria-label={t('dos.amountPh')} />
                 </div>
 
                 <label className="flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 border-dashed border-[#D8CFC3] hover:border-[#C84B24] bg-white cursor-pointer transition text-center">
                   <Upload className="w-5 h-5 text-[#1A1918]" aria-hidden="true" />
                   <span className="text-xs font-semibold text-[#1A1918]">
-                    Subir facturas PDF / Albaranes / ITV
+                    {t('av.uploadDocs')}
                   </span>
-                  <span className="text-[10px] text-[#76716A]">PDF, JPG, PNG · Se adjunta a la OT</span>
+                  <span className="text-[10px] text-[#76716A]">{t('av.uploadDocsHint')}</span>
                   <input
                     type="file"
                     accept=".pdf,image/*"
@@ -1111,8 +1118,8 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                         </div>
                         <button
                           type="button"
-                          aria-label="Eliminar documento"
-                          title="Eliminar documento"
+                          aria-label={t('dos.deleteDoc')}
+                          title={t('dos.deleteDoc')}
                           onClick={() => setDocuments((prev) => prev.filter((x) => x.id !== doc.id))}
                           className="text-red-500 hover:text-red-700 p-1 min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
                         >
@@ -1135,7 +1142,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
             className="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#4A4640] hover:bg-[#EAE5DC] flex items-center gap-1 transition-colors active:scale-[0.98]"
           >
             <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            {step > 1 ? 'Anterior' : 'Cancelar'}
+            {step > 1 ? t('av.prev') : t('av.cancel')}
           </button>
 
           <div className="flex items-center gap-2">
@@ -1145,7 +1152,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 onClick={() => setStep((step + 1) as 1 | 2 | 3 | 4)}
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#1A1918] hover:bg-[#33312E] text-white flex items-center gap-1 transition-colors active:scale-[0.98]"
               >
-                Siguiente paso
+                {t('av.next')}
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             ) : (
@@ -1155,7 +1162,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#C84B24] hover:bg-[#B13E1B] text-white flex items-center gap-1.5 shadow-xs transition-colors active:scale-[0.98]"
               >
                 <Check className="w-4 h-4" aria-hidden="true" />
-                Registrar Entrada y Abrir box
+                {t('av.create')}
               </button>
             )}
           </div>
