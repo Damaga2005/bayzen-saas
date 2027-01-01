@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Camera,
@@ -28,6 +28,7 @@ import {
 import { formatEUR } from '../utils/workshopUtils';
 import type {
   BayEnvironment,
+  BrandPack,
   BrandPackId,
   CameraPreset,
   Car3DConfig,
@@ -91,6 +92,64 @@ const CAM_PRESETS: { id: CameraPreset; label: string }[] = [
   { id: 'chassis', label: 'Chasis' },
 ];
 
+
+/** One catalog row. Memoized: with ~443 exact models in the list, rows must
+ * not re-render when config sliders change the workspace on every tick. */
+const ModelRow = React.memo(function ModelRow({
+  model,
+  isSelected,
+  onSelect,
+}: {
+  model: CarModelSpec;
+  isSelected: boolean;
+  onSelect: (model: CarModelSpec) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-current={isSelected ? 'true' : undefined}
+      onClick={() => onSelect(model)}
+      className={`active:scale-[0.98] w-full h-14 text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+        isSelected
+          ? 'bg-[#FFF7F4] border-[#C84B24] shadow-xs'
+          : 'bg-[#FAF9F6] border-[#ECE7DF] hover:border-[#D5CEC4]'
+      }`}
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span
+          aria-hidden="true"
+          className="w-7 h-7 rounded-lg border border-black/10 shrink-0 shadow-inner flex items-center justify-center text-[9px] font-bold text-white"
+          style={{ backgroundColor: model.defaultColor }}
+        >
+          {model.badgeText}
+        </span>
+        <div className="min-w-0">
+          <div className="text-xs font-semibold text-[#1A1918] truncate flex items-center gap-1.5" title={`${model.brandName} ${model.modelName}`}>
+            <span className="truncate" title={`${model.brandName} ${model.modelName}`}>{model.brandName} {model.modelName}</span>
+            {model.hasExactGlb !== false ? (
+              <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 shrink-0">
+                3D
+              </span>
+            ) : (
+              <span className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-[#EFECE6] text-[#76716A] shrink-0">
+                Silueta
+              </span>
+            )}
+          </div>
+          <div className="text-[10px] text-[#76716A] truncate" title={`${model.power} · ${model.trim}`}>
+            {model.power} · {model.trim}
+          </div>
+        </div>
+      </div>
+      {isSelected && (
+        <span className="w-5 h-5 rounded-full bg-[#C84B24] text-white flex items-center justify-center shrink-0">
+          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+        </span>
+      )}
+    </button>
+  );
+});
+
 export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   activeModel,
   config,
@@ -141,6 +200,61 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         .filter((pack) => pack.models.length > 0),
     [selectedBrand, onlyExact3D, deferredQuery]
   );
+
+  // --- Virtualized model list: only rows near the viewport are mounted ---
+  const listRef = useRef<HTMLDivElement>(null);
+  const [listScrollTop, setListScrollTop] = useState(0);
+  const [listViewportH, setListViewportH] = useState(600);
+  const onSelectRef = useRef(onSelectModel);
+  useEffect(() => {
+    onSelectRef.current = onSelectModel;
+  }, [onSelectModel]);
+  const handleSelectRow = useCallback((model: CarModelSpec) => {
+    setVariantIdx(0);
+    onSelectRef.current(model, true);
+  }, []);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const measure = () => setListViewportH(el.clientHeight || 600);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    // scrollTo fires the scroll handler, which syncs listScrollTop.
+    listRef.current?.scrollTo(0, 0);
+  }, [deferredQuery, selectedBrand, onlyExact3D]);
+  const flatRows = useMemo(() => {
+    const rows: { key: string; kind: 'header' | 'model'; pack: BrandPack; model?: CarModelSpec; height: number }[] = [];
+    for (const pack of filteredPacks) {
+      rows.push({ key: `h-${pack.id}`, kind: 'header', pack, height: 34 });
+      for (const model of pack.models) rows.push({ key: model.id, kind: 'model', pack, model, height: 62 });
+    }
+    return rows;
+  }, [filteredPacks]);
+  const rowOffsets = useMemo(() => {
+    const offs: number[] = [];
+    let acc = 0;
+    for (const r of flatRows) {
+      offs.push(acc);
+      acc += r.height;
+    }
+    return { offs, total: acc };
+  }, [flatRows]);
+  const WIN_OVERSCAN = 400;
+  let winStart = 0;
+  while (winStart < flatRows.length && rowOffsets.offs[winStart] + flatRows[winStart].height < listScrollTop - WIN_OVERSCAN) {
+    winStart++;
+  }
+  let winEnd = winStart;
+  while (winEnd < flatRows.length && rowOffsets.offs[winEnd] < listScrollTop + listViewportH + WIN_OVERSCAN) {
+    winEnd++;
+  }
+  const winRows = flatRows.slice(winStart, winEnd);
+  const padTop = rowOffsets.offs[winStart] ?? 0;
+  const padBottom = winEnd > 0 ? rowOffsets.total - (rowOffsets.offs[winEnd - 1] + flatRows[winEnd - 1].height) : 0;
 
   const handleCam = (preset: CameraPreset) => {
     setActiveCam(preset);
@@ -260,72 +374,41 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           </select>
         </div>
 
-        {/* Pack Models List */}
-        <div tabIndex={0} aria-label="Catálogo de modelos 3D" className="modal-scroll overflow-y-auto space-y-3 pr-1 flex-1">
-          {filteredPacks.map((pack) => (
-            <div key={pack.id} className="space-y-1.5">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#76716A] inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className="inline-flex">
-                    <BrandLogo packId={pack.id} packName={pack.name} className="w-4 h-4" />
-                  </span>
-                  {pack.name}
-                </span>
-                <span className="text-[10px] text-[#76716A]">{pack.country}</span>
-              </div>
-              {pack.models.map((model) => {
-                const isSelected = model.id === activeModel.id;
-                return (
-                  <button
-                    key={model.id}
-                    type="button"
-                    aria-current={isSelected ? 'true' : undefined}
-                    onClick={() => {
-                      setVariantIdx(0);
-                      onSelectModel(model, true);
-                    }}
-                    className={`cv-auto active:scale-[0.98] w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
-                      isSelected
-                        ? 'bg-[#FFF7F4] border-[#C84B24] shadow-xs'
-                        : 'bg-[#FAF9F6] border-[#ECE7DF] hover:border-[#D5CEC4]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        aria-hidden="true"
-                        className="w-7 h-7 rounded-lg border border-black/10 shrink-0 shadow-inner flex items-center justify-center text-[9px] font-bold text-white"
-                        style={{ backgroundColor: model.defaultColor }}
-                      >
-                        {model.badgeText}
+        {/* Pack Models List (virtualized: only nearby rows are mounted) */}
+        <div
+          ref={listRef}
+          tabIndex={0}
+          aria-label="Catálogo de modelos 3D"
+          onScroll={(e) => setListScrollTop(e.currentTarget.scrollTop)}
+          className="modal-scroll overflow-y-auto pr-1 flex-1"
+        >
+          {flatRows.length === 0 ? (
+            <p className="px-4 py-10 text-center text-xs text-[#76716A]">Sin modelos para este criterio.</p>
+          ) : (
+            <div style={{ paddingTop: padTop, paddingBottom: padBottom }}>
+              {winRows.map((row) =>
+                row.kind === 'header' ? (
+                  <div key={row.key} style={{ height: row.height }} className="flex items-start justify-between px-1 pt-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#76716A] inline-flex items-center gap-1.5">
+                      <span aria-hidden="true" className="inline-flex">
+                        <BrandLogo packId={row.pack.id} packName={row.pack.name} className="w-4 h-4" />
                       </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[#1A1918] truncate flex items-center gap-1.5" title={`${model.brandName} ${model.modelName}`}>
-                          <span className="truncate" title={`${model.brandName} ${model.modelName}`}>{model.brandName} {model.modelName}</span>
-                          {model.hasExactGlb !== false ? (
-                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 shrink-0">
-                              3D
-                            </span>
-                          ) : (
-                            <span className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-[#EFECE6] text-[#76716A] shrink-0">
-                              Silueta
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[10px] text-[#76716A] truncate" title={`${model.power} · ${model.trim}`}>
-                          {model.power} · {model.trim}
-                        </div>
-                      </div>
-                    </div>
-                    {isSelected && (
-                      <span className="w-5 h-5 rounded-full bg-[#C84B24] text-white flex items-center justify-center shrink-0">
-                        <Check className="w-3 h-3" aria-hidden="true" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                      {row.pack.name}
+                    </span>
+                    <span className="text-[10px] text-[#76716A]">{row.pack.country}</span>
+                  </div>
+                ) : (
+                  <div key={row.key} style={{ height: row.height }} className="pb-1.5">
+                    <ModelRow
+                      model={row.model as CarModelSpec}
+                      isSelected={(row.model as CarModelSpec).id === activeModel.id}
+                      onSelect={handleSelectRow}
+                    />
+                  </div>
+                )
+              )}
             </div>
-          ))}
+          )}
         </div>
       </div>
 

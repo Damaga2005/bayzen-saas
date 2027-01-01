@@ -280,3 +280,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Cabecera «Motivo de entrada» con flex-wrap (Par OEM ya no se aprieta en móvil).
 - [x] Specs del Estudio con texto 11px en móvil (menos truncamiento).
 - Verificado: teclear «Tesla» filtra (7 filas) sin bloquear el input; diagnósticos lazy carga; fetchPriority high/eager en las 2 primeras imágenes.
+
+## Tanda 3 (virtualización + memo) — 2027-01-01
+
+- [x] Lista de modelos del Estudio 3D virtualizada (windowing con overscan 400px): de ~443 filas montadas a ~17 visibles; scrollHeight completo (29.302px) conservado; click en fila y reset al filtrar verificados.
+- [x] ModelRow memoizado con handler estable (ref + useCallback): los sliders de pintura ya no re-renderizan la lista.
+- CI: el run de la tanda 2 (7c11690) completó check antes de esta tanda.
