@@ -473,3 +473,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Las clases modal-enter/modal-backdrop-enter (definidas pero sin uso) se aplican por fin a los cuatro modales: Ajustes, Portal, Alta de vehículo y lightbox del dossier. Verificado por estilo computado (bayzen-modal-in/bayzen-fade 0,2s).
 - [x] README: conteos a 137 tests y bullets de gráfico mensual, presupuestos serie P y email.
 - [x] CHANGELOG: bullets de presupuestos/email/atajos/reordenar/gráfico/animaciones.
+
+## Tanda 30 (filas de partidas memoizadas) — 2027-01-01
+
+- [x] ItemsTableRow extraída y memoizada en App: handlers estables con useCallback + refs (activeJobId/notify/t), así teclear en el formulario de alta rápida o correr el cronómetro ya no re-renderiza todas las filas de la tabla.
+- [x] El borrado de línea conserva el Ctrl+Z (handleDeleteLine centraliza confirmación + captura para deshacer).
+- [x] Concepto de partida truncado a 160px en móvil (con title completo al pasar el ratón), junto a la columna Ref. ya oculta <560px. Verificado a 390px: overflow de página 0.

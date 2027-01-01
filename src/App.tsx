@@ -214,6 +214,111 @@ const QueueJobRow = React.memo(function QueueJobRow({
   );
 });
 
+/** One parts-table row. Memoized: App re-renders on every keystroke of the
+ * quick-add form and on each stopwatch tick, but untouched rows keep their
+ * identity (item objects are immutable per edit, callbacks are stable). */
+const ItemsTableRow = React.memo(function ItemsTableRow({
+  item,
+  lang,
+  onCycleStatus,
+  onQtyChange,
+  onDeleteLine,
+}: {
+  item: LineItem;
+  lang: Lang;
+  onCycleStatus: (id: string) => void;
+  onQtyChange: (id: string, delta: number) => void;
+  onDeleteLine: (item: LineItem) => void;
+}) {
+  const t = (k: UiKey) => translate(lang, k);
+  const st = item.partStatus ?? 'Recibida';
+  const isPart = item.category === 'Piezas' || item.category === 'Extras';
+  return (
+    <tr className="hover:bg-[var(--bg-layer-2)]/70 transition">
+      <td className="py-3.5 px-4 font-mono-num text-[var(--ink-secondary)] whitespace-nowrap hidden min-[560px]:table-cell">
+        {item.officialBuyUrl ? (
+          <a
+            href={item.officialBuyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
+          >
+            {item.sku}
+            <ExternalLink className="w-3 h-3 text-[var(--ink-muted)]" aria-hidden="true" />
+          </a>
+        ) : (
+          item.sku
+        )}
+      </td>
+      <td className="py-3.5 px-4 font-medium text-[var(--ink-primary)] max-w-[160px] truncate sm:max-w-none" title={item.name}>
+        {item.name}
+      </td>
+      <td className="py-3.5 px-4 whitespace-nowrap">
+        {isPart ? (
+          <button
+            type="button"
+            onClick={() => onCycleStatus(item.id)}
+            className={`transition-colors active:scale-[0.98] text-xs font-medium hover:underline ${
+              st === 'Montada'
+                ? 'text-emerald-500'
+                : st === 'Pendiente pedir'
+                ? 'text-amber-500'
+                : 'text-[var(--ink-secondary)]'
+            }`}
+            title={t('ws3.cycleStatus')}
+          >
+            {st}
+          </button>
+        ) : (
+          <span className="text-[var(--ink-muted)]">{item.category}</span>
+        )}
+      </td>
+      <td className="py-3.5 px-4 whitespace-nowrap">
+        <div className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] rounded-[6px] px-1.5 py-0.5 bg-[var(--bg-input)]">
+          <button
+            type="button"
+            aria-label={t('ws3.decQty')}
+            title={t('ws3.decQty')}
+            onClick={() => onQtyChange(item.id, -1)}
+            className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center rounded"
+          >
+            <Minus className="w-3 h-3" aria-hidden="true" />
+          </button>
+          <span className="w-5 text-center font-mono-num text-[var(--ink-primary)]">
+            {item.qty}
+          </span>
+          <button
+            type="button"
+            aria-label={t('ws3.incQty')}
+            title={t('ws3.incQty')}
+            onClick={() => onQtyChange(item.id, 1)}
+            className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center rounded"
+          >
+            <Plus className="w-3 h-3" aria-hidden="true" />
+          </button>
+        </div>
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono-num text-[var(--ink-secondary)]">
+        {formatEUR(item.unitPrice, 2, lang)}
+      </td>
+      <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
+        {formatEUR(item.qty * item.unitPrice, 2, lang)}
+      </td>
+      <td className="py-3.5 px-3 text-right">
+        <button
+          type="button"
+          aria-label={t('ws3.deleteLine')}
+          onClick={() => onDeleteLine(item)}
+          className="text-[var(--ink-muted)] hover:text-red-500 transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center"
+          title={t('ws3.deleteLine')}
+        >
+          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
+      </td>
+    </tr>
+  );
+});
+
 function App() {
   const [jobs, setJobs] = useState<VehicleJob[]>(() => sanitizeJobs(loadFromStorage(LS_JOBS_KEY, INITIAL_JOBS)) ?? INITIAL_JOBS);
   const [settings, setSettings] = useState<WorkshopSettings>(() =>
@@ -983,25 +1088,65 @@ function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [lang]);
 
-  const handleQtyChange = (itemId: string, delta: number) => {
-    updateActiveJob((j) => ({
-      ...j,
-      items: j.items
-        .map((it) => (it.id === itemId ? { ...it, qty: Math.max(0, it.qty + delta) } : it))
-        .filter((it) => it.qty > 0),
-    }));
-  };
-
-  const handleCyclePartStatus = (itemId: string) => {
-    updateActiveJob((j) => ({
-      ...j,
-      items: j.items.map((it) => {
-        if (it.id !== itemId) return it;
-        const currIdx = PART_STATUS_FLOW.indexOf(it.partStatus ?? 'Pendiente pedir');
-        return { ...it, partStatus: PART_STATUS_FLOW[(currIdx + 1) % PART_STATUS_FLOW.length] };
-      }),
-    }));
-  };
+  // Stable callbacks (refs) so memoized ItemsTableRow rows don't re-render
+  // when unrelated App state changes (e.g. typing in the quick-add form).
+  const activeJobIdRef = useRef(activeJob.id);
+  useEffect(() => {
+    activeJobIdRef.current = activeJob.id;
+  }, [activeJob.id]);
+  const notifyRef = useRef(notify);
+  useEffect(() => {
+    notifyRef.current = notify;
+  }, [notify]);
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+  const handleQtyChange = useCallback((itemId: string, delta: number) => {
+    setJobs((prev) =>
+      prev.map((j) =>
+        j.id !== activeJobIdRef.current
+          ? j
+          : {
+              ...j,
+              items: j.items
+                .map((it) => (it.id === itemId ? { ...it, qty: Math.max(0, it.qty + delta) } : it))
+                .filter((it) => it.qty > 0),
+            }
+      )
+    );
+  }, []);
+  const handleCyclePartStatus = useCallback((itemId: string) => {
+    setJobs((prev) =>
+      prev.map((j) =>
+        j.id !== activeJobIdRef.current
+          ? j
+          : {
+              ...j,
+              items: j.items.map((it) => {
+                if (it.id !== itemId) return it;
+                const currIdx = PART_STATUS_FLOW.indexOf(it.partStatus ?? 'Pendiente pedir');
+                return { ...it, partStatus: PART_STATUS_FLOW[(currIdx + 1) % PART_STATUS_FLOW.length] };
+              }),
+            }
+      )
+    );
+  }, []);
+  const handleDeleteLine = useCallback((item: LineItem) => {
+    if (!window.confirm(tRef.current('ws3.confirmDeleteLine'))) return;
+    setJobs((prev) =>
+      prev.map((j) => {
+        if (j.id !== activeJobIdRef.current) return j;
+        deletedLineRef.current = {
+          jobId: j.id,
+          item,
+          index: j.items.findIndex((x) => x.id === item.id),
+        };
+        return { ...j, items: j.items.filter((x) => x.id !== item.id) };
+      })
+    );
+    notifyRef.current(`${tRef.current('nt.lineDeleted')} ${item.name}`);
+  }, []);
 
   const handleQuickAddItem = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1809,106 +1954,16 @@ function App() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-hairline)]">
-                        {activeJob.items.map((item) => {
-                          const st = item.partStatus ?? 'Recibida';
-                          const isPart = item.category === 'Piezas' || item.category === 'Extras';
-                          return (
-                            <tr
-                              key={item.id}
-                              className="hover:bg-[var(--bg-layer-2)]/70 transition"
-                            >
-                              <td className="py-3.5 px-4 font-mono-num text-[var(--ink-secondary)] whitespace-nowrap hidden min-[560px]:table-cell">
-                                {item.officialBuyUrl ? (
-                                  <a
-                                    href={item.officialBuyUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
-                                  >
-                                    {item.sku}
-                                    <ExternalLink className="w-3 h-3 text-[var(--ink-muted)]" aria-hidden="true" />
-                                  </a>
-                                ) : (
-                                  item.sku
-                                )}
-                              </td>
-                              <td className="py-3.5 px-4 font-medium text-[var(--ink-primary)]">
-                                {item.name}
-                              </td>
-                              <td className="py-3.5 px-4 whitespace-nowrap">
-                                {isPart ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCyclePartStatus(item.id)}
-                                    className={`transition-colors active:scale-[0.98] text-xs font-medium hover:underline ${
-                                      st === 'Montada'
-                                        ? 'text-emerald-500'
-                                        : st === 'Pendiente pedir'
-                                        ? 'text-amber-500'
-                                        : 'text-[var(--ink-secondary)]'
-                                    }`}
-                                    title={t('ws3.cycleStatus')}
-                                  >
-                                    {st}
-                                  </button>
-                                ) : (
-                                  <span className="text-[var(--ink-muted)]">{item.category}</span>
-                                )}
-                              </td>
-                              <td className="py-3.5 px-4 whitespace-nowrap">
-                                <div className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] rounded-[6px] px-1.5 py-0.5 bg-[var(--bg-input)]">
-                                  <button
-                                    type="button"
-                                    aria-label={t('ws3.decQty')}
-                                    title={t('ws3.decQty')}
-                                    onClick={() => handleQtyChange(item.id, -1)}
-                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center rounded"
-                                  >
-                                    <Minus className="w-3 h-3" aria-hidden="true" />
-                                  </button>
-                                  <span className="w-5 text-center font-mono-num text-[var(--ink-primary)]">
-                                    {item.qty}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    aria-label={t('ws3.incQty')}
-                                    title={t('ws3.incQty')}
-                                    onClick={() => handleQtyChange(item.id, 1)}
-                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center rounded"
-                                  >
-                                    <Plus className="w-3 h-3" aria-hidden="true" />
-                                  </button>
-                                </div>
-                              </td>
-                              <td className="py-3.5 px-4 text-right font-mono-num text-[var(--ink-secondary)]">
-                                {formatEUR(item.unitPrice, 2, lang)}
-                              </td>
-                              <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
-                                {formatEUR(item.qty * item.unitPrice, 2, lang)}
-                              </td>
-                              <td className="py-3.5 px-3 text-right">
-                                <button
-                                  type="button"
-                                  aria-label={t('ws3.deleteLine')}
-                                  onClick={() => {
-                                    if (!window.confirm(t('ws3.confirmDeleteLine'))) return;
-                                    deletedLineRef.current = {
-                                      jobId: activeJob.id,
-                                      item,
-                                      index: activeJob.items.findIndex((x) => x.id === item.id),
-                                    };
-                                    handleQtyChange(item.id, -item.qty);
-                                    notify(`${t('nt.lineDeleted')} ${item.name}`);
-                                  }}
-                                  className="text-[var(--ink-muted)] hover:text-red-500 transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center"
-                                  title={t('ws3.deleteLine')}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
+                        {activeJob.items.map((item) => (
+                          <ItemsTableRow
+                            key={item.id}
+                            item={item}
+                            lang={lang}
+                            onCycleStatus={handleCyclePartStatus}
+                            onQtyChange={handleQtyChange}
+                            onDeleteLine={handleDeleteLine}
+                          />
+                        ))}
                       </tbody>
                     </table>
                   </div>
