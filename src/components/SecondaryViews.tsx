@@ -15,6 +15,7 @@ import { adjustedNetProfit, computeOrderFinancials, exportOrdersToCsv, findWarra
 import { BrandLogo } from './BrandLogo';
 import { logoUrlFor } from '../data/brandLogos';
 import { CountUp } from './CountUp';
+import { onSpotlightMove } from './spotlight';
 import { translate, type Lang, type UiKey } from '../i18n';
 
 interface SecondaryViewsProps {
@@ -75,7 +76,7 @@ const FlowJobCard = React.memo(function FlowJobCard({
         className="flex w-full items-center gap-4 py-3 px-1 text-left rounded-md transition-colors hover:bg-[var(--bg-layer-1)] active:scale-[0.995]"
       >
         <span className="min-w-0 flex-1">
-          <strong className="font-mono-num font-semibold text-[var(--ink-primary)]">{job.plate}</strong>{' '}
+          <strong className="font-mono-num font-semibold text-shine-gradient">{job.plate}</strong>{' '}
           <span className="text-[var(--ink-muted)] text-sm">
             · {m.brandName} {m.modelName} · {job.bay}
           </span>
@@ -193,9 +194,9 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
     const monthTotals = monthSums.map((total, i) => ({ label: monthFmt.format(new Date(currentYear, i, 1)), total }));
     const bestMonth = monthTotals.reduce((best, m) => (m.total > best.total ? m : best), monthTotals[0]);
     return (
-      <div className="space-y-10">
+      <div className="space-y-10 panel-aurora dot-grid-bg">
         {/* Workshop flow — live board of what's in the bays */}
-        <section aria-label={t('panel.flow')}>
+        <section aria-label={t('panel.flow')} className="spotlight-card" onMouseMove={onSpotlightMove}>
           <div className="flex items-baseline justify-between border-b border-[var(--border-hairline)] pb-2">
             <h2 className="text-base font-semibold text-[var(--ink-primary)]">{t('panel.flow')}</h2>
             <span className="text-xs text-[var(--ink-muted)]" aria-live="polite">
@@ -222,15 +223,15 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
         <section aria-label={t('panel.summary')} className="flex flex-wrap gap-x-10 gap-y-3 text-sm text-[var(--ink-secondary)]">
           <span>
             {t('panel.invoicing')}{' '}
-            <CountUp value={totalConIva} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={totalConIva} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-shine-gradient" />
           </span>
           <span>
             {t('panel.netProfit')}{' '}
-            <CountUp value={totalNetProfit} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={totalNetProfit} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-shine-gradient" />
           </span>
           <span>
             {t('panel.unpaid')}{' '}
-            <CountUp value={unpaidTotal} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={unpaidTotal} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-shine-gradient" />
           </span>
           <span>
             {t('panel.workshops')}{' '}
@@ -241,7 +242,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
         </section>
 
         {/* Monthly invoicing mini-chart */}
-        <section aria-label={t('panel.monthlyTitle')}>
+        <section aria-label={t('panel.monthlyTitle')} className="spotlight-card" onMouseMove={onSpotlightMove}>
           <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
             {t('panel.monthlyTitle')} · {currentYear}
           </h3>
@@ -250,12 +251,17 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
             role="img"
             aria-label={`${t('panel.monthlyTitle')} ${currentYear}: ${bestMonth.label} ${formatEUR(bestMonth.total, 0, lang, currency, exchangeRate)}`}
           >
-            {monthTotals.map((m) => (
+            {monthTotals.map((m, i) => (
               <div
                 key={m.label}
                 title={`${m.label}: ${formatEUR(m.total, 0, lang, currency, exchangeRate)}`}
-                style={{ height: `${Math.max(4, (Math.max(0, m.total) / monthMax) * 100)}%` }}
-                className="flex-1 rounded-t bg-[var(--accent)] opacity-80 hover:opacity-100 transition-opacity"
+                style={{
+                  height: `${Math.max(4, (Math.max(0, m.total) / monthMax) * 100)}%`,
+                  animationDelay: `${i * 45}ms`,
+                }}
+                className={`chart-bar flex-1 rounded-t transition-opacity hover:opacity-100 ${
+                  m === bestMonth ? 'opacity-100' : 'opacity-70'
+                }`}
               />
             ))}
           </div>

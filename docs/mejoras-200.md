@@ -578,3 +578,13 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - Ajustes: selector currency (EUR/USD/GBP/CHF/JPY/MXN/BRL/CLP/COP/ARS/PEN) + exchangeRate manual; defaults EUR/1 (sin migración: los datos se siguen guardando en EUR y la conversión es solo de visualización, también en PDF/WhatsApp/email).
 - formatEUR(n, decimals, lang, currency, exchangeRate) con Intl.NumberFormat; fallback a código sufijo si Intl devuelve el símbolo genérico para códigos desconocidos.
 - Verificado por CDP: Ajustes USD x1,1 persiste (bayzen_settings_v2) y el Panel pasa de 3556,19 EUR a 3911,81 US$; el Taller también convierte. Suite 147/147 (4 tests nuevos de multimoneda).
+
+## Tanda 40 (rediseño visual — patrones de react-bits/magicui/aceternity/evilcharts/hugeicons)
+
+- CSS propio inspirado en esas librerías, sin nuevas dependencias runtime (todas las animaciones solo transform/opacity, apagadas con prefers-reduced-motion):
+  - Gráfico mensual del Panel: barras con crecimiento escalonado (scaleY + delay por índice), degradado vertical del acento y mes máximo destacado (patrón evilcharts).
+  - Panel: aurora radial superior (radial-gradient del acento, recortada con overflow: clip) + fondo dot-grid sutil (patrones aceternity/react-bits).
+  - Botón primario (.accent-btn): barrido de brillo al hover (magicui shine), solo pointer fino.
+  - Cifras clave del Panel con texto degradado (text-shine-gradient); secciones de flujo y gráfico con spotlight-card + onSpotlightMove (ya existía en BrandPanel).
+  - Iconografía: se mantiene Lucide (trazo fino tipo hugeicons); no se importa librería de iconos nueva.
+- Verificado por CDP a 2560px: overflow 0 en Panel y Estudio (detectado y corregido un desborde de 165px del aurora), captura revisada.
