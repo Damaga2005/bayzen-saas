@@ -25,6 +25,16 @@ Es el modo por defecto al abrir la aplicación.
   «Importar copia». Al importar se detectan **huecos de numeración** de
   factura y la app avisa.
 
+### Uso local con el HTML único (`dist/bayzen.html`)
+
+`npm run build:all` genera `dist/bayzen.html`, un único fichero autónomo
+(~9–10 MB, con 9 GLB de España embebidos) que se abre directamente en el
+navegador (`file://`) sin servidor. Funciona en **modo local** (datos en ese
+navegador/perfil); la sincronización por carpeta necesita además contexto
+seguro o clic real en Chrome/Edge, como se indica abajo. Para publicar en
+internet usa el build dividido desde un hosting estático
+(ver [`docs/hosting.md`](hosting.md)).
+
 ## Modo remoto / compartido (carpeta vinculada)
 
 En Ajustes → Sincronización se vincula una carpeta con el selector del

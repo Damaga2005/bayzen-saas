@@ -595,3 +595,11 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - Sustituciones con más significado: MessageCircle -> WhatsApp, Box/Package (kit 3D) -> Cube, Package (Almacén) -> Garage, y glyph CoinsEuro junto a la etiqueta de moneda en Ajustes.
 - Exportados y disponibles glyphs automotrices sin equivalente Lucide: Car02, Steering, Tire, PaintBrush01, DashboardSpeed01, BatteryCharging01, FolderSync, CloudUpload, Invoice03, EuroCircle.
 - lucide-react desinstalado (0 referencias en src). Verificado: tsc limpio, 147/147 tests, lint 0, build:all; CDP a 2560px con capturas de Taller y Ajustes (iconos renderizando, overflow 0 en Almacén).
+
+## Tanda 42 (docs about/local-remoto, limpieza y HTML regenerado)
+
+- Nuevo docs/about.md (sobre el proyecto/autor e indice de documentacion) enlazado desde README; docs/sincronizacion.md suma la seccion de uso local con dist/bayzen.html.
+- Limpieza: borrados public/models/ferrari.glb (0,6 MB sin referencias) y public/icons.svg (sprite Bluesky sin uso); public/ queda en favicon.svg + manifest.webmanifest. Borrado el artefacto local bundle-stats.html (gitignored, lo regenera CI).
+- Sin ficheros muertos en src (auditoria de referencias: solo tests/vite-env sin import textual).
+- HTML regenerado: npm run build:all -> dist/bayzen.html 9,26 MB; verificado por CDP sobre el single-file (nav 6, 33 SVG HugeIcons, overflow 0) y dist sin carpeta models.
+- README: estructura con icons.tsx; estudio react-bits actualizado (GradientText estatico si se usa).

@@ -144,6 +144,7 @@ src/
 │   ├── BrandPanel.tsx             # Página global de marca: fotos reales, specs y kit por coche
 │   ├── WorkshopSettingsModal.tsx  # Datos fiscales, serie de factura, personal, notas y sync
 │   ├── ErrorBoundary.tsx          # Fronteras de error con reintento por vista
+│   ├── icons.tsx                  # Adaptador HugeIcons (trazo 1.5, nombres estables)
 │   └── ResolvedImage.tsx          # Imágenes con resolución idb:
 ├── data/                          # 72 marcas, 623 modelos, OEM, inventario y seeds
 │   └── localGlbEmbeds.ts          # Los 9 GLB de España embebidos para file://
@@ -163,3 +164,4 @@ src/
 - 180 de 623 modelos se muestran como silueta a escala por no existir GLB con licencia libre utilizable (60 más localizados en Sketchfab a la espera de token de API).
 - Sin backend/tiempo real: la carpeta compartida hace de «servidor» por fichero (ver §4 y `docs/sincronizacion.md`); el portal del cliente no devuelve datos al taller fuera de la sesión local.
 - Roadmap: **`docs/mejoras-200.md`** lista 200 mejoras identificadas por área; las aplicadas en cada tanda quedan marcadas.
+- Sobre el proyecto y el resto de documentación del repo: **`docs/about.md`** (índice de docs) y **`docs/sincronizacion.md`** (datos locales vs remotos en detalle).

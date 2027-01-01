@@ -18,7 +18,7 @@ La mayor librería abierta de componentes animados para React (220+): cada compo
 | TiltedCard (tilt 3D) | ❌ Descartado | Inclinación 3D en tarjetas de datos: distracción y mareo; choca con el estilo sobrio shadcn. |
 | CircularText / DecryptedText / SplitText / BlurText | ❌ Descartado | Efectos tipográficos de landing page; en paneles operativos restan legibilidad. |
 | Dock (morphing) | ❌ Descartado | Navegación tipo dock de macOS: la app ya tiene navegación por pestañas clara. |
-| ShinyText / GradientText | ❌ Descartado | Brillo animado sobre texto: ruido visual frente a datos financieros. |
+| ShinyText / GradientText | ⚠️ Parcial | El brillo *animado* se descartó (ruido frente a datos financieros); sí se usa texto con degradado estático (`text-shine-gradient`) en las cifras clave del Panel. |
 | Backgrounds (ASCII, plasma, waves…) | ❌ Descartado | Fondos animados permanentes compiten con el contenido; se probaron como variantes y ganaron los fondos tranquilos. |
 
 ## Resultado aplicado
