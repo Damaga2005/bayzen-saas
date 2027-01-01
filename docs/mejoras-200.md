@@ -527,3 +527,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] Botones Ver en 3D / Kit de piezas de la tarjeta de marca con min-h-11 (39px medidos a raíz 14px en móvil; 44px a raíz estándar).
 - [x] Re-auditoría responsive final: desborde horizontal de página 0 en Panel/Taller/OEM/Almacén/Agenda/Estudio a 390 y 834px, y en la página de marca a 390px.
+
+## Tanda 37 (cierre: cv-auto en Agenda + verificación 2K) — 2027-01-01
+
+- [x] Tarjetas de Agenda con content-visibility (cv-auto) como el resto de listas largas.
+- [x] README: bullet de fluidez adaptativa en el Estudio; CHANGELOG: bullet de resolución adaptativa a Hz reales.
+- [x] Verificación a 2560px: fuente raíz 19px, overflow horizontal 0 en Panel y Estudio; dataset del canvas con renderScale/frameMs presentes.
+- Pasada final completa verde: 143/143 tests, lint 0, tsc --force limpio, build:all + build:analyze (872.695 bytes), auditoría GLB 487/487.

@@ -485,7 +485,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
         {schedule.map((slot) => (
           <div
             key={slot.id}
-            className="p-4 rounded-2xl border border-[#EAE5DC] bg-[#FAF8F5] flex flex-col justify-between gap-3"
+            className="cv-auto p-4 rounded-2xl border border-[#EAE5DC] bg-[#FAF8F5] flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono-num font-bold px-2.5 py-0.5 rounded-lg bg-[#1A1918] text-white">
