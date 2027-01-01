@@ -26,6 +26,8 @@ interface VehicleDossierPanelProps {
   onUpdateJob: (updater: (j: VehicleJob) => VehicleJob) => void;
   onNotify: (msg: string) => void;
   lang?: Lang;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 const PHOTO_CATEGORIES: UploadedPhoto['category'][] = [
@@ -49,6 +51,8 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
   onUpdateJob,
   onNotify,
   lang = 'es',
+  currency = 'EUR',
+  exchangeRate = 1,
 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const photoCatLabel = (v: string) =>
@@ -388,7 +392,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
               <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
                 {t('dos.docsTotal')}{' '}
                 <strong className="font-mono-num text-[var(--ink-primary)]">
-                  {formatEUR(totalDocsAmount, 2, lang)}
+                  {formatEUR(totalDocsAmount, 2, lang, currency, exchangeRate)}
                 </strong>
               </p>
             )}
@@ -445,7 +449,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                       {docCatLabel(doc.docCategory)} · {doc.uploadedAt}
                       {doc.amountEur ? (
                         <span className="font-mono-num text-[var(--ink-secondary)] ml-2">
-                          {formatEUR(doc.amountEur, 2, lang)}
+                          {formatEUR(doc.amountEur, 2, lang, currency, exchangeRate)}
                         </span>
                       ) : null}
                     </div>

@@ -23,6 +23,7 @@ Las versiones se numera por tandas de trabajo; ver `git log` para el detalle por
 - Estudio 3D con resolución adaptativa a los Hz reales de pantalla (hasta 300 Hz) y chip de rendimiento Hz/ms en el viewport.
 
 - Comparador de dos variantes en Recambios OEM (potencia, 0–100, WLTP y PVP con diferencias resaltadas).
+- Multimoneda de visualización: moneda (EUR/USD/GBP/CHF/JPY/MXN/BRL/CLP/COP/ARS/PEN) y tipo de cambio desde EUR en Ajustes; los importes se siguen guardando en EUR y se muestran convertidos (Panel, Taller, Almacén, OEM, marca, portal, PDF, WhatsApp y email) vía `Intl.NumberFormat`.
 
 ### Rendimiento
 - Render y sombras bajo demanda en el Estudio 3D; resolución adaptativa al refresco real (hasta 300 Hz) con suelo de escala en paneles rápidos; damping independiente de los Hz.

@@ -11,6 +11,8 @@ interface InventoryWorkspaceProps {
   onRegisterMovement: (itemId: string, movement: InventoryMovement) => void;
   onNotify: (msg: string) => void;
   lang?: Lang;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 const CATEGORIES: InventoryItem['category'][] = [
@@ -28,6 +30,8 @@ const CATEGORIES: InventoryItem['category'][] = [
 const InventoryRow = React.memo(function InventoryRow({
   item,
   lang,
+  currency,
+  exchangeRate,
   expanded,
   onToggleExpand,
   onRegister,
@@ -36,6 +40,8 @@ const InventoryRow = React.memo(function InventoryRow({
 }: {
   item: InventoryItem;
   lang: Lang;
+  currency: string;
+  exchangeRate: number;
   expanded: boolean;
   onToggleExpand: (id: string) => void;
   onRegister: (item: InventoryItem, kind: InventoryMovement['kind'], qty: number) => void;
@@ -82,7 +88,7 @@ const InventoryRow = React.memo(function InventoryRow({
         <span className={`text-xs font-mono-num font-bold px-2 py-1 rounded-lg ${low ? 'bg-red-100 text-red-700' : 'bg-[#F5F3EF] text-[#4A4640]'}`}>
           {item.stock} {t('inv.units')}
         </span>
-        <span className="text-xs text-[#66625C] font-mono-num">{formatEUR(item.unitCostEur, 2, lang)}{t('inv.perUnit')}</span>
+        <span className="text-xs text-[#66625C] font-mono-num">{formatEUR(item.unitCostEur, 2, lang, currency, exchangeRate)}{t('inv.perUnit')}</span>
         <label className="flex items-center gap-1">
           <span className="sr-only">{t('inv.qtyFor')} {item.name}</span>
           <input name="cant"
@@ -142,6 +148,8 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
   onRegisterMovement,
   onNotify,
   lang = 'es',
+  currency = 'EUR',
+  exchangeRate = 1,
 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const invCatLabel = (v: string) =>
@@ -260,7 +268,7 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
         </div>
         <div className="bento-tile p-4">
           <div className="text-xs text-[#66625C] font-medium">{t('inv.stockValue')}</div>
-          <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">{formatEUR(stockValue, 2, lang)}</div>
+          <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">{formatEUR(stockValue, 2, lang, currency, exchangeRate)}</div>
         </div>
       </div>
 
@@ -380,6 +388,8 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
                 onRegister={handleRegister}
                 onDelete={onDeleteItem}
                 onNotify={onNotify}
+                currency={currency}
+                exchangeRate={exchangeRate}
               />
             ))}
           </div>

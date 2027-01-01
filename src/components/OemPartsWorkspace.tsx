@@ -18,6 +18,8 @@ interface OemPartsWorkspaceProps {
   onAddPartToOrder: (part: OemSparePart) => void;
   onOpenIn3D: (model: CarModelSpec) => void;
   lang?: Lang;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 const PRIORITY_WORKSHOP_BRANDS = [
@@ -49,10 +51,14 @@ const PRIORITY_WORKSHOP_BRANDS = [
 const OemPartRow = React.memo(function OemPartRow({
   part,
   lang,
+  currency,
+  exchangeRate,
   onAdd,
 }: {
   part: OemSparePart;
   lang: Lang;
+  currency: string;
+  exchangeRate: number;
   onAdd: (p: OemSparePart) => void;
 }) {
   const t = (k: UiKey) => translate(lang, k);
@@ -67,7 +73,7 @@ const OemPartRow = React.memo(function OemPartRow({
       </td>
       <td className="py-3.5 px-4 text-[var(--ink-secondary)] hidden sm:table-cell">{part.stockStatus}</td>
       <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
-        {formatEUR(part.priceEur, 2, lang)}
+        {formatEUR(part.priceEur, 2, lang, currency, exchangeRate)}
       </td>
       <td className="py-3.5 px-4 text-right whitespace-nowrap">
         <div className="inline-flex items-center gap-3">
@@ -103,6 +109,8 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
   onAddPartToOrder,
   onOpenIn3D,
   lang = 'es',
+  currency = 'EUR',
+  exchangeRate = 1,
 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const addPartRef = useRef(onAddPartToOrder);
@@ -110,7 +118,6 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
     addPartRef.current = onAddPartToOrder;
   }, [onAddPartToOrder]);
   const handleAddPart = useCallback((part: OemSparePart) => addPartRef.current(part), []);
-  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const [selectedBrandId, setSelectedBrandId] = useState<BrandPackId>(activeModel.brandId);
   const [selectedModel, setSelectedModel] = useState<CarModelSpec>(activeModel);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState<number>(0);
@@ -354,7 +361,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                       {v.consumptionOrRange}
                     </td>
                     <td className="py-2.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
-                      {v.priceFromEur.toLocaleString(locale)} €
+                      {formatEUR(v.priceFromEur, 0, lang, currency, exchangeRate)}
                     </td>
                   </tr>
                 ))}
@@ -369,7 +376,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                 [t('oem.thPower'), a.power, b.power],
                 ['0–100', a.accel0100, b.accel0100],
                 [t('oem.thWltp'), a.consumptionOrRange, b.consumptionOrRange],
-                [t('oem.thPriceFrom'), `${a.priceFromEur.toLocaleString(locale)} €`, `${b.priceFromEur.toLocaleString(locale)} €`],
+                [t('oem.thPriceFrom'), formatEUR(a.priceFromEur, 0, lang, currency, exchangeRate), formatEUR(b.priceFromEur, 0, lang, currency, exchangeRate)],
               ];
               return (
                 <div className="animate-rise border-t border-[var(--border-hairline)] px-5 py-3.5" role="table" aria-label={t('oem.compareTitle')}>
@@ -431,7 +438,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
                 {filteredParts.map((part) => (
-                  <OemPartRow key={part.oemCode} part={part} lang={lang} onAdd={handleAddPart} />
+                  <OemPartRow key={part.oemCode} part={part} lang={lang} currency={currency} exchangeRate={exchangeRate} onAdd={handleAddPart} />
                 ))}
               </tbody>
             </table>

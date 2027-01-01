@@ -147,6 +147,8 @@ export interface WorkshopSettings {
   themeMode: 'darkstar' | 'alabaster';
   /** Invoice series prefix (e.g. 'A'); number = SERIES-YEAR-NNNN */
   invoiceSeries: string;
+  currency?: string;
+  exchangeRate?: number;
   whatsappTemplate?: string;
   /** Workshop staff (shown in Settings; first member is the default technician on new jobs). */
   team?: { name: string; role: string }[];

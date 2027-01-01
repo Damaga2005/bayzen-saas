@@ -17,6 +17,8 @@ interface BrandPanelProps {
   onOpenModel3D: (model: CarModelSpec) => void;
   onAddPartToOrder: (part: OemSparePart) => void;
   lang?: Lang;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 const statusLabel = (s: VehicleJob['status']) =>
@@ -465,7 +467,7 @@ function throttleOpenverse<T>(query: string, fn: (q: string) => Promise<T>): Pro
 }
 
 /** Global page for a brand: every model with photo, specs and its own repair kit. */
-export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOpenJob, onOpenModel3D, onAddPartToOrder, lang = 'es' }) => {
+export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOpenJob, onOpenModel3D, onAddPartToOrder, lang = 'es', currency = 'EUR', exchangeRate = 1 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const modelIds = new Set(pack.models.map((m) => m.id));
   const brandJobs = jobs.filter((j) => modelIds.has(j.modelId));
@@ -681,7 +683,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                                 {part.name}
                               </span>
                               <span className="font-mono-num text-[var(--ink-muted)]">
-                                {part.oemCode} · {formatEUR(part.priceEur, 2, lang)}
+                                {part.oemCode} · {formatEUR(part.priceEur, 2, lang, currency, exchangeRate)}
                               </span>
                             </span>
                             {part.officialBuyUrl && (

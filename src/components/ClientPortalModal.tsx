@@ -36,6 +36,8 @@ interface ClientPortalModalProps {
   lang?: Lang;
   onAcceptQuote?: () => void;
   whatsappTemplate?: string;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
@@ -52,6 +54,8 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
   lang = 'es',
   onAcceptQuote,
   whatsappTemplate,
+  currency = 'EUR',
+  exchangeRate = 1,
 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const avgProgress = Math.round(
@@ -65,7 +69,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
   const clientPhotos = (job.photos ?? []).filter((p) => p.visibleToClient);
   const [portalPhotoIdx, setPortalPhotoIdx] = useState(0);
   const portalIdx = Math.min(portalPhotoIdx, Math.max(0, clientPhotos.length - 1));
-  const waUrl = buildWhatsAppLink(job, model, vatPct, shopName, lang, whatsappTemplate);
+  const waUrl = buildWhatsAppLink(job, model, vatPct, shopName, lang, whatsappTemplate, currency, exchangeRate);
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
 
   return (
@@ -127,6 +131,8 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
             <div className="h-56 relative">
               <Car3DViewport
                 lang={lang}
+                currency={currency}
+                exchangeRate={exchangeRate}
                 model={model}
                 config={{ ...job.config3D, autoRotate: true, environment: 'showroom' }}
                 pins={job.pins}
@@ -150,10 +156,10 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
               </div>
               <div className="text-right">
                 <div className="text-[11px] text-[#66625C]">
-                  {t('portal.totalVatPre')} {vatPct}% {t('portal.incl')} ({t('portal.base')} {formatEUR(fin.baseImponible, 0, lang)})
+                  {t('portal.totalVatPre')} {vatPct}% {t('portal.incl')} ({t('portal.base')} {formatEUR(fin.baseImponible, 0, lang, currency, exchangeRate)})
                 </div>
                 <div className="font-mono-num font-bold text-lg text-[#1A1918]">
-                  {formatEUR(fin.totalConIva, 2, lang)}
+                  {formatEUR(fin.totalConIva, 2, lang, currency, exchangeRate)}
                 </div>
               </div>
             </div>
@@ -226,7 +232,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                       className="px-3.5 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs active:scale-[0.98]"
                     >
                       <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                      {t('portal.approve')} (+{formatEUR(pin.extraCost, 0, lang)})
+                      {t('portal.approve')} (+{formatEUR(pin.extraCost, 0, lang, currency, exchangeRate)})
                     </button>
                   </div>
                 </div>

@@ -572,3 +572,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - A 1280x720: aside sticky a top 73px con altura 626px (dentro del viewport), cola con scroll interno, overflow horizontal 0 y captura del Taller correcta (botones PDF/presupuesto/email/portal y steppers de 44px visibles).
 - CI run 53152454082 (commit de cierre documental): completed success (check 20s + lighthouse 1m6s).
 - Estado al cierre: 143/143 tests, lint 0, tsc limpio, GLB 487/487, overflow 0 a 390/834/1280/2560px, toda la interfaz ES/EN/CA, VeriFactu fuera de alcance por decisión expresa.
+
+## Tanda 39 (multimoneda de visualización)
+
+- Ajustes: selector currency (EUR/USD/GBP/CHF/JPY/MXN/BRL/CLP/COP/ARS/PEN) + exchangeRate manual; defaults EUR/1 (sin migración: los datos se siguen guardando en EUR y la conversión es solo de visualización, también en PDF/WhatsApp/email).
+- formatEUR(n, decimals, lang, currency, exchangeRate) con Intl.NumberFormat; fallback a código sufijo si Intl devuelve el símbolo genérico para códigos desconocidos.
+- Verificado por CDP: Ajustes USD x1,1 persiste (bayzen_settings_v2) y el Panel pasa de 3556,19 EUR a 3911,81 US$; el Taller también convierte. Suite 147/147 (4 tests nuevos de multimoneda).

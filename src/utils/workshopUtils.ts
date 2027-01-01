@@ -16,6 +16,8 @@ export const DEFAULT_WORKSHOP_SETTINGS: WorkshopSettings = {
   address: 'Av. de la Industria 42, Alcobendas · Madrid',
   phone: '+34 910 884 200',
   hourlyRateEur: 78,
+  currency: 'EUR',
+  exchangeRate: 1,
   vatPct: 21,
   themeMode: 'darkstar',
   invoiceSeries: 'A',
@@ -250,11 +252,13 @@ export function buildWhatsAppLink(
   vatPct = 21,
   shopName = 'Bayzen Taller',
   lang: Lang = 'es',
-  template?: string
+  template?: string,
+  currency = 'EUR',
+  exchangeRate = 1
 ): string {
   const phone = normalizeWhatsAppPhone(job.client.phone);
   const fin = computeOrderFinancials(job, vatPct);
-  const total = formatEUR(fin.totalConIva, 2, lang);
+  const total = formatEUR(fin.totalConIva, 2, lang, currency, exchangeRate);
   const docRef = job.invoiceNumber ?? job.quoteNumber ?? job.otNumber;
   const custom = template?.trim();
   const customText = custom
@@ -316,7 +320,7 @@ export function buildInvoiceMailto(job: VehicleJob, settings: WorkshopSettings, 
           `Hello ${job.client.name},`,
           ``,
           `From ${settings.shopName}: your ${kindWord.toLowerCase()} ${docRef} (${job.plate}).`,
-          `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang)}`,
+          `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang, settings.currency, settings.exchangeRate)}`,
           `${statusLabel}: ${job.paymentStatus ?? '—'}`,
         ]
       : lang === 'ca'
@@ -324,14 +328,14 @@ export function buildInvoiceMailto(job: VehicleJob, settings: WorkshopSettings, 
             `Hola ${job.client.name},`,
             ``,
             `De ${settings.shopName}: ${kindWord} ${docRef} (${job.plate}).`,
-            `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang)}`,
+            `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang, settings.currency, settings.exchangeRate)}`,
             `${statusLabel}: ${job.paymentStatus ?? '—'}`,
           ]
         : [
             `Hola ${job.client.name},`,
             ``,
             `De ${settings.shopName}: tu ${kindWord.toLowerCase()} ${docRef} (${job.plate}).`,
-            `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang)}`,
+            `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang, settings.currency, settings.exchangeRate)}`,
             `${statusLabel}: ${job.paymentStatus ?? '—'}`,
           ];
   const to = job.techSheet?.clientEmail ? encodeURIComponent(job.techSheet.clientEmail) : '';
@@ -502,10 +506,35 @@ export function formatRelativeTime(ts: string | number | Date, lang: 'es' | 'en'
   return rtf.format(0, 'second');
 }
 
-export function formatEUR(n: number, decimals = 2, lang: 'es' | 'en' | 'ca' = 'es'): string {
+export function formatEUR(
+  n: number,
+  decimals = 2,
+  lang: 'es' | 'en' | 'ca' = 'es',
+  currency = 'EUR',
+  exchangeRate = 1
+): string {
   const v = Number.isFinite(n) ? n : 0;
   const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
-  return `${v.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`;
+  const cur = (currency || 'EUR').toUpperCase();
+  const rate = Number.isFinite(exchangeRate) && exchangeRate > 0 ? exchangeRate : 1;
+  if (cur === 'EUR' && rate === 1) {
+    return `${v.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`;
+  }
+  try {
+    const formatted = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: cur,
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    }).format(v * rate);
+    // Unknown codes render the generic ¤ symbol instead of throwing.
+    if (formatted.includes('¤')) {
+      return `${(v * rate).toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} ${cur}`;
+    }
+    return formatted;
+  } catch {
+    return `${(v * rate).toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} ${cur}`;
+  }
 }
 
 function escapeHtml(value: unknown): string {
@@ -750,7 +779,7 @@ export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: Wo
   if (!win) return;
   const esc = escapeHtml;
   const safeNum = (n: number) => (Number.isFinite(n) ? n : 0);
-  const money = (n: number) => formatEUR(safeNum(n), 2, lang);
+  const money = (n: number) => formatEUR(safeNum(n), 2, lang, settings.currency, settings.exchangeRate);
   const today = new Date().toLocaleDateString(locale);
   const warrantyText = job.warrantyUntilDate
     ? `${t('pdf.sealedTo')} ${job.warrantyUntilDate}${job.warrantyUntilKm ? ` / ${safeNum(job.warrantyUntilKm).toLocaleString(locale)} km` : ''}.`

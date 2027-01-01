@@ -29,6 +29,8 @@ interface SecondaryViewsProps {
   onOpenStudio3D: () => void;
   onOpenBrand?: (brandId: string) => void;
   lang?: Lang;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 
@@ -113,6 +115,8 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
   onOpenStudio3D,
   onOpenBrand,
   lang = 'es',
+  currency = 'EUR',
+  exchangeRate = 1,
 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const openJobRef = useRef(onOpenJobInBoxes);
@@ -218,15 +222,15 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
         <section aria-label={t('panel.summary')} className="flex flex-wrap gap-x-10 gap-y-3 text-sm text-[var(--ink-secondary)]">
           <span>
             {t('panel.invoicing')}{' '}
-            <CountUp value={totalConIva} format={(n) => formatEUR(n, 2, lang)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={totalConIva} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
           </span>
           <span>
             {t('panel.netProfit')}{' '}
-            <CountUp value={totalNetProfit} format={(n) => formatEUR(n, 2, lang)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={totalNetProfit} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
           </span>
           <span>
             {t('panel.unpaid')}{' '}
-            <CountUp value={unpaidTotal} format={(n) => formatEUR(n, 2, lang)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={unpaidTotal} format={(n) => formatEUR(n, 2, lang, currency, exchangeRate)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
           </span>
           <span>
             {t('panel.workshops')}{' '}
@@ -244,12 +248,12 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
           <div
             className="mt-3 flex items-end gap-1.5 h-20"
             role="img"
-            aria-label={`${t('panel.monthlyTitle')} ${currentYear}: ${bestMonth.label} ${formatEUR(bestMonth.total, 0, lang)}`}
+            aria-label={`${t('panel.monthlyTitle')} ${currentYear}: ${bestMonth.label} ${formatEUR(bestMonth.total, 0, lang, currency, exchangeRate)}`}
           >
             {monthTotals.map((m) => (
               <div
                 key={m.label}
-                title={`${m.label}: ${formatEUR(m.total, 0, lang)}`}
+                title={`${m.label}: ${formatEUR(m.total, 0, lang, currency, exchangeRate)}`}
                 style={{ height: `${Math.max(4, (Math.max(0, m.total) / monthMax) * 100)}%` }}
                 className="flex-1 rounded-t bg-[var(--accent)] opacity-80 hover:opacity-100 transition-opacity"
               />
@@ -371,11 +375,11 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                     <td className="py-3 px-4 text-[#4A4640]">{job.serviceType}</td>
                     <td className="py-3 px-4">
                       <div className="font-mono-num font-bold text-[#1A1918]">
-                        {total.toLocaleString('es-ES')} €
+                        {formatEUR(total, 0, lang, currency, exchangeRate)}
                       </div>
                       {pendingExtra > 0 && (
                         <div className="text-[10px] font-mono-num text-[#B13E1B] font-semibold">
-                          +{pendingExtra} € pendiente
+                          +{formatEUR(pendingExtra, 0, lang, currency, exchangeRate)} pendiente
                         </div>
                       )}
                     </td>

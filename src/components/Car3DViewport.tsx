@@ -29,6 +29,8 @@ interface Car3DViewportProps {
   onAddPinAt?: (position: [number, number, number]) => void;
   className?: string;
   lang?: Lang;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 interface ProjectedPin {
@@ -674,6 +676,8 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       onAddPinAt,
       className = '',
       lang = 'es',
+      currency = 'EUR',
+      exchangeRate = 1,
     },
     ref
   ) => {
@@ -1579,7 +1583,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
               <button
                 key={pin.id}
                 type="button"
-                aria-label={`${t('vp.pinDamage')}: ${pin.label} · ${pin.area} · ${pin.severity === 'critical' ? t('vp.sevCritical') : pin.severity === 'warn' ? t('vp.sevWarn') : t('vp.sevOk')}${pin.extraCost > 0 ? ` · +${formatEUR(pin.extraCost, 0, lang)}` : ''}`}
+                aria-label={`${t('vp.pinDamage')}: ${pin.label} · ${pin.area} · ${pin.severity === 'critical' ? t('vp.sevCritical') : pin.severity === 'warn' ? t('vp.sevWarn') : t('vp.sevOk')}${pin.extraCost > 0 ? ` · +${formatEUR(pin.extraCost, 0, lang, currency, exchangeRate)}` : ''}`}
                 aria-pressed={isSelected}
                 onClick={(ev) => {
                   ev.stopPropagation();

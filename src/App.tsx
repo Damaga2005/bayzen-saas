@@ -220,12 +220,16 @@ const QueueJobRow = React.memo(function QueueJobRow({
 const ItemsTableRow = React.memo(function ItemsTableRow({
   item,
   lang,
+  currency,
+  exchangeRate,
   onCycleStatus,
   onQtyChange,
   onDeleteLine,
 }: {
   item: LineItem;
   lang: Lang;
+  currency: string;
+  exchangeRate: number;
   onCycleStatus: (id: string) => void;
   onQtyChange: (id: string, delta: number) => void;
   onDeleteLine: (item: LineItem) => void;
@@ -299,10 +303,10 @@ const ItemsTableRow = React.memo(function ItemsTableRow({
         </div>
       </td>
       <td className="py-3.5 px-4 text-right font-mono-num text-[var(--ink-secondary)]">
-        {formatEUR(item.unitPrice, 2, lang)}
+        {formatEUR(item.unitPrice, 2, lang, currency, exchangeRate)}
       </td>
       <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
-        {formatEUR(item.qty * item.unitPrice, 2, lang)}
+        {formatEUR(item.qty * item.unitPrice, 2, lang, currency, exchangeRate)}
       </td>
       <td className="py-3.5 px-3 text-right">
         <button
@@ -1060,7 +1064,7 @@ function App() {
       notify(`${t('nt.timerPaused')} (${Math.floor(secs / 60)}m ${secs % 60}s)`);
     } else {
       updateActiveJob((j) => ({ ...j, timerRunning: true }));
-      notify(`${t('nt.timerRun')} (${settings.hourlyRateEur} €/h)`);
+      notify(`${t('nt.timerRun')} (${formatEUR(settings.hourlyRateEur, 0, lang, settings.currency, settings.exchangeRate)}/h)`);
     }
   };
 
@@ -1202,7 +1206,7 @@ function App() {
   );
 
   const portalJob = portalJobId ? jobs.find((j) => j.id === portalJobId) ?? null : null;
-  const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName, lang, settings.whatsappTemplate);
+  const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName, lang, settings.whatsappTemplate, settings.currency, settings.exchangeRate);
   const quoteInfo = quoteExpiry(activeJob);
 
   const statusLabel = (st: VehicleJob['status']) =>
@@ -1364,6 +1368,8 @@ function App() {
           <React.Suspense fallback={<div className="bento-tile p-5 h-96 animate-pulse" aria-hidden="true" aria-busy="true" />}>
           <BrandPanel
             lang={lang}
+            currency={settings.currency}
+            exchangeRate={settings.exchangeRate}
             pack={selectedBrandPack}
             jobs={jobs}
             onBack={() => setSelectedBrandId(null)}
@@ -1385,6 +1391,8 @@ function App() {
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
           <Studio3DWorkspace
             lang={lang}
+            currency={settings.currency}
+            exchangeRate={settings.exchangeRate}
             activeModel={activeModel}
             config={activeJob.config3D}
             pins={activeJob.pins}
@@ -1405,6 +1413,8 @@ function App() {
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
           <OemPartsWorkspace
             lang={lang}
+            currency={settings.currency}
+            exchangeRate={settings.exchangeRate}
             activeModel={activeModel}
             activeBayLabel={`${activeJob.plate} (${activeJob.bay})`}
             onSelectModel={(m) => handleSelectModelInStudio(m, true)}
@@ -1422,6 +1432,8 @@ function App() {
             <React.Suspense fallback={<div className="bento-tile p-5 h-96 animate-pulse" aria-hidden="true" aria-busy="true" />}>
               <InventoryWorkspace
                 lang={lang}
+                currency={settings.currency}
+                exchangeRate={settings.exchangeRate}
                 items={inventory}
                 onAddItem={(item) => setInventory((prev) => [item, ...prev])}
                 onDeleteItem={(id) => setInventory((prev) => prev.filter((it) => it.id !== id))}
@@ -1448,6 +1460,8 @@ function App() {
           <ErrorBoundary lang={lang} fallbackTitle={t('misc.errPanel')} resetKey="overview">
             <SecondaryViews
               lang={lang}
+              currency={settings.currency}
+              exchangeRate={settings.exchangeRate}
               tab="overview"
               jobs={jobs}
               schedule={schedule}
@@ -1471,6 +1485,8 @@ function App() {
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
           <SecondaryViews
             lang={lang}
+            currency={settings.currency}
+            exchangeRate={settings.exchangeRate}
             tab="schedule"
             jobs={jobs}
             schedule={schedule}
@@ -1867,7 +1883,7 @@ function App() {
                       </span>
                     </div>
                     <div className="headline-tight font-mono-num text-2xl font-bold text-[var(--ink-primary)]">
-                      {formatEUR(activeFinancials.totalConIva, 2, lang)}
+                      {formatEUR(activeFinancials.totalConIva, 2, lang, settings.currency, settings.exchangeRate)}
                     </div>
                   </div>
                 </div>
@@ -1974,6 +1990,8 @@ function App() {
                             key={item.id}
                             item={item}
                             lang={lang}
+                            currency={settings.currency ?? 'EUR'}
+                            exchangeRate={settings.exchangeRate ?? 1}
                             onCycleStatus={handleCyclePartStatus}
                             onQtyChange={handleQtyChange}
                             onDeleteLine={handleDeleteLine}
@@ -2030,7 +2048,7 @@ function App() {
                         key={note.number}
                         className="font-mono-num text-[11px] px-2 py-1 rounded-md bg-red-50 text-red-700 border border-red-200"
                       >
-                        Rectif. {note.number} -{(note.amountEur ?? activeFinancials.totalConIva).toFixed(2)} €
+                        Rectif. {note.number} -{formatEUR(note.amountEur ?? activeFinancials.totalConIva, 2, lang, settings.currency, settings.exchangeRate)}
                       </span>
                     ))}
                     {activeJob.invoiceNumber && remainingCreditableEur(activeJob, activeFinancials.totalConIva) > 0 && (
@@ -2041,7 +2059,7 @@ function App() {
                           inputMode="decimal"
                           value={creditAmount}
                           onChange={(e) => setCreditAmount(e.target.value)}
-                          placeholder={`máx ${remainingCreditableEur(activeJob, activeFinancials.totalConIva).toFixed(2)} €`}
+                          placeholder={`máx ${formatEUR(remainingCreditableEur(activeJob, activeFinancials.totalConIva), 2, lang, settings.currency, settings.exchangeRate)}`}
                           aria-label={t('ws3.creditAmountAria')}
                           className="w-28 px-2 py-1.5 rounded-[8px] bg-[var(--bg-layer-1)] border border-red-300 text-[var(--ink-primary)] text-xs font-mono-num focus:outline-none focus:border-red-400"
                         />
@@ -2051,7 +2069,7 @@ function App() {
                             const max = remainingCreditableEur(activeJob, activeFinancials.totalConIva);
                             const amount = creditAmount.trim() ? parseLocalizedNumber(creditAmount) : max;
                             if (!Number.isFinite(amount) || amount <= 0 || amount > max + 0.005) {
-                              notify(`${t('nt.invalidAmountPre')} ${formatEUR(max, 2, lang)}`);
+                              notify(`${t('nt.invalidAmountPre')} ${formatEUR(max, 2, lang, settings.currency, settings.exchangeRate)}`);
                               return;
                             }
                             updateActiveJob((j) => ({ ...j, ...issueDocument(activeJob, 'credit', Math.round(amount * 100) / 100) }));
@@ -2069,19 +2087,19 @@ function App() {
                     <div className="flex justify-between text-[var(--ink-secondary)]">
                       <span>{t('pdf.base')}</span>
                       <span className="font-mono-num text-[var(--ink-primary)]">
-                        {formatEUR(activeFinancials.baseImponible, 2, lang)}
+                        {formatEUR(activeFinancials.baseImponible, 2, lang, settings.currency, settings.exchangeRate)}
                       </span>
                     </div>
                     <div className="flex justify-between text-[var(--ink-secondary)]">
                       <span>{t('pdf.vat')} ({settings.vatPct}%)</span>
                       <span className="font-mono-num text-[var(--ink-primary)]">
-                        {formatEUR(activeFinancials.ivaEur, 2, lang)}
+                        {formatEUR(activeFinancials.ivaEur, 2, lang, settings.currency, settings.exchangeRate)}
                       </span>
                     </div>
                     <div className="flex justify-between pt-2 border-t border-[var(--border-hairline)] text-base font-bold text-[var(--ink-primary)]">
                       <span>{t('ws3.totalInvoice')}</span>
                       <span className="font-mono-num" style={{ color: 'var(--accent)' }}>
-                        {formatEUR(activeFinancials.totalConIva, 2, lang)}
+                        {formatEUR(activeFinancials.totalConIva, 2, lang, settings.currency, settings.exchangeRate)}
                       </span>
                     </div>
                   </div>
@@ -2094,6 +2112,8 @@ function App() {
               <div role="tabpanel" id="sheet-panel-files" aria-labelledby="sheet-tab-files" className="relative z-10">
                 <VehicleDossierPanel
           lang={lang}
+          currency={settings.currency}
+          exchangeRate={settings.exchangeRate}
                   job={activeJob}
                   onUpdateJob={updateActiveJob}
                   onNotify={notify}
@@ -2203,7 +2223,7 @@ function App() {
                                 </span>
                               </td>
                               <td className="py-2.5 px-3 text-[var(--ink-secondary)]">{part.stockStatus}</td>
-                              <td className="py-2.5 px-3 text-right font-mono-num">{formatEUR(part.priceEur)}</td>
+                              <td className="py-2.5 px-3 text-right font-mono-num">{formatEUR(part.priceEur, 2, lang, settings.currency, settings.exchangeRate)}</td>
                               <td className="py-2.5 px-3 whitespace-nowrap text-right">
                                 <span className="inline-flex items-center gap-2">
                                   {part.officialBuyUrl && (
@@ -2244,6 +2264,8 @@ function App() {
       {showAddVehicle && (
         <AddVehicleModal
           lang={lang}
+          currency={settings.currency}
+          exchangeRate={settings.exchangeRate}
           defaultTechnician={settings.team?.[0]}
           onClose={() => setShowAddVehicle(false)}
           onAdd={(newJob) => {
@@ -2260,6 +2282,8 @@ function App() {
       {portalJob && (
         <ClientPortalModal
           lang={lang}
+          currency={settings.currency}
+          exchangeRate={settings.exchangeRate}
           job={portalJob}
           model={getCarModelById(portalJob.modelId)}
           vatPct={settings.vatPct}

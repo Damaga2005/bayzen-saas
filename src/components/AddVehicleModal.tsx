@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { BRAND_PACKS, getBrandPackById, getCarModelById } from '../data/carPacks';
-import { decodeVin } from '../utils/workshopUtils';
+import { decodeVin, formatEUR } from '../utils/workshopUtils';
 import { ResolvedImage } from './ResolvedImage';
 import { useFocusTrap } from '../utils/useFocusTrap';
 import type {
@@ -35,6 +35,8 @@ interface AddVehicleModalProps {
   /** Default technician for the new job (first member of Settings → Personal). */
   defaultTechnician?: { name: string; role: string };
   lang?: Lang;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 const WARNING_LIGHTS = [
@@ -64,7 +66,7 @@ const DOC_CATEGORIES: UploadedDocument['docCategory'][] = [
   'Parte Seguro',
 ];
 
-export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd, defaultTechnician, lang = 'es' }) => {
+export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd, defaultTechnician, lang = 'es', currency = 'EUR', exchangeRate = 1 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const serviceTypeLabel = (v: string) =>
     v === 'Mecánica Avanzada' ? t('av.svc0') : v === 'Detailing & PPF' ? t('av.svc1') : v === 'Chapa & Pintura' ? t('av.svc2') : v === 'Preparación EV' ? t('av.svc3') : v;
@@ -363,7 +365,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
       },
       zones: [
         { id: 'z-a', code: 'FASE A', name: 'Recepción & Diagnosis OBD', progress: 100, tasksDone: 4, tasksTotal: 4, hoursLabel: '0.5 h', costLabel: '65 €' },
-        { id: 'z-b', code: 'FASE B', name: 'Sustitución Piezas OEM', progress: 10, tasksDone: 1, tasksTotal: Math.max(3, oemItems.length + 2), hoursLabel: '0.0 h', costLabel: `${oemItems.reduce((s, i) => s + i.qty * i.unitPrice, 0)} €` },
+        { id: 'z-b', code: 'FASE B', name: 'Sustitución Piezas OEM', progress: 10, tasksDone: 1, tasksTotal: Math.max(3, oemItems.length + 2), hoursLabel: '0.0 h', costLabel: formatEUR(oemItems.reduce((s, i) => s + i.qty * i.unitPrice, 0), 0, lang, currency, exchangeRate) },
         { id: 'z-c', code: 'FASE C', name: 'Control Calidad & Entrega', progress: 0, tasksDone: 0, tasksTotal: 3, hoursLabel: '0.0 h', costLabel: '90 €' },
       ],
       dvi: [
@@ -966,7 +968,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                         </div>
                       </div>
                       <span className="font-mono-num font-bold text-xs text-[#1A1918] shrink-0">
-                        {part.priceEur} €
+                        {formatEUR(part.priceEur, 0, lang, currency, exchangeRate)}
                       </span>
                     </button>
                   );
@@ -1008,7 +1010,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                         key={cp.id}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E6E0D6] text-[11px]"
                       >
-                        <strong>{cp.name}</strong> ({cp.unitPrice} €)
+                        <strong>{cp.name}</strong> ({formatEUR(cp.unitPrice, 0, lang, currency, exchangeRate)})
                         <button
                           type="button"
                           aria-label={`${t('av.remove')} ${cp.name}`}
@@ -1152,7 +1154,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                         <div className="min-w-0">
                           <div className="font-semibold text-[#1A1918] truncate" title={doc.name}>{doc.name}</div>
                           <div className="text-[10px] text-[#66625C]">
-                            {doc.docCategory} {doc.amountEur ? `· ${doc.amountEur} €` : ''}
+                            {doc.docCategory} {doc.amountEur ? `· ${formatEUR(doc.amountEur, 0, lang, currency, exchangeRate)}` : ''}
                           </div>
                         </div>
                         <button

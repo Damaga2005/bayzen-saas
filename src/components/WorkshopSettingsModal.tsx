@@ -174,6 +174,39 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.series')} />
                   <p id="invoice-series-hint" className="text-[10px] text-[#66625C] mt-1">{t('set.seriesHint')}</p>
                 </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
+                    {t('set.currency')}
+                  </label>
+                  <select
+                    name="currency"
+                    value={draft.currency ?? 'EUR'}
+                    onChange={(e) => setDraft({ ...draft, currency: e.target.value })}
+                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl"
+                    aria-label={t('set.currency')}
+                  >
+                    {['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'MXN', 'BRL', 'CLP', 'COP', 'ARS', 'PEN'].map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
+                    {t('set.exchangeRate')}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.0001"
+                    inputMode="decimal"
+                    name="exchangeRate"
+                    value={draft.exchangeRate ?? 1}
+                    onChange={(e) => setDraft({ ...draft, exchangeRate: Number(e.target.value) || 1 })}
+                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl"
+                    aria-label={t('set.exchangeRate')}
+                  />
+                  <p className="text-[10px] text-[#66625C] mt-1">{t('set.currencyHint')}</p>
+                </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
                     {t('set.waTemplate')}

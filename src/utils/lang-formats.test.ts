@@ -123,3 +123,29 @@ describe('quoteExpiry (30-day validity)', () => {
     expect(quoteExpiry({ quoteNumber: 'P-2027-0001', quoteIssuedAt: 'nope' } as unknown as VehicleJob, new Date())).toBeNull();
   });
 });
+
+describe('formatEUR multi-currency', () => {
+  it('keeps legacy EUR behaviour by default', () => {
+    expect(formatEUR(3633.2, 2, 'es')).toBe('3633,20 €');
+    expect(formatEUR(3633.2, 2, 'en')).toBe('3,633.20 €');
+  });
+
+  it('converts with Intl currency formatting when a rate is given', () => {
+    expect(formatEUR(100, 2, 'en', 'USD', 1.1)).toContain('110.00');
+    expect(formatEUR(100, 2, 'en', 'USD', 1.1)).toContain('$');
+    expect(formatEUR(100, 2, 'es', 'EUR', 1.1)).toContain('110,00');
+    expect(formatEUR(100, 2, 'es', 'EUR', 1.1)).toContain('€');
+  });
+
+  it('falls back to a code suffix for unknown currency codes', () => {
+    expect(formatEUR(100, 2, 'es', 'XXX', 1)).toContain('XXX');
+  });
+
+  it('applies currency+rate inside the WhatsApp total', () => {
+    const text = decodeURIComponent(
+      buildWhatsAppLink(job, model, 21, 'Mi Taller', 'en', undefined, 'USD', 1.1).split('?text=')[1] ?? ''
+    );
+    expect(text).toContain('133.10');
+    expect(text).toContain('$');
+  });
+});

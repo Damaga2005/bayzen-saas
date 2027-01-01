@@ -56,6 +56,8 @@ interface Studio3DWorkspaceProps {
   onAddPartToOrder?: (part: OemSparePart) => void;
   onNotify: (msg: string) => void;
   lang?: Lang;
+  currency?: string;
+  exchangeRate?: number;
 }
 
 const FINISH_OPTIONS: { id: PaintFinish; label: string }[] = [
@@ -169,6 +171,8 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   onAddPartToOrder,
   onNotify,
   lang = 'es',
+  currency = 'EUR',
+  exchangeRate = 1,
 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const viewportRef = useRef<Car3DViewportHandle>(null);
@@ -510,6 +514,8 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <div className="relative rounded-xl overflow-hidden border border-[#E6E0D6] flex-1 min-h-[320px] sm:min-h-[400px] [contain:layout_paint]">
             <Car3DViewport
               lang={lang}
+              currency={currency}
+              exchangeRate={exchangeRate}
               ref={viewportRef}
               model={activeModel}
               config={config}
@@ -623,7 +629,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
               <div className="text-[10px] uppercase tracking-wide text-[#66625C]">PVP Oficial</div>
               <div className="text-xs font-mono-num font-bold text-[#B13E1B] mt-0.5">
-                {activeVariant ? `${activeVariant.priceFromEur.toLocaleString('es-ES')} €` : `${activeModel.lengthMm} mm`}
+                {activeVariant ? formatEUR(activeVariant.priceFromEur, 0, lang, currency, exchangeRate) : `${activeModel.lengthMm} mm`}
               </div>
             </div>
           </div>
@@ -984,7 +990,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   [t('st.cmpOil'), activeModel.oem.oilOrCoolantSpec, compareModel.oem.oilOrCoolantSpec],
                   [t('st.cmpTires'), activeModel.oem.tireSizeOem, compareModel.oem.tireSizeOem],
                   [t('st.cmpTorqueW'), activeModel.oem.wheelTorqueNm, compareModel.oem.wheelTorqueNm],
-                  [t('oem.thPriceFrom'), activeModel.oem.variants?.[0] ? formatEUR(activeModel.oem.variants[0].priceFromEur, 2, lang) : '—', compareModel.oem.variants?.[0] ? formatEUR(compareModel.oem.variants[0].priceFromEur, 2, lang) : '—'],
+                  [t('oem.thPriceFrom'), activeModel.oem.variants?.[0] ? formatEUR(activeModel.oem.variants[0].priceFromEur, 2, lang, currency, exchangeRate) : '—', compareModel.oem.variants?.[0] ? formatEUR(compareModel.oem.variants[0].priceFromEur, 2, lang, currency, exchangeRate) : '—'],
                 ].map(([label, a, b]) => (
                   <div key={label} className="grid grid-cols-[86px_1fr_1fr] gap-2 px-2.5 py-1.5 text-[11px] border-b border-[#F0ECE5] last:border-b-0">
                     <span className="text-[#66625C]">{label}</span>
