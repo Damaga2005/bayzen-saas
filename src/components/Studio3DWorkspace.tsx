@@ -529,7 +529,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 type="button"
                 aria-pressed={config.autoRotate}
                 onClick={() => onChangeConfig({ autoRotate: !config.autoRotate })}
-                className={`active:scale-[0.98] p-2 rounded-lg backdrop-blur-md text-xs font-medium transition ${
+                className={`active:scale-[0.98] p-2 min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg backdrop-blur-md text-xs font-medium transition ${
                   config.autoRotate
                     ? 'bg-[#C84B24] text-white'
                     : 'bg-black/55 text-white hover:bg-black/75'
@@ -542,7 +542,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 type="button"
                 aria-pressed={config.wireframeChassis}
                 onClick={() => onChangeConfig({ wireframeChassis: !config.wireframeChassis })}
-                className={`active:scale-[0.98] p-2 rounded-lg backdrop-blur-md text-xs font-medium transition ${
+                className={`active:scale-[0.98] p-2 min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg backdrop-blur-md text-xs font-medium transition ${
                   config.wireframeChassis
                     ? 'bg-[#C84B24] text-white'
                     : 'bg-black/55 text-white hover:bg-black/75'
@@ -555,7 +555,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 type="button"
                 aria-pressed={pinMode}
                 onClick={() => setPinMode((v) => !v)}
-                className={`active:scale-[0.98] flex items-center gap-1 px-2.5 py-1.5 rounded-lg backdrop-blur-md text-[11px] font-medium transition ${
+                className={`active:scale-[0.98] flex items-center gap-1 px-3 py-1.5 min-h-11 rounded-lg backdrop-blur-md text-[11px] font-medium transition ${
                   pinMode
                     ? 'bg-[#C84B24] text-white ring-2 ring-white'
                     : 'bg-black/55 text-white hover:bg-black/75'
@@ -574,7 +574,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   type="button"
                   aria-pressed={activeCam === cam.id}
                   onClick={() => handleCam(cam.id)}
-                  className={`active:scale-[0.98] px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+                  className={`active:scale-[0.98] px-2.5 py-1.5 min-h-9 rounded-lg text-[11px] font-medium transition ${
                     activeCam === cam.id
                       ? 'bg-white text-[#1A1918]'
                       : 'text-white/85 hover:text-white hover:bg-white/10'

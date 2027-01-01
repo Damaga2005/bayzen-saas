@@ -498,6 +498,21 @@ export const UI_STRINGS = {
   'nt.demoRestored': { es: 'Datos restaurados', en: 'Data restored', ca: 'Dades restaurades' },
   'nt.resetConfirm': { es: '¿Seguro? Se restaurarán los datos demo y se perderán los cambios actuales.', en: 'Are you sure? Demo data will be restored and your current changes will be lost.', ca: 'Segur? Es restauraran les dades demo i es perdran els canvis actuals.' },
   'nt.snapshotSaved': { es: 'Captura 3D guardada:', en: '3D snapshot saved:', ca: 'Captura 3D desada:' },
+  'ws3.stopwatchTitle': { es: 'Clic para iniciar o pausar el cronómetro', en: 'Click to start or pause the stopwatch', ca: 'Fes clic per iniciar o aturar el cronòmetre' },
+  'ws3.cycleStatus': { es: 'Clic para cambiar estado', en: 'Click to change status', ca: "Fes clic per canviar l'estat" },
+  'ws3.decQty': { es: 'Disminuir cantidad', en: 'Decrease quantity', ca: 'Redueix la quantitat' },
+  'ws3.incQty': { es: 'Aumentar cantidad', en: 'Increase quantity', ca: 'Augmenta la quantitat' },
+  'ws3.deleteLine': { es: 'Eliminar línea', en: 'Delete line', ca: 'Elimina la línia' },
+  'ws3.confirmDeleteLine': { es: '¿Eliminar esta línea de la orden?', en: 'Delete this line from the job?', ca: "Voleu eliminar aquesta línia de l'ordre?" },
+  'ws3.itemDescPh': { es: 'Descripción de la pieza o mano de obra...', en: 'Description of the part or labour...', ca: "Descripció de la peça o mà d'obra..." },
+  'ws3.pricePh': { es: 'Precio €', en: 'Price €', ca: 'Preu €' },
+  'ws3.save': { es: 'Guardar', en: 'Save', ca: 'Desa' },
+  'ws3.cancel': { es: 'Cancelar', en: 'Cancel', ca: 'Cancel·la' },
+  'ws3.caption': { es: 'Piezas y mano de obra de la orden', en: 'Parts and labour on job', ca: "Peces i mà d'obra de l'ordre" },
+  'ws3.payStatusLbl': { es: 'Estado de cobro:', en: 'Payment status:', ca: 'Estat de cobrament:' },
+  'ws3.payStatusAria': { es: 'Estado de cobro', en: 'Payment status', ca: 'Estat de cobrament' },
+  'ws3.issueCredit': { es: 'Emitir rectificativa', en: 'Issue credit note', ca: 'Emet la rectificativa' },
+  'ws3.totalInvoice': { es: 'Total factura', en: 'Invoice total', ca: 'Total factura' },
 } as const;
 
 export type UiKey = keyof typeof UI_STRINGS;

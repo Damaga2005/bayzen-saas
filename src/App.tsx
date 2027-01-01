@@ -732,8 +732,20 @@ function App() {
     setJobs((prev) => prev.map((j) => (j.id === activeJob.id ? updater(j) : j)));
   };
 
+  // Coalesce 3D config patches to one state update per frame: slider drags
+  // fire dozens of events per second, and each one used to re-render the
+  // whole workshop shell behind the Studio.
+  const configRafRef = useRef<number | null>(null);
+  const configPatchRef = useRef<Partial<Car3DConfig>>({});
   const handleUpdate3DConfig = (patch: Partial<Car3DConfig>) => {
-    updateActiveJob((j) => ({ ...j, config3D: { ...j.config3D, ...patch } }));
+    configPatchRef.current = { ...configPatchRef.current, ...patch };
+    if (configRafRef.current !== null) return;
+    configRafRef.current = requestAnimationFrame(() => {
+      configRafRef.current = null;
+      const merged = configPatchRef.current;
+      configPatchRef.current = {};
+      updateActiveJob((j) => ({ ...j, config3D: { ...j.config3D, ...merged } }));
+    });
   };
 
   const handleSelectModelInStudio = (model: CarModelSpec, applyDefaults = true) => {
@@ -1513,7 +1525,7 @@ function App() {
                           }
                         : undefined
                     }
-                    title="Clic para iniciar o pausar el cronómetro"
+                    title={t('ws3.stopwatchTitle')}
                   >
                     <div className="flex items-center justify-between w-full text-[11px] font-medium text-[var(--ink-secondary)]">
                       <span>{t('ws.boxTime')}</span>
@@ -1542,7 +1554,7 @@ function App() {
                       </span>
                     </div>
                     <div className="headline-tight font-mono-num text-2xl font-bold text-[var(--ink-primary)]">
-                      {activeFinancials.totalConIva.toFixed(2)} €
+                      {formatEUR(activeFinancials.totalConIva, 2, lang)}
                     </div>
                   </div>
                 </div>
@@ -1597,27 +1609,27 @@ function App() {
                       type="text"
                       value={newItemName}
                       onChange={(e) => setNewItemName(e.target.value)}
-                      placeholder="Descripción de la pieza o mano de obra..."
+                      placeholder={t('ws3.itemDescPh')}
                       className="flex-1 min-w-[220px] px-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
-                      autoFocus aria-label="Descripción de la pieza o mano de obra..." />
+                      autoFocus aria-label={t('ws3.itemDescPh')} />
                     <input name="precio"
                       type="number" min="0" inputMode="decimal"
                       value={newItemPrice}
                       onChange={(e) => setNewItemPrice(e.target.value)}
-                      placeholder="Precio €"
-                      className="w-28 px-3 py-1.5 text-xs font-mono-num bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]" aria-label="Precio €" />
+                      placeholder={t('ws3.pricePh')}
+                      className="w-28 px-3 py-1.5 text-xs font-mono-num bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]" aria-label={t('ws3.pricePh')} />
                     <button
                       type="submit"
                       className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold hover:bg-[var(--bg-layer-2)] transition-colors"
                     >
-                      Guardar
+                      {t('ws3.save')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setAddingItem(false)}
                       className="px-2.5 py-1.5 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98]"
                     >
-                      Cancelar
+                      {t('ws3.cancel')}
                     </button>
                   </form>
                 )}
@@ -1626,15 +1638,15 @@ function App() {
                 <div className="bento-tile overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
-                      <caption className="sr-only">Piezas y mano de obra de la orden {activeJob.otNumber}</caption>
+                      <caption className="sr-only">{t('ws3.caption')} {activeJob.otNumber}</caption>
                       <thead>
                         <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] font-medium bg-[var(--bg-layer-2)]/60 hover:bg-[var(--bg-layer-2)] transition-colors">
                           <th scope="col" className="py-3 px-4">Ref. OEM</th>
                           <th scope="col" className="py-3 px-4">{t('ws.thConcept')}</th>
                           <th scope="col" className="py-3 px-4">{t('ws.thPartStatus')}</th>
-                          <th scope="col" className="py-3 px-4 text-center">Ud.</th>
-                          <th scope="col" className="py-3 px-4 text-right">Precio</th>
-                          <th scope="col" className="py-3 px-4 text-right">Importe</th>
+                          <th scope="col" className="py-3 px-4 text-center">{t('pdf.thQty')}</th>
+                          <th scope="col" className="py-3 px-4 text-right">{t('pdf.thPrice')}</th>
+                          <th scope="col" className="py-3 px-4 text-right">{t('pdf.thAmount')}</th>
                           <th scope="col" className="py-3 px-3"></th>
                         </tr>
                       </thead>
@@ -1677,7 +1689,7 @@ function App() {
                                         ? 'text-amber-500'
                                         : 'text-[var(--ink-secondary)]'
                                     }`}
-                                    title="Clic para cambiar estado"
+                                    title={t('ws3.cycleStatus')}
                                   >
                                     {st}
                                   </button>
@@ -1689,8 +1701,8 @@ function App() {
                                 <div className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] rounded-[6px] px-1.5 py-0.5 bg-[var(--bg-input)]">
                                   <button
                                     type="button"
-                                    aria-label="Disminuir cantidad"
-                                    title="Disminuir cantidad"
+                                    aria-label={t('ws3.decQty')}
+                                    title={t('ws3.decQty')}
                                     onClick={() => handleQtyChange(item.id, -1)}
                                     className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center rounded"
                                   >
@@ -1701,8 +1713,8 @@ function App() {
                                   </span>
                                   <button
                                     type="button"
-                                    aria-label="Aumentar cantidad"
-                                    title="Aumentar cantidad"
+                                    aria-label={t('ws3.incQty')}
+                                    title={t('ws3.incQty')}
                                     onClick={() => handleQtyChange(item.id, 1)}
                                     className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center rounded"
                                   >
@@ -1711,20 +1723,20 @@ function App() {
                                 </div>
                               </td>
                               <td className="py-3.5 px-4 text-right font-mono-num text-[var(--ink-secondary)]">
-                                {item.unitPrice.toFixed(2)} €
+                                {formatEUR(item.unitPrice, 2, lang)}
                               </td>
                               <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
-                                {(item.qty * item.unitPrice).toFixed(2)} €
+                                {formatEUR(item.qty * item.unitPrice, 2, lang)}
                               </td>
                               <td className="py-3.5 px-3 text-right">
                                 <button
                                   type="button"
-                                  aria-label="Eliminar línea"
+                                  aria-label={t('ws3.deleteLine')}
                                   onClick={() => {
-                                    if (window.confirm('¿Eliminar esta línea de la orden?')) handleQtyChange(item.id, -item.qty);
+                                    if (window.confirm(t('ws3.confirmDeleteLine'))) handleQtyChange(item.id, -item.qty);
                                   }}
                                   className="text-[var(--ink-muted)] hover:text-red-500 transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center"
-                                  title="Eliminar línea"
+                                  title={t('ws3.deleteLine')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
@@ -1741,10 +1753,10 @@ function App() {
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2">
                   <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--ink-secondary)]">
                     <label className="flex items-center gap-2">
-                      <span>Estado de cobro:</span>
+                      <span>{t('ws3.payStatusLbl')}</span>
                       <select
                         name="paymentStatus"
-                        aria-label="Estado de cobro"
+                        aria-label={t('ws3.payStatusAria')}
                         value={activeJob.paymentStatus ?? 'Pendiente'}
                         onChange={(e) => {
                           const status = e.target.value as PaymentStatus;
@@ -1812,7 +1824,7 @@ function App() {
                           }}
                           className="px-2.5 py-1.5 rounded-[8px] bg-white text-red-600 border border-red-300 text-xs font-semibold hover:bg-red-50 transition-colors active:scale-[0.98]"
                         >
-                          Emitir rectificativa
+                          {t('ws3.issueCredit')}
                         </button>
                       </>
                     )}
@@ -1820,21 +1832,21 @@ function App() {
 
                   <div className="bento-tile w-full sm:w-80 p-4 space-y-1.5 text-xs">
                     <div className="flex justify-between text-[var(--ink-secondary)]">
-                      <span>Base imponible</span>
+                      <span>{t('pdf.base')}</span>
                       <span className="font-mono-num text-[var(--ink-primary)]">
-                        {activeFinancials.baseImponible.toFixed(2)} €
+                        {formatEUR(activeFinancials.baseImponible, 2, lang)}
                       </span>
                     </div>
                     <div className="flex justify-between text-[var(--ink-secondary)]">
-                      <span>IVA ({settings.vatPct}%)</span>
+                      <span>{t('pdf.vat')} ({settings.vatPct}%)</span>
                       <span className="font-mono-num text-[var(--ink-primary)]">
-                        {activeFinancials.ivaEur.toFixed(2)} €
+                        {formatEUR(activeFinancials.ivaEur, 2, lang)}
                       </span>
                     </div>
                     <div className="flex justify-between pt-2 border-t border-[var(--border-hairline)] text-base font-bold text-[var(--ink-primary)]">
-                      <span>Total factura</span>
+                      <span>{t('ws3.totalInvoice')}</span>
                       <span className="font-mono-num" style={{ color: 'var(--accent)' }}>
-                        {activeFinancials.totalConIva.toFixed(2)} €
+                        {formatEUR(activeFinancials.totalConIva, 2, lang)}
                       </span>
                     </div>
                   </div>

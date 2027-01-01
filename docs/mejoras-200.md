@@ -338,3 +338,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Chip de rendimiento en el viewport 3D: muestra los Hz detectados y los ms de frame (desde data-refresh-hz/data-frame-ms del contenedor, refresco cada 1 s).
 - [x] Los 42 avisos notify() de App y el de captura del Estudio traducidos ES/EN/CA (+37 claves nt.*), incluidos sincronización, facturación/pagos, cronómetro, portal y ajustes.
 - Verificado CDP: chip visible (60 Hz en headless), toast Settings saved en EN; la plantilla de sincronización localizada usa la fecha en el locale activo.
+
+## Tanda 11 (coalescing config 3D + táctil + Taller profundo) — 2027-01-01
+
+- [x] handleUpdate3DConfig en App coalesce patches por rAF: los sliders del Estudio ya no re-renderizan todo el shell en cada tick; verificado (elevador 0→60 cm).
+- [x] Objetivos táctiles del Estudio: botones rápidos del canvas a mínimo 44px (medido 44×44) y presets a 36px.
+- [x] Resto de cadenas del Taller traducidas: cronómetro, formulario de partida, cabeceras Ud./Precio/Importe, aria de cantidad/eliminar con confirmación, estado de cobro, emitir rectificativa/factura y totales del pie fiscal (con formatEUR por lang).
+- Verificado CDP EN: aria Decrease quantity, Taxable base/Invoice total/Payment status y título del cronómetro en inglés.
