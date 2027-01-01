@@ -566,3 +566,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - Suite 143/143 a las 15:30:51, lint 0, tsc --force limpio; builds all+analyze (872.695 bytes) y auditoría GLB 487/487 a las 15:31.
 - Barrido responsive: overflow 0 en las seis pestañas a 390 y 834px (15:32) y a 2560px (15:33, raíz 19px con dataset del canvas).
 - README: comparador OEM citado en la sección de catálogo; CHANGELOG: bullet del comparador.
+
+## Cierre 15:40 — verificación 720p y estado final
+
+- A 1280x720: aside sticky a top 73px con altura 626px (dentro del viewport), cola con scroll interno, overflow horizontal 0 y captura del Taller correcta (botones PDF/presupuesto/email/portal y steppers de 44px visibles).
+- CI run 53152454082 (commit de cierre documental): completed success (check 20s + lighthouse 1m6s).
+- Estado al cierre: 143/143 tests, lint 0, tsc limpio, GLB 487/487, overflow 0 a 390/834/1280/2560px, toda la interfaz ES/EN/CA, VeriFactu fuera de alcance por decisión expresa.
