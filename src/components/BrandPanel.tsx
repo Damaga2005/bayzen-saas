@@ -660,50 +660,56 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                   </button>
                 </div>
 
-                {/* This car's own repair kit */}
-                {kitOpen && (
-                  <div id={`car-kit-${model.id}`} className="border-t border-[var(--border-hairline)] pt-3 space-y-1 max-h-64 overflow-y-auto modal-scroll pr-1">
-                    <p className="text-[11px] text-[var(--ink-muted)] pb-1">
-                      {model.oem.serviceInterval} · {model.oem.batteryOrTank} {t('brand.kitSubSuffix')}
-                    </p>
-                    {model.oem.spareParts.length === 0 ? (
-                      <p className="text-xs text-[var(--ink-muted)] py-1">{t('ws2.noKit')}</p>
-                    ) : (
-                      model.oem.spareParts.map((part) => (
-                        <div key={part.oemCode} className="flex items-center gap-2 py-1.5 text-xs">
-                          <span className="min-w-0 flex-1">
-                            <span className="font-medium text-[var(--ink-primary)] block truncate" title={part.name}>
-                              {part.name}
+                {/* This car's own repair kit (animated expand/collapse) */}
+                <div
+                  id={`car-kit-${model.id}`}
+                  className="grid transition-[grid-template-rows] duration-300 ease-out"
+                  style={{ gridTemplateRows: kitOpen ? '1fr' : '0fr' }}
+                >
+                  <div className="overflow-hidden" inert={!kitOpen}>
+                    <div className="border-t border-[var(--border-hairline)] pt-3 space-y-1 max-h-64 overflow-y-auto modal-scroll pr-1">
+                      <p className="text-[11px] text-[var(--ink-muted)] pb-1">
+                        {model.oem.serviceInterval} · {model.oem.batteryOrTank} {t('brand.kitSubSuffix')}
+                      </p>
+                      {model.oem.spareParts.length === 0 ? (
+                        <p className="text-xs text-[var(--ink-muted)] py-1">{t('ws2.noKit')}</p>
+                      ) : (
+                        model.oem.spareParts.map((part) => (
+                          <div key={part.oemCode} className="flex items-center gap-2 py-1.5 text-xs">
+                            <span className="min-w-0 flex-1">
+                              <span className="font-medium text-[var(--ink-primary)] block truncate" title={part.name}>
+                                {part.name}
+                              </span>
+                              <span className="font-mono-num text-[var(--ink-muted)]">
+                                {part.oemCode} · {formatEUR(part.priceEur, 2, lang)}
+                              </span>
                             </span>
-                            <span className="font-mono-num text-[var(--ink-muted)]">
-                              {part.oemCode} · {formatEUR(part.priceEur)}
-                            </span>
-                          </span>
-                          {part.officialBuyUrl && (
-                            <a
-                              href={part.officialBuyUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`${t('ws2.buy')} ${part.name} (${part.oemCode}) ${t('ws2.in')} ${part.supplierLabel}`}
-                              title={`${t('ws2.buy')} ${t('ws2.in')} ${part.supplierLabel}`}
-                              className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
+                            {part.officialBuyUrl && (
+                              <a
+                                href={part.officialBuyUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${t('ws2.buy')} ${part.name} (${part.oemCode}) ${t('ws2.in')} ${part.supplierLabel}`}
+                                title={`${t('ws2.buy')} ${t('ws2.in')} ${part.supplierLabel}`}
+                                className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onAddPartToOrder(part)}
+                              aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('brand.toActiveOrder')}`}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold transition-opacity hover:opacity-85 active:scale-[0.98] shrink-0"
                             >
-                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => onAddPartToOrder(part)}
-                            aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('brand.toActiveOrder')}`}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold transition-opacity hover:opacity-85 active:scale-[0.98] shrink-0"
-                          >
-                            <Plus className="w-3 h-3" aria-hidden="true" /> {t('oem.addBtn')}
-                          </button>
-                        </div>
-                      ))
-                    )}
+                              <Plus className="w-3 h-3" aria-hidden="true" /> {t('oem.addBtn')}
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
                   </div>
-                )}
+                </div>
               </article>
             );
           })}

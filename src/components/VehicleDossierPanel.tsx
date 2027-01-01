@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ResolvedImage } from './ResolvedImage';
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   ExternalLink,
   Eye,
@@ -60,6 +62,12 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
   const [docAmount, setDocAmount] = useState('');
   const [lightboxPhoto, setLightboxPhoto] = useState<UploadedPhoto | null>(null);
   const [dragPhotoIdx, setDragPhotoIdx] = useState<number | null>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (lightboxPhoto) lightboxRef.current?.focus({ preventScroll: true });
+  }, [lightboxPhoto?.id]);
+  const [photoView, setPhotoView] = useState<'grid' | 'carousel'>('carousel');
+  const [carouselIdx, setCarouselIdx] = useState(0);
   const movePhoto = (from: number, dir: 1 | -1) => {
     const to = from + dir;
     if (to < 0 || to >= photos.length) return;
@@ -109,6 +117,11 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
     onNotify(`${added.length} documento(s) adjuntado(s)`);
   };
 
+  const effectiveView = photos.length > 1 ? photoView : 'grid';
+  const carIdx = Math.min(carouselIdx, Math.max(0, photos.length - 1));
+  const currentPhoto = photos[carIdx];
+  const lbIdx = lightboxPhoto ? photos.findIndex((p) => p.id === lightboxPhoto.id) : -1;
+
   return (
     <div className="space-y-8">
       {/* SECTION 1: REAL PHOTOS */}
@@ -122,6 +135,26 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
               {t('dos.photosSub')}
             </p>
           </div>
+          {photos.length > 1 && (
+            <div className="flex items-center gap-1" role="group" aria-label={t('dos.photos')}>
+              <button
+                type="button"
+                aria-pressed={effectiveView === 'grid'}
+                onClick={() => setPhotoView('grid')}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors active:scale-[0.98] ${effectiveView === 'grid' ? 'bg-[var(--bg-layer-2)] text-[var(--ink-primary)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]'}`}
+              >
+                {t('dos.viewGrid')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={effectiveView === 'carousel'}
+                onClick={() => setPhotoView('carousel')}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors active:scale-[0.98] ${effectiveView === 'carousel' ? 'bg-[var(--bg-layer-2)] text-[var(--ink-primary)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]'}`}
+              >
+                {t('dos.viewCarousel')}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -132,7 +165,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
             className="px-2.5 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]"
           >
             {PHOTO_CATEGORIES.map((c) => (
-              <option key={catLabel(c)} value={catLabel(c)}>
+              <option key={c} value={c}>
                 {catLabel(c)}
               </option>
             ))}
@@ -162,6 +195,73 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
         {photos.length === 0 ? (
           <div className="p-6 rounded-[10px] border border-dashed border-[var(--border-strong)] text-center text-xs text-[var(--ink-muted)]">
             {t('dos.noPhotos')}
+          </div>
+        ) : effectiveView === 'carousel' ? (
+          <div>
+            <div
+              className="relative"
+              tabIndex={0}
+              role="region"
+              aria-roledescription="carousel"
+              aria-label={t('dos.photos')}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight') setCarouselIdx((carIdx + 1) % photos.length);
+                else if (e.key === 'ArrowLeft') setCarouselIdx((carIdx + photos.length - 1) % photos.length);
+              }}
+            >
+              <button
+                type="button"
+                aria-label={`${t('dos.viewPhoto')} ${currentPhoto?.title ?? ''}`}
+                onClick={() => {
+                  if (currentPhoto) setLightboxPhoto(currentPhoto);
+                }}
+                className="block w-full cursor-zoom-in"
+              >
+                <ResolvedImage
+                  src={currentPhoto?.url ?? ''}
+                  alt={currentPhoto?.title ?? ''}
+                  className="w-full h-64 object-cover rounded-xl border border-[var(--border-hairline)]"
+                />
+              </button>
+              <button
+                type="button"
+                aria-label={t('dos.prevPhoto')}
+                onClick={() => setCarouselIdx((carIdx + photos.length - 1) % photos.length)}
+                className="absolute left-2 top-1/2 -translate-y-1/2 min-w-11 min-h-11 rounded-full bg-black/55 text-white inline-flex items-center justify-center backdrop-blur-md active:scale-[0.98]"
+              >
+                <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={t('dos.nextPhoto')}
+                onClick={() => setCarouselIdx((carIdx + 1) % photos.length)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-11 min-h-11 rounded-full bg-black/55 text-white inline-flex items-center justify-center backdrop-blur-md active:scale-[0.98]"
+              >
+                <ChevronRight className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] font-mono-num px-2 py-0.5 rounded-full">
+                {carIdx + 1} / {photos.length}
+              </span>
+            </div>
+            <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+              {photos.map((ph, pi) => (
+                <button
+                  key={ph.id}
+                  type="button"
+                  onClick={() => setCarouselIdx(pi)}
+                  aria-current={pi === carIdx}
+                  aria-label={ph.title}
+                  className={`shrink-0 rounded-lg overflow-hidden border-2 ${pi === carIdx ? 'border-[var(--accent)]' : 'border-transparent'}`}
+                >
+                  <ResolvedImage src={ph.url} alt="" className="w-16 h-12 object-cover" />
+                </button>
+              ))}
+            </div>
+            {currentPhoto && (
+              <p className="text-[11px] text-[var(--ink-muted)] mt-1">
+                {currentPhoto.title} · {photoCatLabel(currentPhoto.category)}
+              </p>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -303,7 +403,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
             className="px-2.5 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]"
           >
             {DOC_CATEGORIES.map((c) => (
-              <option key={catLabel(c)} value={catLabel(c)}>
+              <option key={c} value={c}>
                 {catLabel(c)}
               </option>
             ))}
@@ -385,6 +485,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
 
       {lightboxPhoto && (
         <div
+          ref={lightboxRef}
           className="modal-backdrop-enter fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 outline-none"
           tabIndex={0}
           autoFocus
@@ -393,6 +494,13 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
           aria-label={t('dos.lightboxAria')}
           onKeyDown={(e) => {
             if (e.key === 'Escape') setLightboxPhoto(null);
+            else if (e.key === 'ArrowRight' && lbIdx >= 0) {
+              const next = photos[(lbIdx + 1) % photos.length];
+              if (next) setLightboxPhoto(next);
+            } else if (e.key === 'ArrowLeft' && lbIdx >= 0) {
+              const prev = photos[(lbIdx + photos.length - 1) % photos.length];
+              if (prev) setLightboxPhoto(prev);
+            }
           }}
           onClick={() => setLightboxPhoto(null)}
         >
@@ -400,11 +508,36 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
             className="modal-enter bento-tile overflow-hidden max-w-2xl w-full"
             onClick={(e) => e.stopPropagation()}
           >
-            <ResolvedImage
-              src={lightboxPhoto.url}
-              alt={lightboxPhoto.title}
-              className="w-full max-h-[70vh] object-contain bg-black"
-            />
+            <div className="relative">
+              <ResolvedImage
+                src={lightboxPhoto.url}
+                alt={lightboxPhoto.title}
+                className="w-full max-h-[70vh] object-contain bg-black"
+              />
+              {photos.length > 1 && lbIdx >= 0 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={t('dos.prevPhoto')}
+                    onClick={() => { const prev = photos[(lbIdx + photos.length - 1) % photos.length]; if (prev) setLightboxPhoto(prev); }}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 min-w-11 min-h-11 rounded-full bg-black/55 text-white inline-flex items-center justify-center backdrop-blur-md active:scale-[0.98]"
+                  >
+                    <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('dos.nextPhoto')}
+                    onClick={() => { const next = photos[(lbIdx + 1) % photos.length]; if (next) setLightboxPhoto(next); }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 min-w-11 min-h-11 rounded-full bg-black/55 text-white inline-flex items-center justify-center backdrop-blur-md active:scale-[0.98]"
+                  >
+                    <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                  <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] font-mono-num px-2 py-0.5 rounded-full">
+                    {lbIdx + 1} / {photos.length}
+                  </span>
+                </>
+              )}
+            </div>
             <div className="p-4 flex items-center justify-between">
               <div>
                 <div className="text-xs font-semibold text-[var(--ink-primary)]">

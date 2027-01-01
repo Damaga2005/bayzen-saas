@@ -502,3 +502,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] Botones Subir/Bajar foto en cada tarjeta del dossier (el drag&drop HTML5 no funciona en táctil): deshabilitados en los extremos, con aria-label localizada. Verificado por CDP con subida real de 2 fotos: bajar la primera intercambia el orden y el nuevo primero queda con Subir deshabilitado.
 - [x] Placeholder de la plantilla WhatsApp en Ajustes localizado (set.waTemplatePh).
+
+## Tanda 35 (carrusel de fotos + kit animado) — 2027-01-01
+
+- [x] Fotos en formato carrusel cuando hay más de una (dossier y portal del cliente): imagen principal con flechas, contador, miniaturas clicables y navegación por flechas del teclado; toggle Cuadrícula/Carrusel en el dossier (con drag&drop y botones subir/bajar en cuadrícula) y lightbox navegable con flechas + contador.
+- [x] Bug corregido de paso: los <option> de categoría del dossier guardaban el texto traducido como valor; restaurado value=valor de datos (la traducción es solo de visualización).
+- [x] El foco al abrir el lightbox queda en su contenedor (ref+efecto), para que las flechas naveguen el lightbox y no el carrusel trasero.
+- [x] Expansión animada del kit en la página de marca (grid-template-rows 0fr→1fr, 300ms ease-out, contenido inert al cerrar) y precio del kit localizado.

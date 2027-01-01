@@ -70,6 +70,12 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 
 ---
 
+## Atajos de teclado
+
+- `Alt+N`: nueva entrada de vehículo · `Alt+←/→`: historial atrás/adelante · `Ctrl+K`: buscar en el Taller · `Ctrl+Z`: deshacer borrado de línea · Flechas ←/→ en las pestañas de la ficha y en el viewport 3D (tras enfocarlo).
+
+---
+
 ## Atribuciones de modelos 3D (CC BY)
 
 - Tesla Model Y 2025 — joyemeng (Sketchfab), CC BY 4.0, vía omribenami/ha-tesla-dashboard.

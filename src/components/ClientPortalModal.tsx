@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ResolvedImage } from './ResolvedImage';
 import { useFocusTrap } from '../utils/useFocusTrap';
 import {
   AlertTriangle,
   Camera,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Copy,
   ExternalLink,
@@ -61,6 +63,8 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
     (p) => p.extraCost > 0 && !p.approvedByClient && !rejectedIds.includes(p.id)
   );
   const clientPhotos = (job.photos ?? []).filter((p) => p.visibleToClient);
+  const [portalPhotoIdx, setPortalPhotoIdx] = useState(0);
+  const portalIdx = Math.min(portalPhotoIdx, Math.max(0, clientPhotos.length - 1));
   const waUrl = buildWhatsAppLink(job, model, vatPct, shopName, lang, whatsappTemplate);
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
 
@@ -245,17 +249,65 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                 </span>
                 <span className="text-[10px] text-[#66625C]">{t('portal.photosSub')}</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {clientPhotos.map((ph) => (
-                  <div key={ph.id} className="rounded-xl overflow-hidden border border-[#EAE5DC] bg-[#FAF9F6]">
-                    <ResolvedImage src={ph.url} alt={ph.title} className="w-full h-28 object-cover" />
-                    <div className="p-2">
-                      <div className="text-[10px] font-bold text-[#B13E1B]">{ph.category}</div>
-                      <div className="text-[11px] font-medium text-[#1A1918] truncate" title={ph.title}>{ph.title}</div>
-                    </div>
+              {clientPhotos.length > 1 ? (
+                <div>
+                  <div className="relative">
+                    <ResolvedImage
+                      src={clientPhotos[portalIdx]?.url ?? ''}
+                      alt={clientPhotos[portalIdx]?.title ?? ''}
+                      className="w-full h-56 object-cover rounded-xl border border-[#EAE5DC]"
+                    />
+                    <button
+                      type="button"
+                      aria-label={t('dos.prevPhoto')}
+                      onClick={() => setPortalPhotoIdx((portalIdx + clientPhotos.length - 1) % clientPhotos.length)}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 min-w-11 min-h-11 rounded-full bg-black/55 text-white inline-flex items-center justify-center backdrop-blur-md active:scale-[0.98]"
+                    >
+                      <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t('dos.nextPhoto')}
+                      onClick={() => setPortalPhotoIdx((portalIdx + 1) % clientPhotos.length)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 min-w-11 min-h-11 rounded-full bg-black/55 text-white inline-flex items-center justify-center backdrop-blur-md active:scale-[0.98]"
+                    >
+                      <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                    <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] font-mono-num px-2 py-0.5 rounded-full">
+                      {portalIdx + 1} / {clientPhotos.length}
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                    {clientPhotos.map((ph, pi) => (
+                      <button
+                        key={ph.id}
+                        type="button"
+                        onClick={() => setPortalPhotoIdx(pi)}
+                        aria-current={pi === portalIdx}
+                        aria-label={ph.title}
+                        className={`shrink-0 rounded-lg overflow-hidden border-2 ${pi === portalIdx ? 'border-[#C84B24]' : 'border-transparent'}`}
+                      >
+                        <ResolvedImage src={ph.url} alt="" className="w-16 h-12 object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                  {clientPhotos[portalIdx] && (
+                    <p className="text-[11px] text-[#66625C] mt-1">{clientPhotos[portalIdx].title}</p>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {clientPhotos.map((ph) => (
+                    <div key={ph.id} className="rounded-xl overflow-hidden border border-[#EAE5DC] bg-[#FAF9F6]">
+                      <ResolvedImage src={ph.url} alt={ph.title} className="w-full h-28 object-cover" />
+                      <div className="p-2">
+                        <div className="text-[10px] font-bold text-[#B13E1B]">{ph.category}</div>
+                        <div className="text-[11px] font-medium text-[#1A1918] truncate" title={ph.title}>{ph.title}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
