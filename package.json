@@ -17,7 +17,8 @@
     "typecheck": "tsc -b",
     "build:single": "vite build --mode single",
     "build:all": "vite build && vite build --mode single && node --input-type=commonjs -e \"require('fs').copyFileSync('dist/index.html','dist/bayzen.html')\"",
-    "build:analyze": "vite build --mode analyze"
+    "build:analyze": "vite build --mode analyze",
+    "check:glb": "node scripts/check-glb-links.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -412,7 +412,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           className="modal-scroll overflow-y-auto pr-1 flex-1"
         >
           {flatRows.length === 0 ? (
-            <p className="px-4 py-10 text-center text-xs text-[#66625C]">Sin modelos para este criterio.</p>
+            <p className="px-4 py-10 text-center text-xs text-[#66625C]">{t('st.noModels')}</p>
           ) : (
             <div style={{ paddingTop: padTop, paddingBottom: padBottom }}>
               {winRows.map((row) =>
@@ -1037,10 +1037,10 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={() => onAddPartToOrder(part)}
-                        aria-label={`Añadir ${part.oemCode} a la orden activa`}
+                        aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('brand.toActiveOrder')}`}
                         className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#1A1918] text-white text-[11px] font-semibold transition-colors hover:bg-[#33312E] active:scale-[0.98] shrink-0"
                       >
-                        <Plus className="w-3 h-3" aria-hidden="true" /> Añadir
+                        <Plus className="w-3 h-3" aria-hidden="true" /> {t('oem.addBtn')}
                       </button>
                     )}
                   </li>

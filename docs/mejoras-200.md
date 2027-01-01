@@ -406,3 +406,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] El portal del cliente muestra el presupuesto numerado (serie P) cuando existe y permite aprobarlo: quoteAcceptedAt queda registrado en la orden (y viaja en backup/sync) con sello de fecha localizada; el aviso nt.quoteAccepted confirma la acción.
 - [x] Verificado E2E por CDP: emitir presupuesto (P-2027-0001) → portal muestra el banner → Aprobar → distintivo Quote approved on + persistencia en localStorage.
 - Nota: la aceptación funciona en el navegador/taller (sin backend no hay devolución desde el enlace compartido del cliente; el enlace sigue siendo de solo lectura salvo pins en la misma sesión).
+
+## Tanda 19 (errores de campo + auditoría GLB + CHANGELOG) — 2027-01-01
+
+- [x] Errores de campo accesibles en el alta: matrícula y VIN con aria-invalid + aria-describedby al perder el foco si son inválidos/vacíos, con mensaje role=alert (verificado por CDP).
+- [x] scripts/check-glb-links.mjs (npm run check:glb): audita URLs GLB directas y del manifest del CDN con concurrencia acotada y salida !=0 si algo falla; muestra verificada 40/40 OK.
+- [x] CHANGELOG.md con [Sin publicar] y [1.0.0].
+- [x] Restos sin traducir localizados y traducidos: texto vacío de la lista del Estudio y botón Añadir del kit (la rama orders/quotes de SecondaryViews no se usa desde App; queda como código muerto documentado).

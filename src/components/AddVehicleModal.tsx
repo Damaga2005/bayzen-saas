@@ -80,6 +80,8 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
   const [modelId, setModelId] = useState('vw-golf-8');
   const [variantIdx, setVariantIdx] = useState(0);
   const [plate, setPlate] = useState('6814 MNP');
+  const [plateTouched, setPlateTouched] = useState(false);
+  const [vinTouched, setVinTouched] = useState(false);
   const [vin, setVin] = useState('WVWZZZCD6PW219844');
   const [km, setKm] = useState('45200');
   const [firstRegDate, setFirstRegDate] = useState('2023-03-15');
@@ -572,7 +574,15 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     spellCheck={false}
                     value={plate}
                     onChange={(e) => setPlate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono-num font-bold uppercase bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.plateShort')} />
+                    className="w-full px-3 py-2 text-xs font-mono-num font-bold uppercase bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]" aria-label={t('av.plateShort')}
+                    onBlur={() => setPlateTouched(true)}
+                    aria-invalid={plateTouched && !plate.trim()}
+                    aria-describedby={plateTouched && !plate.trim() ? 'av-plate-error' : undefined} />
+                  {plateTouched && !plate.trim() && (
+                    <p id="av-plate-error" role="alert" className="text-[10px] text-red-600 mt-1">
+                      {t('av.plateRequired')}
+                    </p>
+                  )}
                 </div>
                 <div className="col-span-2">
                   <div className="flex items-center justify-between mb-1">
@@ -597,8 +607,16 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     maxLength={17}
                     value={vin}
                     onChange={(e) => setVin(e.target.value.toUpperCase())}
+                    onBlur={() => setVinTouched(true)}
+                    aria-invalid={vinTouched && !vinInfo.valid}
+                    aria-describedby={vinTouched && !vinInfo.valid ? 'av-vin-error' : undefined}
                     className="w-full px-3 py-2 text-xs font-mono-num uppercase bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl focus:outline-none focus:border-[#C84B24]"
                   />
+                  {vinTouched && !vinInfo.valid && (
+                    <p id="av-vin-error" role="alert" className="text-[10px] text-red-600 mt-1">
+                      {t('av.vinInvalid')}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
