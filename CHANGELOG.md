@@ -13,6 +13,10 @@ Las versiones se numera por tandas de trabajo; ver `git log` para el detalle por
 - Chip de rendimiento en el Estudio 3D (Hz detectados y ms de frame) y visualizador de bundle como artefacto de CI.
 - Fuzz determinista de saneadores y tests de PDF/WhatsApp por idioma (suite: 130 tests).
 
+- Presupuestos con numeración serie P y aceptación desde el portal; envío por email (mailto) de factura/presupuesto.
+- Atajos Alt+N y Alt+←/→; reordenar fotos por arrastre; gráfico mensual de facturación.
+- Animaciones de entrada aplicadas a todos los modales (backdrop + diálogo) y fundido de imágenes.
+
 ### Rendimiento
 - Render y sombras bajo demanda en el Estudio 3D; resolución adaptativa al refresco real (hasta 300 Hz) con suelo de escala en paneles rápidos; damping independiente de los Hz.
 - Listas virtualizadas: modelos del Estudio (17 filas montadas de 443) y cola del Taller (15 de 60).

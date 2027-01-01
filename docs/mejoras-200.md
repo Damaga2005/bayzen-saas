@@ -467,3 +467,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] CountUp anima desde el valor actual (no desde cero) al cambiar la cifra: la línea de dinero del Panel ya no salta a 0 en cada actualización; con test de tween con cola rAF manual (137 tests).
 - [x] El mini-gráfico mensual lleva aria-label con resumen (mes máximo + importe): «Facturación por meses 2027: ene 0 €» con datos demo.
+
+## Tanda 29 (animaciones de modal + docs) — 2027-01-01
+
+- [x] Las clases modal-enter/modal-backdrop-enter (definidas pero sin uso) se aplican por fin a los cuatro modales: Ajustes, Portal, Alta de vehículo y lightbox del dossier. Verificado por estilo computado (bayzen-modal-in/bayzen-fade 0,2s).
+- [x] README: conteos a 137 tests y bullets de gráfico mensual, presupuestos serie P y email.
+- [x] CHANGELOG: bullets de presupuestos/email/atajos/reordenar/gráfico/animaciones.

@@ -443,8 +443,8 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onClick={requestClose}>
-      <div ref={trapRef} role="dialog" aria-modal="true" aria-label={t('av.aria')} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl border border-[#E9E4DC] shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
+    <div className="modal-backdrop-enter fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onClick={requestClose}>
+      <div ref={trapRef} role="dialog" aria-modal="true" aria-label={t('av.aria')} onClick={(e) => e.stopPropagation()} className="modal-enter bg-white rounded-3xl border border-[#E9E4DC] shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#EAE5DC] flex items-center justify-between bg-[#FAF8F5]">
           <div className="flex items-center gap-2.5">

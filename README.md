@@ -26,6 +26,8 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 - **Garantía de reparación sellada al emitir**: 3 meses / +2.000 km (mínimo legal). Al volver un vehículo cubierto, el Panel lo marca como **retorno en garantía**.
 - **Rectificativas parciales y múltiples** en su propia serie (`AR-2026-0001`, …) enlazadas a la factura original: importe libre hasta el máximo acreditable, con totales negativos en el PDF y en el CSV. El Panel descuenta del beneficio solo lo rectificado.
 - Botón **«Emitir factura»** para órdenes ya pagadas sin número asignado.
+- **Presupuestos correlativos (serie P)**: primer presupuesto asigna `P-AÑO-NNNN` reutilizable en reimpresiones; el cliente puede aprobarlo desde el portal y la aceptación queda registrada en la orden.
+- **Envío por email**: botón que abre el correo del cliente con asunto y resumen localizados (factura o presupuesto).
 
 ### 4. Persistencia y sincronización entre equipos (sin backend)
 - **IndexedDB** para fotos, documentos y GLB importados (referencias `idb:`); el resto en `localStorage` con guardado con debounce y volcado en `pagehide` (nada se pierde al cerrar).
@@ -85,14 +87,14 @@ Solo se integran GLB con licencia comercialmente utilizable (CC BY/CC0 o equival
 - **Frontend**: React 19 + TypeScript + Vite 8 + Tailwind CSS v4
 - **3D / WebGL**: Three.js (`GLTFLoader`, `DRACOLoader`, `MeshoptDecoder`, `OrbitControls`, `PMREMGenerator`)
 - **Iconografía**: Lucide React
-- **Tests**: Vitest + Testing Library (136 casos: finanzas, VIN, sync, catálogo, componentes e i18n) · **Lint**: oxlint · **CI**: GitHub Actions (test/lint/build) + Lighthouse informativo · **PWA**: manifest + HTML único (`vite-plugin-singlefile`)
+- **Tests**: Vitest + Testing Library (137 casos: finanzas, VIN, sync, catálogo, componentes e i18n) · **Lint**: oxlint · **CI**: GitHub Actions (test/lint/build) + Lighthouse informativo · **PWA**: manifest + HTML único (`vite-plugin-singlefile`)
 
 ## Scripts
 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo Vite |
-| `npm test` | Tests Vitest (136 casos: finanzas, VIN, ITV/garantía, CSV/PDF, saneadores, merge de sync, contadores, catálogo, componentes e i18n) |
+| `npm test` | Tests Vitest (137 casos: finanzas, VIN, ITV/garantía, CSV/PDF, saneadores, merge de sync, contadores, catálogo, componentes e i18n) |
 | `npm run lint` | oxlint |
 | `npm run build` | `tsc -b` + build dividido (con chequeo de tipos) |
 | `npm run build:single` | Solo HTML único (`dist/index.html` autónomo) |
@@ -104,7 +106,7 @@ Solo se integran GLB con licencia comercialmente utilizable (CC BY/CC0 o equival
 ```bash
 npm install
 npm run dev        # desarrollo
-npm test           # verificar (136 tests)
+npm test           # verificar (137 tests)
 npm run lint
 npm run build      # tipos + build
 npm run build:all  # genera dist/bayzen.html listo para abrir en file://

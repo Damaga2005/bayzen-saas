@@ -63,8 +63,8 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
-      <div ref={trapRef} role="dialog" aria-modal="true" aria-label={t('portal.aria')} onClick={(e) => e.stopPropagation()} className="bg-[#F6F4F0] rounded-3xl border border-[#E6E0D6] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+    <div className="modal-backdrop-enter fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
+      <div ref={trapRef} role="dialog" aria-modal="true" aria-label={t('portal.aria')} onClick={(e) => e.stopPropagation()} className="modal-enter bg-[#F6F4F0] rounded-3xl border border-[#E6E0D6] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Top bar */}
         <div className="bg-white px-5 py-3.5 border-b border-[#EAE5DC] flex items-center justify-between">
           <div className="flex items-center gap-2.5">

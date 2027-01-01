@@ -353,7 +353,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
 
       {lightboxPhoto && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 outline-none"
+          className="modal-backdrop-enter fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 outline-none"
           tabIndex={0}
           autoFocus
           role="dialog"
@@ -365,7 +365,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
           onClick={() => setLightboxPhoto(null)}
         >
           <div
-            className="bento-tile overflow-hidden max-w-2xl w-full"
+            className="modal-enter bento-tile overflow-hidden max-w-2xl w-full"
             onClick={(e) => e.stopPropagation()}
           >
             <ResolvedImage
