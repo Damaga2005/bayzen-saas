@@ -450,3 +450,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Columna Disponibilidad de la tabla OEM oculta por debajo de sm (como Ref. en el Taller).
 - [x] Categorías traducidas al mostrarse: inventario (7), fotos y documentos del alta (5+5) — el valor guardado no cambia. Verificado EN por CDP.
 - [x] Auditoría GLB completa ejecutada: 487/487 enlaces OK (URLs directas + resueltas desde el manifest del CDN), con npm run check:glb.
+
+## Tanda 26 (tabs con foco + datalist del kit + restos) — 2027-01-01
+
+- [x] Pestañas de la ficha con navegación por flechas completa: además de cambiar la selección, el foco sigue a la pestaña destino (patrón tabs con tabIndex acorde).
+- [x] Autocompletado del kit en el alta rápida de partidas: datalist con las piezas del kit del coche activo (6 opciones en el Golf demo) enlazado al input de descripción.
+- [x] Restos en español traducidos: aria de box/estado/variante/importe a rectificar, aria del viewport 3D, título de rotación automática y rayos X, aria de color de carrocería y de suspensión, placeholder de notas de diagnóstico, cierre de foto ampliada y del aviso toast.

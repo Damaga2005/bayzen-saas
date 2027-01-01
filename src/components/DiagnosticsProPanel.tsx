@@ -313,7 +313,7 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
           rows={3}
           value={job.chiefNotes ?? ''}
           onChange={(e) => onUpdateJob((j) => ({ ...j, chiefNotes: e.target.value }))}
-          placeholder="Observaciones técnicas, avisos para la entrega o próximos mantenimientos..."
+          placeholder={t('diag.notesPh')}
           className="w-full px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Observaciones técnicas, avisos para la entrega o próximos mantenimientos..." />
       </div>
     </div>

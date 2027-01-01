@@ -1475,7 +1475,7 @@ function App() {
                   </span>
                   <span className="font-mono-num">{activeJob.km.toLocaleString('es-ES')} km</span>
                   <select name="boxasignado"
-                    aria-label="Box asignado"
+                    aria-label={t('ws3.boxAria')}
                     value={activeJob.bay}
                     onChange={(e) => updateActiveJob((j) => ({ ...j, bay: e.target.value }))}
                     className="bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] rounded-[6px] px-2.5 py-1 text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
@@ -1487,7 +1487,7 @@ function App() {
                     ))}
                   </select>
                   <select name="estadodelaorden"
-                    aria-label="Estado de la orden"
+                    aria-label={t('ws3.orderStatusAria')}
                     value={activeJob.status}
                     onChange={(e) =>
                       updateActiveJob((j) => ({
@@ -1503,7 +1503,7 @@ function App() {
                   </select>
                   {boxVariants.length > 0 && (
                     <select name="variantedelmodelo"
-                      aria-label="Variante del modelo"
+                      aria-label={t('ws3.modelVariantAria')}
                       value={boxVariantIdx}
                       onChange={(e) => setBoxVariantIdx(Number(e.target.value))}
                       className="bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] rounded-[6px] px-2.5 py-1 text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
@@ -1602,12 +1602,17 @@ function App() {
             {/* 3 FLAT TABS */}
             <div
               role="tablist"
-              aria-label="Secciones de la orden"
+              aria-label={t('ws3.tablistAria')}
               onKeyDown={(e) => {
                 const ids = ['work', 'files', 'tech'] as const;
                 const idx = ids.indexOf(sheetTab);
-                if (e.key === 'ArrowRight') setSheetTab(ids[(idx + 1) % ids.length]);
-                else if (e.key === 'ArrowLeft') setSheetTab(ids[(idx + ids.length - 1) % ids.length]);
+                let next: (typeof ids)[number] | null = null;
+                if (e.key === 'ArrowRight') next = ids[(idx + 1) % ids.length];
+                else if (e.key === 'ArrowLeft') next = ids[(idx + ids.length - 1) % ids.length];
+                if (next) {
+                  setSheetTab(next);
+                  document.getElementById(`sheet-tab-${next}`)?.focus();
+                }
               }}
               className="relative z-10 flex items-center gap-6 border-b border-[var(--border-hairline)]"
             >
@@ -1759,7 +1764,12 @@ function App() {
                       onChange={(e) => setNewItemName(e.target.value)}
                       placeholder={t('ws3.itemDescPh')}
                       className="flex-1 min-w-[220px] px-3 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]"
-                      autoFocus aria-label={t('ws3.itemDescPh')} />
+                      autoFocus aria-label={t('ws3.itemDescPh')} list="kit-part-suggestions" />
+                    <datalist id="kit-part-suggestions">
+                      {activeModel.oem.spareParts.map((sp) => (
+                        <option key={sp.oemCode} value={sp.name}>{sp.oemCode}</option>
+                      ))}
+                    </datalist>
                     <input name="precio"
                       type="number" min="0" inputMode="decimal"
                       value={newItemPrice}
@@ -1962,7 +1972,7 @@ function App() {
                           value={creditAmount}
                           onChange={(e) => setCreditAmount(e.target.value)}
                           placeholder={`máx ${remainingCreditableEur(activeJob, activeFinancials.totalConIva).toFixed(2)} €`}
-                          aria-label="Importe a rectificar en euros"
+                          aria-label={t('ws3.creditAmountAria')}
                           className="w-28 px-2 py-1.5 rounded-[8px] bg-[var(--bg-layer-1)] border border-red-300 text-[var(--ink-primary)] text-xs font-mono-num focus:outline-none focus:border-red-400"
                         />
                         <button

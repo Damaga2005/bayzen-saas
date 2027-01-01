@@ -319,7 +319,7 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
                 name="compatibleWith"
                 value={draft.compatibleWith}
                 onChange={(e) => setDraft({ ...draft, compatibleWith: e.target.value })}
-                placeholder="Volkswagen Golf 8, Volkswagen Tiguan… (o Universal)"
+                placeholder={t('inv.compatPh')}
               />
             </label>
           </div>
@@ -350,7 +350,7 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
               <span className="text-[11px] text-[#66625C] whitespace-nowrap">{t('inv.forCar')}</span>
               <select
                 name="compatFilter"
-                aria-label="Filtrar por coche compatible"
+                aria-label={t('inv.compatFilterAria')}
                 value={compatFilter}
                 onChange={(e) => setCompatFilter(e.target.value)}
                 className="px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-lg focus:outline-none focus:border-[#C84B24] max-w-[150px] sm:max-w-[210px]"

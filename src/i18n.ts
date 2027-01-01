@@ -613,6 +613,19 @@ export const UI_STRINGS = {
   'misc.copyPlateVin': { es: 'Copiar matrícula y VIN', en: 'Copy plate & VIN', ca: 'Copia la matrícula i el VIN' },
   'misc.errInventory': { es: 'El almacén falló al cargar', en: 'Inventory failed to load', ca: 'El magatzem ha fallat en carregar' },
   'misc.errPanel': { es: 'El panel falló al cargar', en: 'Dashboard failed to load', ca: 'El panell ha fallat en carregar' },
+  'ws3.boxAria': { es: 'Box asignado', en: 'Assigned bay', ca: 'Box assignat' },
+  'ws3.orderStatusAria': { es: 'Estado de la orden', en: 'Job status', ca: "Estat de l'ordre" },
+  'ws3.modelVariantAria': { es: 'Variante del modelo', en: 'Model variant', ca: 'Variant del model' },
+  'ws3.tablistAria': { es: 'Secciones de la orden', en: 'Job sections', ca: "Seccions de l'ordre" },
+  'ws3.creditAmountAria': { es: 'Importe a rectificar en euros', en: 'Amount to credit in euros', ca: 'Import a rectificar en euros' },
+  'vp.viewAria': { es: 'Vista 3D del vehículo. Flechas para girar, más y menos para zoom.', en: 'Vehicle 3D view. Arrow keys to rotate, plus and minus to zoom.', ca: 'Vista 3D del vehicle. Fletxes per girar, més i menys per al zoom.' },
+  'diag.notesPh': { es: 'Observaciones técnicas, avisos para la entrega o próximos mantenimientos...', en: 'Technical notes, delivery warnings or upcoming maintenance...', ca: 'Observacions tècniques, avisos per al lliurament o propers manteniments...' },
+  'inv.compatPh': { es: 'Volkswagen Golf 8, Volkswagen Tiguan… (o Universal)', en: 'Volkswagen Golf 8, Volkswagen Tiguan… (or Universal)', ca: 'Volkswagen Golf 8, Volkswagen Tiguan… (o Universal)' },
+  'inv.compatFilterAria': { es: 'Filtrar por coche compatible', en: 'Filter by compatible car', ca: 'Filtra per cotxe compatible' },
+  'st.catalogAria': { es: 'Catálogo de modelos 3D', en: '3D model catalogue', ca: 'Catàleg de models 3D' },
+  'st.autoRotateTitle': { es: 'Rotación automática 360°', en: 'Automatic 360° rotation', ca: 'Rotació automàtica 360°' },
+  'st.xrayTitle': { es: 'Vista Rayos X / Chasis', en: 'X-Ray / Chassis view', ca: 'Vista raigs X / Xassís' },
+  'st.bodyColorAria': { es: 'Color de carrocería personalizado', en: 'Custom body colour', ca: 'Color de carrosseria personalitzat' },
 } as const;
 
 export type UiKey = keyof typeof UI_STRINGS;

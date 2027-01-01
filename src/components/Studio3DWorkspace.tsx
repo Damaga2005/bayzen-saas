@@ -407,7 +407,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         <div
           ref={listRef}
           tabIndex={0}
-          aria-label="Catálogo de modelos 3D"
+          aria-label={t('st.catalogAria')}
           onScroll={(e) => setListScrollTop(e.currentTarget.scrollTop)}
           className="modal-scroll overflow-y-auto pr-1 flex-1"
         >
@@ -543,7 +543,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                     ? 'bg-[#C84B24] text-white'
                     : 'bg-black/55 text-white hover:bg-black/75'
                 }`}
-                title="Rotación automática 360°"
+                title={t('st.autoRotateTitle')}
               >
                 <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -556,7 +556,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                     ? 'bg-[#C84B24] text-white'
                     : 'bg-black/55 text-white hover:bg-black/75'
                 }`}
-                title="Vista Rayos X / Chasis"
+                title={t('st.xrayTitle')}
               >
                 <Layers className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -664,7 +664,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 <input
                   type="color"
                   name="bodyColor"
-                  aria-label="Color de carrocería personalizado"
+                  aria-label={t('st.bodyColorAria')}
                   value={config.bodyColor}
                   onChange={(e) =>
                     onChangeConfig({ bodyColor: e.target.value, useOriginalPaint: false })

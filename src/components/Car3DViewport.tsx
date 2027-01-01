@@ -1506,7 +1506,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       <div
         tabIndex={0}
         role="region"
-        aria-label="Vista 3D del vehículo. Flechas para girar, más y menos para zoom."
+        aria-label={t('vp.viewAria')}
         onKeyDown={handleViewportKeyDown}
         className={`relative overflow-hidden select-none ${
           pinPlacementMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
