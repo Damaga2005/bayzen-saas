@@ -559,3 +559,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] Comparar dos variantes en Recambios OEM: botón Comparar por fila (máx. 2, con aria-pressed) y panel con ambas columnas y diferencias resaltadas (potencia, 0–100, WLTP y PVP localizado). Al cambiar de modelo se limpia la selección.
 - Verificado por CDP: Life vs R-Line muestra las 4 filas; al desmarcar una, el panel se oculta.
+
+## Pasada final (15:30–15:33)
+
+- CI run 53152041579 (2401ec5): completed success (check 18s + lighthouse 56s).
+- Suite 143/143 a las 15:30:51, lint 0, tsc --force limpio; builds all+analyze (872.695 bytes) y auditoría GLB 487/487 a las 15:31.
+- Barrido responsive: overflow 0 en las seis pestañas a 390 y 834px (15:32) y a 2560px (15:33, raíz 19px con dataset del canvas).
+- README: comparador OEM citado en la sección de catálogo; CHANGELOG: bullet del comparador.

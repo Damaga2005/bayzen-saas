@@ -22,6 +22,8 @@ Las versiones se numera por tandas de trabajo; ver `git log` para el detalle por
 
 - Estudio 3D con resolución adaptativa a los Hz reales de pantalla (hasta 300 Hz) y chip de rendimiento Hz/ms en el viewport.
 
+- Comparador de dos variantes en Recambios OEM (potencia, 0–100, WLTP y PVP con diferencias resaltadas).
+
 ### Rendimiento
 - Render y sombras bajo demanda en el Estudio 3D; resolución adaptativa al refresco real (hasta 300 Hz) con suelo de escala en paneles rápidos; damping independiente de los Hz.
 - Listas virtualizadas: modelos del Estudio (17 filas montadas de 443) y cola del Taller (15 de 60).

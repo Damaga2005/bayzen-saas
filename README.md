@@ -45,7 +45,7 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 
 ### 6. Catálogo OEM (`Recambios OEM`)
 - **72 marcas** con las 20 más habituales en taller primero; variantes de serie (Standard/Comfort/Premium/Performance) con potencia, 0–100, consumo WLTP y PVP orientativo.
-- Especificaciones de fábrica (aceite/refrigerante, par de apriete, neumáticos), colores OEM aplicables al 3D y tabla de recambios con enlaces oficiales y alta en 1 clic a la orden activa.
+- Especificaciones de fábrica (aceite/refrigerante, par de apriete, neumáticos), colores OEM aplicables al 3D y tabla de recambios con enlaces oficiales y alta en 1 clic a la orden activa, y comparador de dos variantes con diferencias resaltadas.
 
 ### 7. Estudio 3D (`Estudio 3D`)
 - **Motor Three.js / WebGL fotorrealista**: entorno PMREM tipo túnel de luz, iluminación de 4 puntos con contraluz, teleobjetivo 32°, sombras suaves 2048², AO de contacto y suelos PBR procedurales (Showroom, Detailing LED, Box Taller).
