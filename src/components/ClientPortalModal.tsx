@@ -16,7 +16,7 @@ import {
   Star,
   X,
   XCircle,
-} from 'lucide-react';
+} from './icons';
 import type { CarModelSpec, VehicleJob } from '../types/workshop';
 import { buildWhatsAppLink, computeOrderFinancials, formatEUR } from '../utils/workshopUtils';
 import { translate, type Lang, type UiKey } from '../i18n';

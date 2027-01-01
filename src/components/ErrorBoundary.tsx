@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertTriangle, RotateCcw } from './icons';
 import { translate, type Lang } from '../i18n';
 
 interface ErrorBoundaryProps {

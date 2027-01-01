@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Package, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, Garage, Plus, Search, Trash2 } from './icons';
 import type { InventoryItem, InventoryMovement } from '../types/workshop';
 import { formatEUR } from '../utils/workshopUtils';
 import { translate, type Lang, type UiKey } from '../i18n';
@@ -237,7 +237,7 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display font-bold text-lg text-[#1A1918] flex items-center gap-2">
-            <Package className="w-5 h-5 text-[#B13E1B]" aria-hidden="true" />
+            <Garage className="w-5 h-5 text-[#B13E1B]" aria-hidden="true" />
             {t('inv.title')}
           </h2>
           <p className="text-xs text-[#66625C]">{t('inv.subtitle')}</p>

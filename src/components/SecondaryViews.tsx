@@ -8,7 +8,7 @@ import {
   MessageCircle,
   Plus,
   Wrench,
-} from 'lucide-react';
+} from './icons';
 import { BRAND_PACKS, getCarModelById } from '../data/carPacks';
 import type { InventoryItem, ScheduleSlot, VehicleJob } from '../types/workshop';
 import { adjustedNetProfit, computeOrderFinancials, exportOrdersToCsv, findWarrantyCover, formatEUR, getItvStatus, isPaidPaymentStatus } from '../utils/workshopUtils';

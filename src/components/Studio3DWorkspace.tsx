@@ -17,7 +17,7 @@ import {
   Sparkles,
   Upload,
   Wrench,
-} from 'lucide-react';
+} from './icons';
 import {
   ALL_CAR_MODELS,
   BRAND_PACKS,

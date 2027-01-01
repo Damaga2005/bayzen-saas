@@ -12,7 +12,7 @@ import {
   Trash2,
   Upload,
   X,
-} from 'lucide-react';
+} from './icons';
 import type {
   UploadedDocument,
   UploadedPhoto,

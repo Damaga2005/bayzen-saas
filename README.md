@@ -99,7 +99,7 @@ Solo se integran GLB con licencia comercialmente utilizable (CC BY/CC0 o equival
 
 - **Frontend**: React 19 + TypeScript + Vite 8 + Tailwind CSS v4
 - **3D / WebGL**: Three.js (`GLTFLoader`, `DRACOLoader`, `MeshoptDecoder`, `OrbitControls`, `PMREMGenerator`)
-- **Iconografía**: Lucide React
+- **Iconografía**: HugeIcons (`@hugeicons/react` + `@hugeicons/core-free-icons`, trazo 1.5) vía adaptador `src/components/icons.tsx`
 - **Tests**: Vitest + Testing Library (147 casos: finanzas, VIN, sync, catálogo, componentes e i18n) · **Lint**: oxlint · **CI**: GitHub Actions (test/lint/build) + Lighthouse informativo · **PWA**: manifest + HTML único (`vite-plugin-singlefile`)
 
 ## Scripts

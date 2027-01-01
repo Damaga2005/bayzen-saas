@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from './icons';
 import type { CarModelSpec, VehicleJob } from '../types/workshop';
 import { COMMON_DTC_PRESETS } from '../utils/workshopUtils';
 import { translate, type Lang, type UiKey } from '../i18n';

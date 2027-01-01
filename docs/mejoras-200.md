@@ -588,3 +588,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
   - Cifras clave del Panel con texto degradado (text-shine-gradient); secciones de flujo y gráfico con spotlight-card + onSpotlightMove (ya existía en BrandPanel).
   - Iconografía: se mantiene Lucide (trazo fino tipo hugeicons); no se importa librería de iconos nueva.
 - Verificado por CDP a 2560px: overflow 0 en Panel y Estudio (detectado y corregido un desborde de 165px del aurora), captura revisada.
+
+## Tanda 41 (iconos HugeIcons en toda la app)
+
+- Migración completa lucide-react -> @hugeicons/react + @hugeicons/core-free-icons (set gratuito) tras adaptador src/components/icons.tsx (trazo 1.5, mismos nombres de exportación: el JSX no cambia).
+- Sustituciones con más significado: MessageCircle -> WhatsApp, Box/Package (kit 3D) -> Cube, Package (Almacén) -> Garage, y glyph CoinsEuro junto a la etiqueta de moneda en Ajustes.
+- Exportados y disponibles glyphs automotrices sin equivalente Lucide: Car02, Steering, Tire, PaintBrush01, DashboardSpeed01, BatteryCharging01, FolderSync, CloudUpload, Invoice03, EuroCircle.
+- lucide-react desinstalado (0 referencias en src). Verificado: tsc limpio, 147/147 tests, lint 0, build:all; CDP a 2560px con capturas de Taller y Ajustes (iconos renderizando, overflow 0 en Almacén).

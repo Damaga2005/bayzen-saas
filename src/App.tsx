@@ -18,7 +18,7 @@ import {
   Trash2,
   Wrench,
   X,
-} from 'lucide-react';
+} from './components/icons';
 import { AddVehicleModal } from './components/AddVehicleModal';
 import { ClientPortalModal } from './components/ClientPortalModal';
 const DiagnosticsProPanel = React.lazy(() =>

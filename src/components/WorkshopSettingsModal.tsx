@@ -4,8 +4,8 @@ import {
   RotateCcw,
   Settings,
   Sun,
-  X,
-} from 'lucide-react';
+  X, CoinsEuro,
+} from './icons';
 import type { WorkshopSettings } from '../types/workshop';
 import { useFocusTrap } from '../utils/useFocusTrap';
 import { translate, type Lang, type UiKey } from '../i18n';
@@ -176,6 +176,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
+                    <CoinsEuro className="w-3.5 h-3.5 inline -mt-0.5 mr-1" aria-hidden="true" />
                     {t('set.currency')}
                   </label>
                   <select

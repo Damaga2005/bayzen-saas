@@ -1,5 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Plus, Search } from 'lucide-react';
+import { ExternalLink, Plus, Search } from './icons';
 import { BRAND_PACKS, getBrandPackById } from '../data/carPacks';
 import { translate, type Lang, type UiKey } from '../i18n';
 import { formatEUR } from '../utils/workshopUtils';

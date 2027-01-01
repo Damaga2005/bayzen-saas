@@ -16,7 +16,7 @@ import {
   User,
   Wrench,
   X,
-} from 'lucide-react';
+} from './icons';
 import { BRAND_PACKS, getBrandPackById, getCarModelById } from '../data/carPacks';
 import { decodeVin, formatEUR } from '../utils/workshopUtils';
 import { ResolvedImage } from './ResolvedImage';

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Wrench } from 'lucide-react';
+import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Wrench } from './icons';
 import type { BrandPack, CarModelSpec, OemSparePart, VehicleJob } from '../types/workshop';
 import { formatEUR } from '../utils/workshopUtils';
 import { BrandLogo } from './BrandLogo';
