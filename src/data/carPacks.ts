@@ -117,10 +117,12 @@ const EXACT_MISMATCH_BLOCKLIST = new Set<string>([
 
 // Externally sourced exact GLBs for hand-crafted models whose placeholder file in the
 // main CDN repo is a different car. Attribution: Tesla Model Y 2025 by joyemeng
-// (Sketchfab), CC BY 4.0, via omribenami/ha-tesla-dashboard (modified).
+// (Sketchfab), CC BY 4.0, via omribenami/ha-tesla-dashboard (modified);
+// Mazda RX-7 by IvOfficial (Poly Pizza), CC-BY 3.0, https://poly.pizza/m/SnIoWlh7S2
 const GLB_OVERRIDES: Record<string, string> = {
   'tesla-model-y':
     'https://raw.githubusercontent.com/omribenami/ha-tesla-dashboard/main/dist/model_y_2025.glb',
+  'glb-mazda-rx-7': 'https://static.poly.pizza/69f2fddf-f111-4baf-93be-24ba26111602.glb',
 };
 
 function computeExactGlbMatch(m: CarModelSpec): boolean {
@@ -232,7 +234,24 @@ function dedupeBrandPacks(packs: BrandPack[]): BrandPack[] {
   return [...byId.values()];
 }
 
-export const BRAND_PACKS: BrandPack[] = dedupeBrandPacks(ALL_PACKS_WITH_DUPES);
+const BRAND_PACKS_BASE: BrandPack[] = dedupeBrandPacks(ALL_PACKS_WITH_DUPES);
+
+// GLB_OVERRIDES must also hit manifest auto-models (merged after the base pass),
+// e.g. glb-mazda-rx-7 whose CDN file has broken grounding. Re-apply on the final list.
+export const BRAND_PACKS: BrandPack[] = BRAND_PACKS_BASE.map((pack) => ({
+  ...pack,
+  models: pack.models.map((rawM) => {
+    let m = GLB_OVERRIDES[rawM.id]
+      ? { ...rawM, glbUrl: GLB_OVERRIDES[rawM.id], hasExactGlb: true }
+      : rawM;
+    // Some source entries carry an empty variants list (e.g. lotus-emira);
+    // treat it as missing so every model offers its series variants.
+    if (!m.oem.variants || m.oem.variants.length === 0) {
+      m = { ...m, oem: { ...m.oem, variants: buildVariantsForModel(m) } };
+    }
+    return m;
+  }),
+}));
 
 export const ALL_CAR_MODELS: CarModelSpec[] = BRAND_PACKS.flatMap((p) => p.models);
 

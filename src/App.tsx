@@ -23,11 +23,14 @@ import { ClientPortalModal } from './components/ClientPortalModal';
 import { DiagnosticsProPanel } from './components/DiagnosticsProPanel';
 import { OemPartsWorkspace } from './components/OemPartsWorkspace';
 import { SecondaryViews } from './components/SecondaryViews';
-import { BrandPanel } from './components/BrandPanel';
+const BrandPanel = React.lazy(() =>
+  import('./components/BrandPanel').then((m) => ({ default: m.BrandPanel }))
+);
 import { Studio3DWorkspace } from './components/Studio3DWorkspace';
 import { VehicleDossierPanel } from './components/VehicleDossierPanel';
 import { WorkshopSettingsModal } from './components/WorkshopSettingsModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LANGS, LANG_LABELS, detectLang, saveLang, translate, type Lang, type UiKey } from './i18n';
 const InventoryWorkspace = React.lazy(() =>
   import('./components/InventoryWorkspace').then((m) => ({ default: m.InventoryWorkspace }))
 );
@@ -209,6 +212,11 @@ export function App() {
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [portalJobId, setPortalJobId] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [lang, setLang] = useState<Lang>(() => detectLang());
+  const t = (key: UiKey) => translate(lang, key);
+  useEffect(() => {
+    saveLang(lang);
+  }, [lang]);
   const [addingItem, setAddingItem] = useState(false);
   const [newItemName, setNewItemName] = useState('');
   const [newItemPrice, setNewItemPrice] = useState('95');
@@ -460,7 +468,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'bayzen-copia.json';
+    a.download = `bayzen-copia-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     notify('Copia exportada en JSON');
@@ -924,7 +932,7 @@ export function App() {
                 onClick={() => goNav(-1)}
                 disabled={navHist.index <= 0}
                 aria-label="Atrás"
-                title="Volver a la pestaña anterior"
+                title={t('nav.back')}
                 className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-8 min-h-8 inline-flex items-center justify-center"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -934,7 +942,7 @@ export function App() {
                 onClick={() => goNav(1)}
                 disabled={navHist.index >= navHist.stack.length - 1}
                 aria-label="Adelante"
-                title="Avanzar a la pestaña siguiente"
+                title={t('nav.forward')}
                 className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-8 min-h-8 inline-flex items-center justify-center"
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -967,15 +975,15 @@ export function App() {
             </select>
           </div>
 
-          <nav aria-label="Navegación principal" className="no-scrollbar flex items-center gap-1 h-full overflow-x-auto">
+          <nav aria-label={t('nav.aria')} className="no-scrollbar flex items-center gap-1 h-full overflow-x-auto">
             {(
               [
-                { id: 'overview', label: 'Panel' },
-                { id: 'boxes', label: 'Taller' },
-                { id: 'oem', label: 'Recambios OEM' },
-                { id: 'inventory', label: 'Almacén' },
-                { id: 'schedule', label: 'Agenda' },
-                { id: 'studio3d', label: 'Estudio 3D' },
+                { id: 'overview', label: t('nav.overview') },
+                { id: 'boxes', label: t('nav.boxes') },
+                { id: 'oem', label: t('nav.oem') },
+                { id: 'inventory', label: t('nav.inventory') },
+                { id: 'schedule', label: t('nav.schedule') },
+                { id: 'studio3d', label: t('nav.studio3d') },
               ] as const
             ).map((nav) => {
               const active = activeTab === nav.id;
@@ -1008,13 +1016,26 @@ export function App() {
             className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-layer-2)] transition-colors"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            Nueva entrada
+            {t('action.newEntry')}
           </button>
+          <select
+            aria-label={t('action.language')}
+            title={t('action.language')}
+            value={lang}
+            onChange={(e) => setLang(e.target.value as Lang)}
+            className="h-8 px-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] text-[var(--ink-secondary)] text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            {LANGS.map((l) => (
+              <option key={l} value={l}>
+                {LANG_LABELS[l]}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={() => setShowSettings(true)}
             className="spring-btn p-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] transition-colors"
-            title="Configuración del taller"
+            title={t('action.settings')}
           >
             <Settings className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -1024,6 +1045,7 @@ export function App() {
       {/* MAIN CONTENT */}
       {selectedBrandPack ? (
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
+          <React.Suspense fallback={<div className="bento-tile p-5 h-96 animate-pulse" aria-hidden="true" aria-busy="true" />}>
           <BrandPanel
             pack={selectedBrandPack}
             jobs={jobs}
@@ -1040,6 +1062,7 @@ export function App() {
             }}
             onAddPartToOrder={handleAddOemPartToActiveOrder}
           />
+          </React.Suspense>
         </main>
       ) : activeTab === 'studio3d' ? (
         <main id="main-content" tabIndex={-1} className="flex-1 w-full p-4 lg:p-6">
@@ -1989,6 +2012,7 @@ export function App() {
 
       {showSettings && (
         <WorkshopSettingsModal
+          lang={lang}
           settings={settings}
           onSave={(next) => {
             setSettings(next);

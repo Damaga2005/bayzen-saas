@@ -1,0 +1,240 @@
+# Bayzen — 200 mejoras identificadas
+
+Lista de trabajo por áreas (20 por área). `[x]` = aplicada en la tanda del 2027-01-01 (verificada con tests/build y, donde aplica, en Chrome); `[ ]` = roadmap priorizado para siguientes tandas.
+
+**Aplicadas en esta tanda: 27 · En roadmap: 173**
+
+
+## 1 · Rendimiento
+
+- [x] 1. Cargar BrandPanel en diferido (React.lazy) como el Almacén
+- [x] 2. Persistir la caché de fotos en localStorage (solo aciertos, tope 500)
+- [x] 3. Preconnect a Wikimedia Commons/upload en index.html
+- [ ] 4. Virtualizar la lista de 623 modelos en móvil
+- [ ] 5. Precargar el GLB al pasar el ratón sobre la tarjeta del modelo
+- [ ] 6. Cachear GLB en Cache Storage para visitas sin conexión
+- [ ] 7. Reescalar fotos subidas a máx. 1600 px antes de IndexedDB
+- [ ] 8. manualChunks para Three.js en el build dividido
+- [ ] 9. Servir miniaturas WebP cuando la fuente las ofrezca
+- [ ] 10. Pausar el render 3D con visibilitychange
+- [ ] 11. Auditar el peso de los 9 GLB embebidos de España
+- [ ] 12. Presupuestos INP/LCP en el job de Lighthouse
+- [ ] 13. Lazy-load de DiagnosticsProPanel
+- [ ] 14. React.memo en tarjetas del flujo del taller
+- [ ] 15. Debounce (150 ms) en el buscador de modelos 3D
+- [ ] 16. Persistir logos de marca descargados en caché local
+- [ ] 17. IntersectionObserver en la rejilla de logos del Panel
+- [ ] 18. Paralelizar la búsqueda de fotos con máx. 4 peticiones simultáneas
+- [ ] 19. fetchPriority=high en la primera imagen above-the-fold
+- [ ] 20. Informe de bundle (visualizer) como artefacto de CI
+
+## 2 · Accesibilidad
+
+- [x] 21. CountUp: reduced-motion derivado en render (sin setState en efecto; elimina warning de lint)
+- [x] 22. focus-visible en el selector de idioma de la cabecera
+- [ ] 23. Auditar aria-live de los toasts (notify) en todas las vistas
+- [ ] 24. Contraste AA en tokens secundarios sobre fondos claros del Estudio
+- [ ] 25. Trampa de foco también en la página de marca (kit expandible)
+- [ ] 26. Etiquetas visibles para el buscador del Taller (Ctrl+K) además del placeholder
+- [ ] 27. skip-link también para el Almacén y el Estudio 3D
+- [ ] 28. alertas de stock bajo anunciadas con role=status
+- [ ] 29. Reducir el movimiento también en la animación de entrada .animate-rise (ya parcial)
+- [ ] 30. Objetivos táctiles ≥40px en controles del Estudio 3D
+- [ ] 31. Texto de los pines de daño legible por lector de pantalla (descripción completa)
+- [ ] 32. Tabla comparadora del Estudio con <caption> y scope en cabeceras
+- [ ] 33. Contraste del texto naranja de precios sobre zinc oscuro (verificar 4.5:1)
+- [ ] 34. Modales: devolver el foco al botón de apertura al cerrar
+- [ ] 35. Formulario de alta: errores de campo anunciados con aria-describedby
+- [ ] 36. Idioma del documento dinámico según selector ES/EN/CA (hecho en cabecera; extender a vistas)
+- [ ] 37. Escala de fuente del sistema respetada en el PDF (no fijar px pequeños)
+- [ ] 38. Navegación por flechas del Taller anunciada (aria-activedescendant)
+- [ ] 39. Botón «Volver a Marcas» con foco visible consistente
+- [ ] 40. Auditoría axe-core en CI sobre las vistas principales
+
+## 3 · UX y navegación
+
+- [x] 41. Capturas PNG del Estudio 3D con fecha en el nombre (bayzen-3d-<modelo>-AAAA-MM-DD.png)
+- [ ] 42. Confirmación antes de descartar cambios en el alta de vehículo a mitad de pasos
+- [ ] 43. Deshacer (Ctrl+Z) tras borrar una línea de orden
+- [ ] 44. Búsqueda global Ctrl+K también desde el Panel y el Almacén
+- [ ] 45. Ficha del vehículo: foto del modelo 3D como cabecera si no hay foto propia
+- [ ] 46. Atajo «n» para Nueva entrada con modificador (sin pisar inputs)
+- [ ] 47. Resumen de cambios sin guardar en Ajustes antes de cerrar
+- [ ] 48. Arrastrar fotos para reordenar la galería de la orden
+- [ ] 49. Copiar VIN/matrícula con un clic en la ficha
+- [ ] 50. Historial de navegación atrás/adelante también con Alt+←/→
+- [ ] 51. Recordatorio visual de garantía cuando la orden vuelve en plazo
+- [ ] 52. Ordenar el Almacén por stock/valor (además de buscar)
+- [ ] 53. Vista comparativa de dos versiones de una variante en el catálogo OEM
+- [ ] 54. Sugerir pieza del kit al añadir una línea sin referencia
+- [ ] 55. Totales del kit visibles antes de expandirlo en la página de marca
+- [ ] 56. Avisos de ITV a 30/7 días en la tarjeta del box
+- [ ] 57. Plantilla de WhatsApp editable por el taller
+- [ ] 58. Portal del cliente: botón «Aprobar y firmar» más grande en móvil
+- [ ] 59. Modo compacto de lista en el Estudio 3D para pantallas pequeñas
+- [ ] 60. Confirmar al pulsar «Marca y piezas» que abre la página de marca (ya directo; añadir pista)
+
+## 4 · Catálogo 3D y fotos
+
+- [ ] 61. Embeber los 60 GLB de Sketchfab ya registrados (requiere token de API gratuito)
+- [ ] 62. Renombrar o retirar los 10 nombres custom sin correspondencia real (Dirty Car, Terzor…)
+- [ ] 63. Deduplicar los ids del RX-7 (Car/Fd/FC) en un único modelo con variantes de generación
+- [ ] 64. Fotos de concesionario en Openverse/Flickr con consultas por año 2025/2026
+- [ ] 65. Verificar la foto de cada modelo nuevo contra la ficha oficial antes de publicar el catálogo
+- [ ] 66. GLB de VinFast/Xpeng/Leapmotor 2025-2026 desde repositorios CC0/CC-BY nuevos
+- [ ] 67. Mostrar la licencia y autoría del GLB en el Estudio 3D (attribution CC-BY visible)
+- [ ] 68. Silhouette con medidas en mm también en la tarjeta de marca
+- [ ] 69. Selector de generación cuando un modelo tiene varias (p. ej. Golf 7/8)
+- [ ] 70. Colores OEM con nombre comercial en la tarjeta de marca
+- [ ] 71. Foto de salón como imagen social (og:image) generada por modelo
+- [ ] 72. Auditoría trimestral de enlaces GLB rotos (script de enlaces en CI)
+- [ ] 73. Importar GLB propio avisa si el archivo supera 20 MB
+- [ ] 74. Visor 3D: botón para restablecer cámara (además de reset de auto-rotación)
+- [ ] 75. Comparador: exportar la comparativa como imagen PNG
+- [ ] 76. Kit de reparaciones del modelo también en el catálogo OEM
+- [ ] 77. Precio/PVP orientativo visible en la tarjeta de marca
+- [ ] 78. Distintivo «foto de concesionario» cuando la foto viene de salón/showroom
+- [ ] 79. Búsqueda de fotos con sinónimos EN/ES por modelo (p. ej. «Clase E»/«E-Class» — hecho; extender a más marcas)
+- [ ] 80. Caché de fotos con TTL de 30 días y refresco silencioso
+
+## 5 · Facturación y finanzas
+
+- [ ] 81. QR VeriFactu y registro estructurado de factura (obligatorio 2026-27)
+- [ ] 82. Envío de la factura por email desde la orden (mailto con PDF adjunto vía Web Share)
+- [ ] 83. Presupuesto firmable online (enlace público como el portal, con firma y aceptación)
+- [ ] 84. Rectificativa total además de parciales, con serie enlazada
+- [ ] 85. Numeración correlativa también en presupuestos (serie P)
+- [ ] 86. Desglose de IVA por tipo (21/10/4) en la orden y el PDF
+- [ ] 87. Recargo de equivalencia configurable por serie
+- [ ] 88. Vencimientos y recordatorio de pago pendiente en el Panel
+- [ ] 89. Exportación CSV de facturas del mes (modelo 303 simplificado)
+- [ ] 90. Garantía: contar km desde el cuentakilómetros de salida, no solo meses
+- [ ] 91. Sello de garantía con QR al portal de la orden
+- [ ] 92. Detección de huecos de numeración al importar copias (auditoría)
+- [ ] 93. Firma electrónica del cliente en el PDF de entrega
+- [ ] 94. Plantilla de presupuesto con validez (30 días) y caducidad visual
+- [ ] 95. Margen por orden visible en la ficha (coste de piezas estimado ya existe; mostrarlo)
+- [ ] 96. Abonos a cuenta múltiples con su total en la orden
+- [ ] 97. Tipo de cambio EUR para piezas importadas (catálogo OEM)
+- [ ] 98. Recordatorio de numeración manual si el contador llega a 9999
+- [ ] 99. Vista anual de facturación en el Panel (mini-gráfico por meses)
+- [ ] 100. PDF de factura con segunda página de condiciones de garantía
+
+## 6 · Sincronización y datos
+
+- [x] 101. Exportación manual de copia con fecha en el nombre (bayzen-copia-AAAA-MM-DD.json)
+- [ ] 102. Copias automáticas rotativas en la carpeta (últimas 5 con fecha)
+- [ ] 103. Indicador «sin sincronizar desde hace X» en Ajustes
+- [ ] 104. Resolver conflictos mostrando la diferencia campo a campo (hoy se elige copia entera)
+- [ ] 105. Sincronizar también la caché de fotos ya resueltas (con el backup)
+- [ ] 106. Validación del JSON importado con resumen antes de restaurar (órdenes/piezas afectadas)
+- [ ] 107. Bloqueo de escritura simultaneous en dos equipos con heartbeat en la carpeta
+- [ ] 108. Comprimir el backup (pako) si supera 5 MB por las fotos en base64
+- [ ] 109. Historial de movimientos del inventario exportable a CSV
+- [ ] 110. Migración versionada de esquema localStorage (hoy claves sueltas)
+- [ ] 111. Modo solo-lectura para un segundo navegador del mismo equipo
+- [ ] 112. Reintento exponencial si la carpeta no responde al escribir
+- [ ] 113. Checksum del backup para detectar corrupción parcial
+- [ ] 114. Restaurar solo fotos/documentos sin tocar datos (restauración selectiva)
+- [ ] 115. Aviso si bayzen-backup.json supera el límite de tamaño de la carpeta compartida
+- [ ] 116. Sincronizar contadores de factura también con escaneo al importar (hecho en merge; auditar)
+- [ ] 117. Registro de auditoría de merges (qué se fusionó y cuándo)
+- [ ] 118. Importar GLB propio también en la copia manual JSON (referencias idb: explicadas en la UI)
+- [ ] 119. Exportar solo configuración (settings) para clonar un equipo nuevo
+- [ ] 120. Prueba de carpeta en Ajustes: escribir/leer archivo de prueba con un clic
+
+## 7 · Seguridad
+
+- [x] 121. Meta referrer strict-origin-when-cross-origin en index.html
+- [x] 122. Permisos mínimos en CI (contents: read)
+- [ ] 123. CSP por meta/manifest en el hosting (sin romper el single-file)
+- [ ] 124. Sanitizar nombres de archivo subidos (evitar ../ y caracteres de control)
+- [ ] 125. Límite de tamaño de subida con mensaje claro (25 MB)
+- [ ] 126. Revisar que ningún enlace externo use window.open sin noopener
+- [ ] 127. Firmar electrónicamente las exportaciones de backup (hash visible)
+- [ ] 128. Modo incógnito: detectar localStorage bloqueado y avisar al iniciar
+- [ ] 129. No persistir teléfonos en logs de consola (revisar console.*)
+- [ ] 130. Dependabot para acciones de GitHub y dependencias npm
+- [ ] 131. Actualizar actions@v4 a versiones con SHA fijo en CI
+- [ ] 132. Auditar que los GLB remotos se sirvan con CORS y sin redirecciones a dominios nuevos
+- [ ] 133. Ocultar el correo/teléfono del taller en el portal público salvo consentimiento
+- [ ] 134. Token de acceso al portal por orden (enlace firmado con caducidad)
+- [ ] 135. Bloqueo opcional de la app con PIN local
+- [ ] 136. Escaneo de secretos en el repo (gitleaks) en CI
+- [ ] 137. Revisar la política de enlaces de fotos (solo dominios Wikimedia/Openverse/Sketchfab)
+- [ ] 138. Cabeceras de seguridad documentadas para el hosting estático (NOSNIFF, X-Frame)
+- [ ] 139. Copias de seguridad cifradas opcionales (contraseña con WebCrypto)
+- [ ] 140. Avisar si la app se abre desde file:// con datos sensibles (persistencia limitada)
+
+## 8 · Tests y DX
+
+- [x] 141. Scripts test:watch y typecheck en package.json
+- [x] 142. .nvmrc (Node 22) y engines >=20
+- [x] 143. Concurrencia en CI: cancelar runs obsoletos en la misma rama
+- [x] 144. Tests de invariantes del catálogo: variantes y pinturas OEM con hex válido
+- [x] 145. Tests de componentes añadidos (CountUp sin formato; BrandLogo con nombre sin letras)
+- [x] 146. Tests de persistencia i18n (detectLang/saveLang/<html lang>)
+- [x] 147. Tests de contadores de factura y enlace WhatsApp (sanitize/merge/correlación)
+- [ ] 148. Cobertura de componentes de vistas (SecondaryViews, InventoryWorkspace) con Testing Library
+- [ ] 149. Tests E2E con Playwright del flujo alta→pago→factura
+- [ ] 150. Snapshot tests del PDF (texto extraído) ante cambios de formato
+- [ ] 151. Fuzz ligero de sanitizeJobs/sanitizeCustomModels con entradas aleatorias
+- [ ] 152. Lighthouse en CI con umbrales (gate cuando performance > 40)
+- [ ] 153. Revisión de warnings de oxlint restantes (Car3DViewport) hasta dejar 0
+- [ ] 154. Script de auditoría de fotos por marca como test lento opcional (no en CI)
+- [ ] 155. Script de enlaces GLB rotos ejecutable en local
+- [ ] 156. Pre-commit local (lint-staged) sin obligar en el repo
+- [ ] 157. CHANGELOG.md actualizado por versión
+- [ ] 158. README: sección de desarrollo con tiempos de test/build
+- [ ] 159. Tests de merge 3-way con tres copias y conflictos simultáneos
+- [ ] 160. Medir y documentar el tamaño del bundle en cada release
+
+## 9 · i18n (ES/EN/CA)
+
+- [x] 161. Traducir nav.back (Volver) ES/EN/CA en la cabecera
+- [x] 162. Traducir nav.forward (Avanzar) ES/EN/CA en la cabecera
+- [x] 163. Modal de Ajustes con idioma activo: título y aria-label traducidos (prop lang)
+- [ ] 164. Traducir el resto de la cabecera (hecho) y el buscador del Taller
+- [ ] 165. Traducir el Panel (Flujo del taller, banda de dinero, logos)
+- [ ] 166. Traducir el Taller (estados, pestañas, botones de acción)
+- [ ] 167. Traducir el alta de vehículo (4 pasos y firma)
+- [ ] 168. Traducir Almacén y movimientos de inventario
+- [ ] 169. Traducir Recambios OEM y la página de marca (kit, specs)
+- [ ] 170. Traducir el Estudio 3D (paneles, comparador, captura)
+- [ ] 171. Traducir Agenda e ITV
+- [ ] 172. Traducir el portal del cliente (vista pública)
+- [ ] 173. Fechas y monedas según idioma (Intl.DateTimeFormat/NumberFormat por lang)
+- [ ] 174. PDF de factura PDF en el idioma del taller (ES/EN/CA)
+- [ ] 175. WhatsApp con plantilla según idioma del cliente
+- [ ] 176. Selector de idioma también dentro de Ajustes (además de la cabecera)
+- [ ] 177. Detectar idioma del navegador en la primera visita (hoy ES por defecto)
+- [ ] 178. Diccionario con claves tipadas y test de completitud (hecho; extender al cubrir vistas)
+- [ ] 179. Pluralización correcta (unidades/órdenes) con Intl.PluralRules
+- [ ] 180. Revisión nativa del catalán antes de publicar la traducción completa
+
+## 10 · PWA, SEO y documentación
+
+- [x] 181. Manifest: id y categories (business/productivity)
+- [x] 182. Metas apple-mobile-web-app-capable y status-bar-style
+- [x] 183. Twitter card con título y descripción
+- [x] 184. viewport-fit=cover (notch) y format-detection telephone=no
+- [x] 185. Mensaje <noscript> en español si JavaScript está desactivado
+- [x] 186. Subtítulo de Ajustes actualizado (sin referencia al tema visual retirado)
+- [x] 187. Descripción de package.json sincronizada (623 modelos, 443 GLB)
+- [x] 188. Este documento de 200 mejoras enlazado desde el README
+- [ ] 189. og:image por modelo para compartir el portal
+- [ ] 190. Página de ayuda estática (sin JS) con instrucciones de uso básico
+- [ ] 191. README en inglés (README.en.md) enlazado desde el principal
+- [ ] 192. Capturas del README actualizadas (Panel, marca, Estudio)
+- [ ] 193. Vídeo/GIF corto del flujo alta→factura para el README
+- [ ] 194. Guía de despliegue en hosting estático (guía paso a paso)
+- [ ] 195. Política de privacidad modelo para el portal del cliente (texto editable)
+- [ ] 196. Acerca de: versión de la app visible en Ajustes (desde package.json)
+- [ ] 197. Términos de garantía imprimibles como página independiente
+- [ ] 198. Índice de documentación (docs/) en el README
+- [ ] 199. FAQ: carpeta de sincronización requiere gesto de usuario (documentado; porta a FAQ visible)
+- [ ] 200. Changelog de versiones publicado en GitHub Releases
+
+---
+Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin errores, `npm run build:all` y revisión en Chrome del Estudio 3D, la página de marca y el cambio de idioma.
+

@@ -20,7 +20,37 @@ const statusLabel = (s: VehicleJob['status']) =>
   s === 'ready' ? 'Listo' : s === 'waiting_parts' ? 'Faltan piezas' : 'En box';
 
 // Photo cache per model id (null = no real photo found for this model).
+// Positive hits persist in localStorage so revisiting a brand does not
+// re-hammer the photo APIs; nulls are never persisted (a transient 429
+// must not condemn a model for good).
+const PHOTO_CACHE_KEY = 'bayzen-photo-cache-v1';
+const PHOTO_CACHE_MAX = 500;
 const previewCache = new Map<string, string | null>();
+try {
+  const raw = window.localStorage.getItem(PHOTO_CACHE_KEY);
+  const parsed = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  for (const [k, v] of Object.entries(parsed)) {
+    if (typeof v === 'string') previewCache.set(k, v);
+  }
+} catch {
+  /* first visit or storage unavailable */
+}
+function cachePreview(id: string, url: string | null): void {
+  previewCache.set(id, url);
+  if (!url) return;
+  try {
+    while (previewCache.size > PHOTO_CACHE_MAX) {
+      const oldest = previewCache.keys().next().value;
+      if (oldest === undefined) break;
+      previewCache.delete(oldest);
+    }
+    const hits: Record<string, string> = {};
+    for (const [k, v] of previewCache) if (v) hits[k] = v;
+    window.localStorage.setItem(PHOTO_CACHE_KEY, JSON.stringify(hits));
+  } catch {
+    /* storage full/unavailable: in-memory cache still applies */
+  }
+}
 
 /**
  * Real photo of the exact model: Wikimedia Commons photo search with strict
@@ -129,7 +159,7 @@ async function loadRealPhoto(model: CarModelSpec): Promise<string | null> {
   if (cached !== undefined) return cached;
   const override = MODEL_PHOTO_OVERRIDES[model.id];
   if (override) {
-    previewCache.set(model.id, override);
+    cachePreview(model.id, override);
     return override;
   }
   const core = model.modelName
@@ -405,7 +435,7 @@ async function loadRealPhoto(model: CarModelSpec): Promise<string | null> {
     }
   }
 
-  if (result) previewCache.set(model.id, result);
+  if (result) cachePreview(model.id, result);
   return result;
 }
 

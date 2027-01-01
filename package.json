@@ -2,7 +2,10 @@
   "name": "bayzen-saas",
   "private": true,
   "version": "1.0.0",
-  "description": "Bayzen — SaaS de taller sin backend: órdenes, inventario, facturación correlativa con garantía y rectificativas, sincronización por carpeta compartida, portal del cliente y Estudio 3D con 569 modelos (WebGL).",
+  "description": "Bayzen — SaaS de taller sin backend: órdenes, inventario por compatibilidad, facturación correlativa con garantía y rectificativas, sincronización por carpeta compartida, portal del cliente, página de marca con fotos reales y Estudio 3D (72 marcas, 623 modelos, 443 GLB verificados). ES/EN/CA.",
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +13,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b",
     "build:single": "vite build --mode single",
     "build:all": "vite build && vite build --mode single && node --input-type=commonjs -e \"require('fs').copyFileSync('dist/index.html','dist/bayzen.html')\""
   },
@@ -23,10 +28,12 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
     "oxlint": "^1.98.0",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",

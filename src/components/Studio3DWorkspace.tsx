@@ -153,7 +153,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
     if (!dataUrl) return;
     const link = document.createElement('a');
     link.href = dataUrl;
-    link.download = `bayzen-3d-${activeModel.id}.png`;
+    link.download = `bayzen-3d-${activeModel.id}-${new Date().toISOString().slice(0, 10)}.png`;
     link.click();
     onNotify(`Captura 3D guardada: ${activeModel.brandName} ${activeModel.modelName}`);
   };

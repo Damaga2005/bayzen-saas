@@ -9,13 +9,14 @@ interface CountUpProps {
 
 /** react-bits CountUp pattern, native: rAF tween with ease-out to the target. */
 export const CountUp: React.FC<CountUpProps> = ({ value, format, durationMs = 800, className }) => {
+  const [reduced] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
   const [display, setDisplay] = useState(0);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced || !Number.isFinite(value)) {
-      setDisplay(value);
       return;
     }
     const start = performance.now();
@@ -29,9 +30,10 @@ export const CountUp: React.FC<CountUpProps> = ({ value, format, durationMs = 80
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [value, durationMs]);
+  }, [value, durationMs, reduced]);
 
-  const text = format ? format(display) : display.toLocaleString('es-ES', { maximumFractionDigits: 2 });
+  const shown = reduced || !Number.isFinite(value) ? value : display;
+  const text = format ? format(shown) : shown.toLocaleString('es-ES', { maximumFractionDigits: 2 });
   return (
     <span className={className} aria-label={format ? format(value) : undefined}>
       {text}

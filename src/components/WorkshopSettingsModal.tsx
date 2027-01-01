@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { WorkshopSettings } from '../types/workshop';
 import { useFocusTrap } from '../utils/useFocusTrap';
+import { translate, type Lang } from '../i18n';
 
 interface WorkshopSettingsModalProps {
   settings: WorkshopSettings;
@@ -25,6 +26,7 @@ interface WorkshopSettingsModalProps {
   onResolveSyncRemote?: () => void;
   onExportBackupJson?: () => void;
   onImportBackupJson?: (file: File) => void;
+  lang?: Lang;
 }
 
 export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
@@ -43,14 +45,16 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
   onResolveSyncRemote,
   onExportBackupJson,
   onImportBackupJson,
+  lang = 'es',
 }) => {
+  const settingsTitle = translate(lang, 'action.settings');
   const [draft, setDraft] = useState<WorkshopSettings>(settings);
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
   const [newMember, setNewMember] = useState({ name: '', role: '' });
 
   return (
     <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
-      <div ref={trapRef} role="dialog" aria-modal="true" aria-label="Configuración del taller" onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl border border-[#E9E4DC] shadow-2xl w-full max-w-3xl max-h-[88vh] overflow-hidden flex flex-col">
+      <div ref={trapRef} role="dialog" aria-modal="true" aria-label={settingsTitle} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl border border-[#E9E4DC] shadow-2xl w-full max-w-3xl max-h-[88vh] overflow-hidden flex flex-col">
         <div className="px-5 py-4 border-b border-[#EAE5DC] flex items-center justify-between bg-[#FAF8F5]">
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-xl bg-[#C84B24] text-white flex items-center justify-center">
@@ -58,10 +62,10 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
             </span>
             <div>
               <h2 className="font-display font-bold text-sm text-[#1A1918]">
-                Configuración del taller
+                {settingsTitle}
               </h2>
               <p className="text-[11px] text-[#76716A]">
-                Datos fiscales para PDFs, tarifa €/hora, IVA, serie de factura y tema visual
+                Datos fiscales para PDFs, tarifa €/hora, IVA, serie de factura, personal y sincronización
               </p>
             </div>
           </div>

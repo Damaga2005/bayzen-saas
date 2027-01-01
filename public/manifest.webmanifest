@@ -3,6 +3,8 @@
   "short_name": "Bayzen",
   "description": "Gestión de taller mecánico: órdenes, inventario, facturación correlativa con garantía, portal del cliente, sincronización por carpeta y estudio 3D.",
   "lang": "es",
+  "id": ".",
+  "categories": ["business", "productivity"],
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

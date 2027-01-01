@@ -148,3 +148,4 @@ src/
 - 180 de 623 modelos se muestran como silueta a escala por no existir GLB con licencia libre utilizable (60 más localizados en Sketchfab a la espera de token de API).
 - Las traducciones EN/CA cubren la cabecera; las vistas interiores siguen en español.
 - Un solo navegador por equipo: no hay multiusuario en tiempo real (la carpeta compartida hace de «servidor»).
+- Roadmap: **`docs/mejoras-200.md`** lista 200 mejoras identificadas por área; las aplicadas en cada tanda quedan marcadas.
