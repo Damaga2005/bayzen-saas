@@ -614,3 +614,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
   - Equipamiento destacado deduplicado, colores OEM con muestra, kit de recambios con alta a la orden y compra oficial.
   - Seccion Fuente oficial del fabricante con los enlaces oficiales de la marca (portal/catalogo/RMI) registrados en el catalogo.
 - i18n ES/EN/CA (16 claves brand.spec*). Verificado por CDP: VW desde Panel, modal del Golf 8 con 5 variantes y enlaces oficiales (volkswagen.es, erwin, partslink24), cierre con Escape, overflow 0 a 2560 y 390px, capturas revisadas.
+
+## Tanda 44 (piezas propias en el kit de cada coche)
+
+- Kit de reparaciones por coche (tarjeta y ficha tecnica): formulario para anadir pieza propia (nombre, referencia opcional, precio y categoria), persistida por modelo en localStorage (bayzen_custom_kit_v1), con distintivo Pieza propia, alta a la orden activa y boton de quitar del kit.
+- Las piezas propias se convierten a OemSparePart al anadirlas (proveedor Personalizado) y conviven con las del catalogo OEM.
+- i18n ES/EN/CA (8 claves brand.kit*). Verificado por CDP: alta en tarjeta (Pastillas ceramicas PC-001 89,50 EUR), persistencia tras recargar, borrado, y alta desde la ficha tecnica.

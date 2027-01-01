@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Wrench, X } from './icons';
+import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Trash2, Wrench, X } from './icons';
 import type { BrandPack, CarModelSpec, OemSparePart, VehicleJob } from '../types/workshop';
 import { formatEUR } from '../utils/workshopUtils';
 import { BrandLogo } from './BrandLogo';
@@ -467,6 +467,168 @@ function throttleOpenverse<T>(query: string, fn: (q: string) => Promise<T>): Pro
   return result;
 }
 
+
+/** A part the workshop adds to a specific car's kit (kept per model, persisted locally). */
+export interface CustomKitPart {
+  id: string;
+  name: string;
+  oemCode: string;
+  priceEur: number;
+  category: OemSparePart['category'];
+}
+
+const LS_CUSTOM_KIT_KEY = 'bayzen_custom_kit_v1';
+const KIT_CATEGORIES: OemSparePart['category'][] = [
+  'Frenos',
+  'Filtros & Aceite',
+  'Suspensión',
+  'Carrocería & Óptica',
+  'Batería & EV',
+  'Distribución & Motor',
+];
+
+function loadCustomKit(): Record<string, CustomKitPart[]> {
+  try {
+    const raw = localStorage.getItem(LS_CUSTOM_KIT_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, CustomKitPart[]>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: Record<string, CustomKitPart[]> = {};
+    for (const [modelId, parts] of Object.entries(parsed)) {
+      if (Array.isArray(parts)) {
+        out[modelId] = parts.filter(
+          (pt) => pt && typeof pt.name === 'string' && typeof pt.id === 'string'
+        );
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function customKitPartToOem(p: CustomKitPart): OemSparePart {
+  return {
+    oemCode: p.oemCode || 'PERSONALIZADO',
+    name: p.name,
+    category: p.category,
+    priceEur: p.priceEur,
+    stockStatus: 'En stock OEM',
+    officialBuyUrl: '',
+    supplierLabel: '',
+    zoneTag: 'A',
+  };
+}
+
+const AddCustomKitPartForm: React.FC<{
+  t: (k: UiKey) => string;
+  onAdd: (p: CustomKitPart) => void;
+}> = ({ t, onAdd }) => {
+  const [name, setName] = useState('');
+  const [refCode, setRefCode] = useState('');
+  const [price, setPrice] = useState('');
+  const [category, setCategory] = useState<OemSparePart['category']>('Frenos');
+  const inputCls =
+    'w-full px-2.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] text-xs text-[var(--ink-primary)] min-h-11';
+  const submit = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const parsedPrice = Number(price.replace(',', '.'));
+    onAdd({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: trimmed,
+      oemCode: refCode.trim() || 'PERSONALIZADO',
+      category,
+      priceEur: Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : 0,
+    });
+    setName('');
+    setRefCode('');
+    setPrice('');
+  };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className="mt-3 rounded-xl border border-dashed border-[var(--border-strong)] p-3 space-y-2"
+    >
+      <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">{t('brand.kitAddOwn')}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="col-span-2">
+          <span className="sr-only">{t('brand.kitOwnName')}</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('brand.kitOwnName')} required className={inputCls} />
+        </label>
+        <label>
+          <span className="sr-only">{t('brand.kitOwnRef')}</span>
+          <input value={refCode} onChange={(e) => setRefCode(e.target.value)} placeholder={t('brand.kitOwnRef')} className={inputCls} />
+        </label>
+        <label>
+          <span className="sr-only">{t('brand.kitOwnPrice')}</span>
+          <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder={t('brand.kitOwnPrice')} className={inputCls} />
+        </label>
+        <label className="col-span-2">
+          <span className="sr-only">{t('brand.kitOwnCategory')}</span>
+          <select value={category} onChange={(e) => setCategory(e.target.value as OemSparePart['category'])} className={inputCls} aria-label={t('brand.kitOwnCategory')}>
+            {KIT_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <button
+        type="submit"
+        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-11 rounded-lg bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-semibold transition-opacity hover:opacity-85 active:scale-[0.98]"
+      >
+        <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {t('brand.kitAddBtn')}
+      </button>
+    </form>
+  );
+};
+
+const CustomKitPartRow: React.FC<{
+  part: CustomKitPart;
+  t: (k: UiKey) => string;
+  lang: Lang;
+  currency: string;
+  exchangeRate: number;
+  onAddToOrder: (part: OemSparePart) => void;
+  onRemove: (id: string) => void;
+}> = ({ part, t, lang, currency, exchangeRate, onAddToOrder, onRemove }) => (
+  <div className="flex items-center gap-2 py-1.5 text-xs">
+    <span className="min-w-0 flex-1">
+      <span className="font-medium text-[var(--ink-primary)] block truncate" title={part.name}>
+        {part.name}{' '}
+        <span className="ml-1 align-middle text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
+          {t('brand.kitCustom')}
+        </span>
+      </span>
+      <span className="font-mono-num text-[var(--ink-muted)]">
+        {part.oemCode} · {part.category} · {formatEUR(part.priceEur, 2, lang, currency, exchangeRate)}
+      </span>
+    </span>
+    <button
+      type="button"
+      onClick={() => onAddToOrder(customKitPartToOem(part))}
+      aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('brand.toActiveOrder')}`}
+      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold transition-opacity hover:opacity-85 active:scale-[0.98] shrink-0"
+    >
+      <Plus className="w-3 h-3" aria-hidden="true" /> {t('oem.addBtn')}
+    </button>
+    <button
+      type="button"
+      onClick={() => onRemove(part.id)}
+      aria-label={`${t('brand.kitRemove')} ${part.name}`}
+      title={t('brand.kitRemove')}
+      className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-red-400 transition-colors shrink-0"
+    >
+      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+    </button>
+  </div>
+);
+
 /** Global page for a brand: every model with photo, specs and its own repair kit. */
 export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOpenJob, onOpenModel3D, onAddPartToOrder, lang = 'es', currency = 'EUR', exchangeRate = 1 }) => {
   const t = (k: UiKey) => translate(lang, k);
@@ -474,6 +636,18 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
   const brandJobs = jobs.filter((j) => modelIds.has(j.modelId));
   const totalExact = pack.models.filter((m) => m.hasExactGlb !== false).length;
   const [expandedKitId, setExpandedKitId] = useState<string | null>(null);
+  const [customKit, setCustomKit] = useState<Record<string, CustomKitPart[]>>(loadCustomKit);
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_CUSTOM_KIT_KEY, JSON.stringify(customKit));
+    } catch {
+      /* ignore */
+    }
+  }, [customKit]);
+  const addCustomKitPart = (modelId: string, part: CustomKitPart) =>
+    setCustomKit((prev) => ({ ...prev, [modelId]: [...(prev[modelId] ?? []), part] }));
+  const removeCustomKitPart = (modelId: string, id: string) =>
+    setCustomKit((prev) => ({ ...prev, [modelId]: (prev[modelId] ?? []).filter((p) => p.id !== id) }));
   const [specModelId, setSpecModelId] = useState<string | null>(null);
   const specModel = specModelId ? pack.models.find((m) => m.id === specModelId) ?? null : null;
 
@@ -743,6 +917,19 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                           </div>
                         ))
                       )}
+                      {(customKit[model.id] ?? []).map((part) => (
+                        <CustomKitPartRow
+                          key={part.id}
+                          part={part}
+                          t={t}
+                          lang={lang}
+                          currency={currency}
+                          exchangeRate={exchangeRate}
+                          onAddToOrder={onAddPartToOrder}
+                          onRemove={(id) => removeCustomKitPart(model.id, id)}
+                        />
+                      ))}
+                      <AddCustomKitPartForm t={t} onAdd={(part) => addCustomKitPart(model.id, part)} />
                     </div>
                   </div>
                 </div>
@@ -970,6 +1157,19 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                     ))}
                   </ul>
                 )}
+                {(customKit[specModel.id] ?? []).map((part) => (
+                  <CustomKitPartRow
+                    key={part.id}
+                    part={part}
+                    t={t}
+                    lang={lang}
+                    currency={currency}
+                    exchangeRate={exchangeRate}
+                    onAddToOrder={onAddPartToOrder}
+                    onRemove={(id) => removeCustomKitPart(specModel.id, id)}
+                  />
+                ))}
+                <AddCustomKitPartForm t={t} onAdd={(part) => addCustomKitPart(specModel.id, part)} />
               </section>
 
               {/* Official manufacturer source */}
