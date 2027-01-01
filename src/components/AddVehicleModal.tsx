@@ -70,6 +70,10 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
     v === 'Mecánica Avanzada' ? t('av.svc0') : v === 'Detailing & PPF' ? t('av.svc1') : v === 'Chapa & Pintura' ? t('av.svc2') : v === 'Preparación EV' ? t('av.svc3') : v;
   const warningLabel = (v: string) =>
     v === 'Desgaste Pastillas' ? t('av.wlPads') : v === 'Presión Neumáticos' ? t('av.wlTire') : v === 'Aviso Servicio' ? t('av.wlService') : v === 'Batería HV / 12V' ? t('av.wlBattery') : v;
+  const photoCatLabel = (v: string) =>
+    v === 'Pieza Dañada' ? t('dos.cat0') : v === 'Pieza Nueva OEM' ? t('dos.cat1') : v === 'Recepción Exterior' ? t('dos.cat2') : v === 'Cuadro / Km' ? t('dos.cat3') : v === 'Antes / Después' ? t('dos.cat4') : v;
+  const docCatLabel = (v: string) =>
+    v === 'Factura Proveedor' ? t('dos.docCat0') : v === 'Albarán Recambios' ? t('dos.docCat1') : v === 'Ficha Técnica / ITV' ? t('dos.docCat2') : v === 'Presupuesto' ? t('dos.docCat3') : v === 'Parte Seguro' ? t('dos.docCat4') : v;
   const inventoryLabel = (v: string) =>
     v === 'Documentación original' ? t('av.inv0') : v === 'Llave antirrobo ruedas' ? t('av.inv1') : v === '2ª Llave' ? t('av.inv2') : v === 'Baliza V16 / Triángulos' ? t('av.inv3') : v === 'Kit pinchazos / Rueda' ? t('av.inv4') : v;
   const trapRef = useFocusTrap<HTMLDivElement>(true, requestClose);
@@ -1043,7 +1047,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 >
                   {PHOTO_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
-                      {t('av.catWord')} {c}
+                      {t('av.catWord')} {photoCatLabel(c)}
                     </option>
                   ))}
                 </select>
@@ -1108,7 +1112,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                   >
                     {DOC_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {docCatLabel(c)}
                       </option>
                     ))}
                   </select>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { ExternalLink, Plus, Search } from 'lucide-react';
 import { BRAND_PACKS, getBrandPackById } from '../data/carPacks';
 import { translate, type Lang, type UiKey } from '../i18n';
@@ -57,6 +57,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
   const [selectedModel, setSelectedModel] = useState<CarModelSpec>(activeModel);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState<number>(0);
   const [partSearch, setPartSearch] = useState('');
+  const deferredPartSearch = useDeferredValue(partSearch);
 
   const { commonBrands, otherBrands } = useMemo(() => {
     const common = PRIORITY_WORKSHOP_BRANDS.map((id) =>
@@ -91,10 +92,14 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
     onSelectModel(m);
   };
 
-  const filteredParts = selectedModel.oem.spareParts.filter((p) =>
-    `${p.oemCode} ${p.name} ${p.category}`
-      .toLowerCase()
-      .includes(partSearch.toLowerCase())
+  const filteredParts = useMemo(
+    () =>
+      selectedModel.oem.spareParts.filter((p) =>
+        `${p.oemCode} ${p.name} ${p.category}`
+          .toLowerCase()
+          .includes(deferredPartSearch.toLowerCase())
+      ),
+    [selectedModel, deferredPartSearch]
   );
 
   return (
@@ -307,7 +312,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                 <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60 hover:bg-[var(--bg-layer-2)] transition-colors">
                   <th scope="col" className="py-3 px-4">Ref. OEM</th>
                   <th scope="col" className="py-3 px-4">{t('oem.thPart')}</th>
-                  <th scope="col" className="py-3 px-4">{t('oem.thAvail')}</th>
+                  <th scope="col" className="py-3 px-4 hidden sm:table-cell">{t('oem.thAvail')}</th>
                   <th scope="col" className="py-3 px-4 text-right">PVP OEM</th>
                   <th scope="col" className="py-3 px-4 text-right">{t('oem.thAction')}</th>
                 </tr>
@@ -322,7 +327,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                       <div className="font-medium text-[var(--ink-primary)]">{part.name}</div>
                       <div className="text-[11px] text-[var(--ink-muted)]">{part.supplierLabel}</div>
                     </td>
-                    <td className="py-3.5 px-4 text-[var(--ink-secondary)]">{part.stockStatus}</td>
+                    <td className="py-3.5 px-4 text-[var(--ink-secondary)] hidden sm:table-cell">{part.stockStatus}</td>
                     <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
                       {part.priceEur} €
                     </td>

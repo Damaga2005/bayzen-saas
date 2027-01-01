@@ -144,6 +144,8 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
   lang = 'es',
 }) => {
   const t = (k: UiKey) => translate(lang, k);
+  const invCatLabel = (v: string) =>
+    v === 'Frenos' ? t('inv.cat0') : v === 'Filtros & Aceite' ? t('inv.cat1') : v === 'Suspensión' ? t('inv.cat2') : v === 'Carrosería & Óptica' ? t('inv.cat3') : v === 'Batería & EV' ? t('inv.cat4') : v === 'Distribución & Motor' ? t('inv.cat5') : v === 'General' ? t('inv.cat6') : v;
   const [query, setQuery] = useState('');
   const [compatFilter, setCompatFilter] = useState<string>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -287,7 +289,7 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
             <label className="block">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">{t('inv.fCategory')}</span>
               <select name="categoría" className={inputCls} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as InventoryItem['category'] })} aria-label="Categoría">
-                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                {CATEGORIES.map((c) => <option key={c} value={c}>{invCatLabel(c)}</option>)}
               </select>
             </label>
             <label className="block">

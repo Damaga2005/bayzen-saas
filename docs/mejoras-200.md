@@ -443,3 +443,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] buildInvoiceMailto en workshopUtils con tests (destinatario, asunto ES/EN, fallback a nº de presupuesto, sin email).
 - [x] README: conteos de tests actualizados a 136.
 - Verificado CDP: tras emitir P-2027-0001, el href mailto contiene destinatario, asunto Quote P-2027-0001 y Total: 738.10 €.
+
+## Tanda 25 (OEM diferido + categorías + auditoría GLB completa) — 2027-01-01
+
+- [x] Búsqueda de recambios OEM con useDeferredValue + useMemo (el input no se bloquea al filtrar).
+- [x] Columna Disponibilidad de la tabla OEM oculta por debajo de sm (como Ref. en el Taller).
+- [x] Categorías traducidas al mostrarse: inventario (7), fotos y documentos del alta (5+5) — el valor guardado no cambia. Verificado EN por CDP.
+- [x] Auditoría GLB completa ejecutada: 487/487 enlaces OK (URLs directas + resueltas desde el manifest del CDN), con npm run check:glb.
