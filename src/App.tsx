@@ -245,14 +245,42 @@ function App() {
       return { stack, index: stack.length - 1 };
     });
   }, [activeTab, selectedBrandId]);
-  const goNav = (delta: number) => {
-    const target = navHist.stack[navHist.index + delta];
-    if (!target) return;
-    navHistSkipRef.current = true;
-    setNavHist((prev) => ({ ...prev, index: prev.index + delta }));
-    setActiveTab(target.tab);
-    setSelectedBrandId(target.brandId);
-  };
+  const goNav = useCallback(
+    (delta: number) => {
+      const target = navHist.stack[navHist.index + delta];
+      if (!target) return;
+      navHistSkipRef.current = true;
+      setNavHist((prev) => ({ ...prev, index: prev.index + delta }));
+      setActiveTab(target.tab);
+      setSelectedBrandId(target.brandId);
+    },
+    [navHist]
+  );
+  // Keyboard shortcuts: Alt+N new check-in, Alt+←/→ travel the app history.
+  // Skipped while typing in a field (Alt+arrows would move the caret there).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+      )
+        return;
+      if (e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setShowAddVehicle(true);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goNav(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goNav(1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goNav]);
   const [sedeId, setSedeId] = useState<string>(SEDES[0].id);
   const [fleetFilter, setFleetFilter] = useState<'all' | 'in_bay' | 'ready'>('all');
   const [searchQuery, setSearchQuery] = useState('');

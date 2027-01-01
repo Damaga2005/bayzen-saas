@@ -372,3 +372,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Texto secundario sobre paneles claros: #76716A → #66625C en 121 usos (6 ficheros). Contraste medido: 4,37→5,47 sobre #F5F3EF (por debajo de AA 4,5 antes; ahora cumple en blanco/#FAF8F5/#F5F3EF). Verificado rgb(102,98,92) en el modal de Ajustes.
 - [x] Diana mínima 44px (min-w-11/min-h-11) en botones icono de toda la app (cierres de modal, navegación atrás/adelante, papelera, etc.): medido 44×44.
 - [x] Aviso al acercarse al límite correlativo: al emitir con secuencia >= 9990 se notifica (una vez, vía microtask tras persistir el contador).
+
+## Tanda 15 (atajos de teclado + fuzz) — 2027-01-01
+
+- [x] Alt+N abre Nueva entrada y Alt+←/→ recorren el historial de la app (goNav), con guarda para no interceptar en campos de texto (verificado: sin modal escribiendo en el buscador).
+- [x] Fuzz determinista (mulberry32, 300 iteraciones) de sanitizeJobs/sanitizeInvoiceCounters/findInvoiceGaps: sin excepciones y salida estructuralmente sana; suite 126→129 tests.
+- [x] Nota: la compresión de fotos subidas (máx. 1280px JPEG) ya existía en fileToPhotoBlob.
