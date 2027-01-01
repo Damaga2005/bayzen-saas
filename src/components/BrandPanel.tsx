@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Wrench, X } from './icons';
 import type { BrandPack, CarModelSpec, OemSparePart, VehicleJob } from '../types/workshop';
 import { formatEUR } from '../utils/workshopUtils';
@@ -752,9 +753,10 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
       </section>
 
       {/* Advanced technical sheet — big popup with full OEM/manufacturer specs */}
-      {specModel && (
+      {specModel &&
+        createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="spec-sheet-title"
@@ -765,9 +767,9 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
             onClick={() => setSpecModelId(null)}
             className="modal-backdrop-enter absolute inset-0 bg-black/70 backdrop-blur-sm cursor-default"
           />
-          <div className="modal-enter relative w-full max-w-5xl max-h-[94dvh] overflow-y-auto modal-scroll rounded-t-3xl sm:rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] shadow-2xl">
+          <div className="modal-enter relative flex max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] shadow-2xl">
             {/* Header photo */}
-            <div className="relative h-52 sm:h-72 bg-[var(--bg-layer-2)]">
+            <div className="relative h-40 sm:h-56 shrink-0 bg-[var(--bg-layer-2)]">
               <CarPreviewImage model={specModel} priority />
               <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 to-transparent pointer-events-none" />
               <button
@@ -796,7 +798,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
               </div>
             </div>
 
-            <div className="p-4 sm:p-6 space-y-7">
+            <div className="flex-1 min-h-0 overflow-y-auto modal-scroll p-4 sm:p-6 space-y-7">
               {/* Summary */}
               <section aria-label={t('brand.specSummary')}>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">{t('brand.specSummary')}</h3>
@@ -862,37 +864,33 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                 <section aria-label={t('brand.specVariants')}>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">{t('brand.specVariants')}</h3>
                   <div className="mt-3 overflow-x-auto modal-scroll rounded-xl border border-[var(--border-hairline)]">
-                    <table className="w-full text-left text-xs border-collapse min-w-[820px]">
+                    <table className="w-full text-left text-xs border-collapse">
                       <caption className="sr-only">{t('brand.specVariants')} — {specModel.brandName} {specModel.modelName}</caption>
                       <thead>
                         <tr className="bg-[var(--bg-layer-2)] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
                           <th scope="col" className="py-2.5 px-3 font-semibold">{t('oem.thVariant')}</th>
-                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specTrimLevel')}</th>
                           <th scope="col" className="py-2.5 px-3 font-semibold">{t('oem.thPower')}</th>
                           <th scope="col" className="py-2.5 px-3 font-semibold">{t('st.cmpTorque')}</th>
                           <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specAccel')}</th>
                           <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specTopSpeed')}</th>
                           <th scope="col" className="py-2.5 px-3 font-semibold">{t('oem.thWltp')}</th>
-                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('st.cmpDrive')}</th>
-                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specWheels')}</th>
-                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specBrakes')}</th>
                           <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t('oem.thPriceFrom')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-hairline)]">
                         {specModel.oem.variants.map((v) => (
                           <tr key={v.id} className="hover:bg-[var(--bg-layer-2)]/60 transition-colors">
-                            <th scope="row" className="py-2.5 px-3 font-semibold text-[var(--ink-primary)] whitespace-nowrap">{v.name}</th>
-                            <td className="py-2.5 px-3 text-[var(--ink-secondary)] whitespace-nowrap">{v.tier}</td>
-                            <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">{v.power}</td>
-                            <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">{v.torque}</td>
-                            <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">{v.accel0100}</td>
-                            <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">{v.topSpeed}</td>
-                            <td className="py-2.5 px-3 whitespace-nowrap">{v.consumptionOrRange}</td>
-                            <td className="py-2.5 px-3 whitespace-nowrap">{v.drivetrain}</td>
-                            <td className="py-2.5 px-3 whitespace-nowrap">{v.wheels}</td>
-                            <td className="py-2.5 px-3 whitespace-nowrap">{v.brakes}</td>
-                            <td className="py-2.5 px-3 font-mono-num font-semibold text-[var(--ink-primary)] text-right whitespace-nowrap">
+                            <th scope="row" className="py-2.5 px-3 align-top">
+                              <span className="block font-semibold text-[var(--ink-primary)]">{v.name}</span>
+                              <span className="block font-normal text-[10px] text-[var(--ink-muted)] mt-0.5">{v.tier} · {v.drivetrain}</span>
+                              <span className="block font-normal text-[10px] text-[var(--ink-muted)]">{t('brand.specWheels')}: {v.wheels} · {t('brand.specBrakes')}: {v.brakes}</span>
+                            </th>
+                            <td className="py-2.5 px-3 font-mono-num align-top whitespace-nowrap">{v.power}</td>
+                            <td className="py-2.5 px-3 font-mono-num align-top whitespace-nowrap">{v.torque}</td>
+                            <td className="py-2.5 px-3 font-mono-num align-top whitespace-nowrap">{v.accel0100}</td>
+                            <td className="py-2.5 px-3 font-mono-num align-top whitespace-nowrap">{v.topSpeed}</td>
+                            <td className="py-2.5 px-3 align-top">{v.consumptionOrRange}</td>
+                            <td className="py-2.5 px-3 font-mono-num font-semibold text-[var(--ink-primary)] text-right align-top whitespace-nowrap">
                               {formatEUR(v.priceFromEur, 0, lang, currency, exchangeRate)}
                             </td>
                           </tr>
@@ -996,8 +994,9 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                 </div>
               </section>
 
-              {/* Footer actions */}
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            </div>
+            {/* Footer actions (always visible) */}
+            <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-layer-1)] px-4 py-3 sm:px-6">
                 <button
                   type="button"
                   onClick={() => setSpecModelId(null)}
@@ -1013,11 +1012,10 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                 >
                   <Box className="w-4 h-4" aria-hidden="true" /> {t('brand.view3d')}
                 </button>
-              </div>
             </div>
           </div>
         </div>
-      )}
+        , document.body)}
     </div>
   );
 };
