@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useDeferredValue, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Camera,
@@ -111,6 +111,8 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   const selectedPack = BRAND_PACKS.find((p) => p.id === selectedBrand);
   const [onlyExact3D, setOnlyExact3D] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState('');
+  // Typing stays instant: the 623-model filter runs on the deferred value.
+  const deferredQuery = useDeferredValue(searchQuery);
   const [pinMode, setPinMode] = useState(false);
   const [activeCam, setActiveCam] = useState<CameraPreset>('exterior34');
   const [variantIdx, setVariantIdx] = useState(0);
@@ -118,25 +120,27 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   const variants = activeModel.oem.variants ?? [];
   const activeVariant = variants[variantIdx] ?? variants[0];
 
-  const totalExact3D = BRAND_PACKS.reduce(
-    (sum, p) => sum + p.models.filter((m) => m.hasExactGlb !== false).length,
-    0
+  const totalExact3D = useMemo(
+    () => BRAND_PACKS.reduce((sum, p) => sum + p.models.filter((m) => m.hasExactGlb !== false).length, 0),
+    []
   );
 
-  const filteredPacks = BRAND_PACKS.filter((pack) =>
-    selectedBrand === 'all' ? true : pack.id === selectedBrand
-  )
-    .map((pack) => ({
-      ...pack,
-      models: pack.models.filter(
-        (m) =>
-          (!onlyExact3D || m.hasExactGlb !== false) &&
-          `${m.brandName} ${m.modelName} ${m.trim}`
-            .toLowerCase()
-            .includes(searchQuery.toLowerCase())
-      ),
-    }))
-    .filter((pack) => pack.models.length > 0);
+  const filteredPacks = useMemo(
+    () =>
+      BRAND_PACKS.filter((pack) => (selectedBrand === 'all' ? true : pack.id === selectedBrand))
+        .map((pack) => ({
+          ...pack,
+          models: pack.models.filter(
+            (m) =>
+              (!onlyExact3D || m.hasExactGlb !== false) &&
+              `${m.brandName} ${m.modelName} ${m.trim}`
+                .toLowerCase()
+                .includes(deferredQuery.toLowerCase())
+          ),
+        }))
+        .filter((pack) => pack.models.length > 0),
+    [selectedBrand, onlyExact3D, deferredQuery]
+  );
 
   const handleCam = (preset: CameraPreset) => {
     setActiveCam(preset);
@@ -481,13 +485,13 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-[#EFECE6]">
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
               <div className="text-[10px] uppercase tracking-wide text-[#76716A]">Potencia / Par</div>
-              <div className="text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}>
+              <div className="text-[11px] sm:text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}>
                 {activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}
               </div>
             </div>
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
               <div className="text-[10px] uppercase tracking-wide text-[#76716A]">0–100 · Vel. Máx</div>
-              <div className="text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.accel0100} · ${activeVariant.topSpeed}` : activeModel.engine}>
+              <div className="text-[11px] sm:text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.accel0100} · ${activeVariant.topSpeed}` : activeModel.engine}>
                 {activeVariant ? `${activeVariant.accel0100} · ${activeVariant.topSpeed}` : activeModel.engine}
               </div>
             </div>

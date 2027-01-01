@@ -20,7 +20,9 @@ import {
 } from 'lucide-react';
 import { AddVehicleModal } from './components/AddVehicleModal';
 import { ClientPortalModal } from './components/ClientPortalModal';
-import { DiagnosticsProPanel } from './components/DiagnosticsProPanel';
+const DiagnosticsProPanel = React.lazy(() =>
+  import('./components/DiagnosticsProPanel').then((m) => ({ default: m.DiagnosticsProPanel }))
+);
 import { OemPartsWorkspace } from './components/OemPartsWorkspace';
 import { SecondaryViews } from './components/SecondaryViews';
 const BrandPanel = React.lazy(() =>
@@ -1462,7 +1464,7 @@ export function App() {
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                   {/* Wide Bento Cell: Motivo de entrada */}
                   <div className="bento-tile bento-tile-interactive md:col-span-6 p-4 flex flex-col justify-between gap-2">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-[var(--ink-secondary)]">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-medium text-[var(--ink-secondary)]">
                       <span>Motivo de entrada del cliente</span>
                       <span className="font-mono-num text-[var(--ink-muted)]">
                         Par OEM {activeModel.oem.wheelTorqueNm}
@@ -1884,12 +1886,14 @@ export function App() {
                 </div>
 
                 {/* Diagnostics Pro (Tires, Brakes, DTCs, HV, Notes) */}
-                <DiagnosticsProPanel
-                  job={activeJob}
-                  model={activeModel}
-                  onUpdateJob={updateActiveJob}
-                  onNotify={notify}
-                />
+                <React.Suspense fallback={<div className="bento-tile p-5 h-64 animate-pulse" aria-hidden="true" aria-busy="true" />}>
+                  <DiagnosticsProPanel
+                    job={activeJob}
+                    model={activeModel}
+                    onUpdateJob={updateActiveJob}
+                    onNotify={notify}
+                  />
+                </React.Suspense>
 
                 {/* This car's own repair kit */}
                 <section aria-label={`Kit de reparaciones de ${activeModel.brandName} ${activeModel.modelName}`} className="bento-tile p-5">

@@ -58,7 +58,7 @@ function cachePreview(id: string, url: string | null): void {
  * logos/diagrams/interiors rejected), then a color tile with the badge.
  * No stock or GLB imagery is ever substituted.
  */
-const CarPreviewImage: React.FC<{ model: CarModelSpec }> = ({ model }) => {
+const CarPreviewImage: React.FC<{ model: CarModelSpec; priority?: boolean }> = ({ model, priority }) => {
   const [src, setSrc] = useState<string | null>(() => previewCache.get(model.id) ?? null);
   const [loaded, setLoaded] = useState(false);
   const wrapRef = React.useRef<HTMLDivElement | null>(null);
@@ -96,7 +96,8 @@ const CarPreviewImage: React.FC<{ model: CarModelSpec }> = ({ model }) => {
         <img
           src={src}
           alt={`${model.brandName} ${model.modelName}`}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
           onLoad={() => setLoaded(true)}
           onError={() => {
@@ -569,7 +570,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
               >
                 {/* Preview rendered from the model's own GLB (or its silhouette) */}
                 <div className="relative -mx-4 -mt-4 mb-1 overflow-hidden rounded-t-2xl aspect-[16/9] bg-[var(--bg-layer-2)]">
-                  <CarPreviewImage model={model} />
+                  <CarPreviewImage model={model} priority={i < 2} />
                   <span
                     className={`absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded ${
                       model.hasExactGlb !== false ? 'bg-emerald-500/90 text-white' : 'bg-black/50 text-white/85'

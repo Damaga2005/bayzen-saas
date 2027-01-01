@@ -271,3 +271,12 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] scroll-behavior suave solo sin reduced-motion; contención layout/paint en el canvas.
 - [x] Alturas dvh en modales y paneles (barras del navegador móvil).
 - Auditoría responsive medida: overflow horizontal de página = 0 en Panel/Taller/OEM/Almacén/Agenda/Estudio/Marca a 390, 834, 1024, 1366 y 1920 px.
+
+## Tanda 2 smooth + responsive — 2027-01-01
+
+- [x] DiagnosticsProPanel en diferido (React.lazy + Suspense en la pestaña Ficha técnica).
+- [x] Búsqueda del Estudio 3D no bloqueante: useDeferredValue + useMemo (totalExact3D memoizado).
+- [x] fetchPriority=high + eager en las 2 primeras fotos de la página de marca; resto lazy/auto.
+- [x] Cabecera «Motivo de entrada» con flex-wrap (Par OEM ya no se aprieta en móvil).
+- [x] Specs del Estudio con texto 11px en móvil (menos truncamiento).
+- Verificado: teclear «Tesla» filtra (7 filas) sin bloquear el input; diagnósticos lazy carga; fetchPriority high/eager en las 2 primeras imágenes.
