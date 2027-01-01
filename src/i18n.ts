@@ -457,6 +457,7 @@ export const UI_STRINGS = {
   'ws2.emitInvoice': { es: 'Emitir factura', en: 'Issue invoice', ca: 'Emet la factura' },
   'ws2.payCard': { es: 'Pagada Tarjeta / TPV', en: 'Paid by Card / TPV', ca: 'Pagada amb targeta / TPV' },
   'ws2.payDeposit': { es: 'Señal pagada', en: 'Deposit paid', ca: 'Senyals pagada' },
+  'ws3.payTransfer': { es: 'Transferencia', en: 'Bank transfer', ca: 'Transferència' },
   'nt.syncConflict': { es: 'Conflicto de sincronización: otro equipo guardó cambios. Revísalo en Ajustes.', en: 'Sync conflict: another computer saved changes. Check Settings.', ca: 'Conflicte de sincronització: un altre equip ha desat canvis. Revisa-ho a Ajustos.' },
   'nt.linkFail': { es: 'No se pudo vincular: elige una carpeta con Chrome o Edge', en: "Couldn't link: pick a folder with Chrome or Edge", ca: 'No s\'ha pogut vincular: tria una carpeta amb Chrome o Edge' },
   'nt.syncedPre': { es: 'Sincronizado (', en: 'Synced (', ca: 'Sincronitzat (' },

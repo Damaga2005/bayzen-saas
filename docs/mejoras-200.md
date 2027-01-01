@@ -456,3 +456,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Pestañas de la ficha con navegación por flechas completa: además de cambiar la selección, el foco sigue a la pestaña destino (patrón tabs con tabIndex acorde).
 - [x] Autocompletado del kit en el alta rápida de partidas: datalist con las piezas del kit del coche activo (6 opciones en el Golf demo) enlazado al input de descripción.
 - [x] Restos en español traducidos: aria de box/estado/variante/importe a rectificar, aria del viewport 3D, título de rotación automática y rayos X, aria de color de carrocería y de suspensión, placeholder de notas de diagnóstico, cierre de foto ampliada y del aviso toast.
+
+## Tanda 27 (fundido de imágenes + transición consistente) — 2027-01-01
+
+- [x] ResolvedImage con fundido de entrada (opacity 0→1 en 300ms al cargar, reset al cambiar la fuente/src resuelta): verificado opacity=1 y transition-duration 0.3s en foto subida al dossier.
+- [x] view-enter también en los mains de Estudio 3D, Recambios OEM y Agenda (antes solo Panel/Almacén/Taller): transición de vista consistente en toda la app, verificada (bayzen-view-in 0,2s).
+- [x] Último resto visible traducido: opción Transferencia del selector de pago (el valor de datos no cambia). La rama orders/quotes de SecondaryViews sigue sin traducir por no ser alcanzable desde App.

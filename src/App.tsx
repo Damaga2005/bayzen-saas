@@ -1232,7 +1232,7 @@ function App() {
           </React.Suspense>
         </main>
       ) : activeTab === 'studio3d' ? (
-        <main id="main-content" tabIndex={-1} className="flex-1 w-full p-4 lg:p-6">
+        <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
           <Studio3DWorkspace
             lang={lang}
             activeModel={activeModel}
@@ -1252,7 +1252,7 @@ function App() {
           />
         </main>
       ) : activeTab === 'oem' ? (
-        <main id="main-content" tabIndex={-1} className="flex-1 w-full p-4 lg:p-6">
+        <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
           <OemPartsWorkspace
             lang={lang}
             activeModel={activeModel}
@@ -1318,7 +1318,7 @@ function App() {
           </ErrorBoundary>
         </main>
       ) : activeTab === 'schedule' ? (
-        <main id="main-content" tabIndex={-1} className="flex-1 w-full p-4 lg:p-6">
+        <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
           <SecondaryViews
             lang={lang}
             tab="schedule"
@@ -1934,7 +1934,7 @@ function App() {
                         <option value="Pendiente">{t('ws.pending')}</option>
                         <option value="Señal pagada">{t('ws2.payDeposit')}</option>
                         <option value="Pagada TPV">{t('ws2.payCard')}</option>
-                        <option value="Transferencia">Transferencia</option>
+                        <option value="Transferencia">{t('ws3.payTransfer')}</option>
                       </select>
                     </label>
                     {isPaidPaymentStatus(activeJob.paymentStatus) && !activeJob.invoiceNumber && (
