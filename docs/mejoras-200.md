@@ -325,3 +325,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] PDF de orden por idioma: printOrderPdf(lang) con ~28 claves pdf.* (factura/resguardo, vehículos/cliente, partidas, rectificativas, totales, garantía sellada, firmas) y moneda/fechas localizadas.
 - [x] Tests nuevos: formatEUR por lang, WhatsApp EN/CA (123/123) y PDF ES/EN/CA capturando el HTML con window.open simulado.
 - Verificado CDP: modal de alta en EN en los 4 pasos vía Siguiente; PDF verificado por test jsdom (la navegación al popup real cuelga el headless).
+
+## Tanda 9 (Ajustes completo + ficha técnica inline) — 2027-01-01
+
+- [x] WorkshopSettingsModal traducido ES/EN/CA: datos fiscales, serie de factura con hint, tema visual, personal (miembros, defectos, avisos), notas, sincronización (estado vinculado con fecha localizada, conflicto con ambas resoluciones, vincular/cambiar carpeta, sincronizar ahora) y acciones (restaurar demo, exportar/importar copia, guardar). Helper t() definido en el modal (bug de runtime cazado por CDP y corregido).
+- [x] Ficha técnica inline del Taller traducida: VIN/estado ITV/aceite/par y neumáticos/resguardo/salud; sección Kit de reparaciones (cabecera, tabla Dónde/Añadir, comprar, añadir a la orden) reutilizando claves del Estudio/OEM.
+- [x] Bloque de pago de la orden: opciones Pagada Tarjeta/TPV y Señal pagada solo en texto visible (valores de datos intactos) + botón Emitir factura.
+- Verificado CDP EN: Ajustes completo (Workshop staff/Team sync/Save settings), ficha (VIN/MOT status/Deposit receipt/Overall health/Repair kit + Where/Add) y botón Brand & parts.

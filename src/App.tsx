@@ -1399,7 +1399,7 @@ function App() {
                   className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 transition-colors"
                 >
                   <Tags className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
-                  Marca y piezas
+                  {t('ws2.brandParts')}
                 </button>
                 <button
                   type="button"
@@ -1755,8 +1755,8 @@ function App() {
                         className="px-2.5 py-1.5 rounded-[8px] bg-[var(--bg-layer-1)] border border-[var(--border-hairline)] text-[var(--ink-primary)] text-xs focus:outline-none focus:border-[var(--accent)]"
                       >
                         <option value="Pendiente">{t('ws.pending')}</option>
-                        <option value="Señal pagada">Señal pagada</option>
-                        <option value="Pagada TPV">Pagada Tarjeta / TPV</option>
+                        <option value="Señal pagada">{t('ws2.payDeposit')}</option>
+                        <option value="Pagada TPV">{t('ws2.payCard')}</option>
                         <option value="Transferencia">Transferencia</option>
                       </select>
                     </label>
@@ -1766,7 +1766,7 @@ function App() {
                         onClick={() => updateActiveJob((j) => ({ ...j, ...issueDocument(activeJob, 'invoice') }))}
                         className="px-2.5 py-1.5 rounded-[8px] bg-[var(--accent)] text-white text-xs font-semibold hover:opacity-90 transition-colors active:scale-[0.98]"
                       >
-                        Emitir factura
+                        {t('ws2.emitInvoice')}
                       </button>
                     )}
                     {activeJob.invoiceNumber && (
@@ -1860,9 +1860,9 @@ function App() {
                 {/* Bento Technical Specs Grid */}
                 <div className="bento-tile p-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs">
                   <div className="flex justify-between py-2 border-b border-[var(--border-hairline)]">
-                    <span className="text-[var(--ink-secondary)]">Bastidor (VIN)</span>
+                    <span className="text-[var(--ink-secondary)]">{t('ws2.vin')}</span>
                     <span className="font-mono-num font-medium text-[var(--ink-primary)]">
-                      {activeJob.techSheet?.vin ?? 'No registrado'}{' '}
+                      {activeJob.techSheet?.vin ?? t('ws2.notRegistered')}{' '}
                       {vinInfo.valid && (
                         <span className="text-[var(--ink-muted)]">
                           ({vinInfo.manufacturer.split(' ')[0]})
@@ -1871,7 +1871,7 @@ function App() {
                     </span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-[var(--border-hairline)]">
-                    <span className="text-[var(--ink-secondary)]">Estado ITV</span>
+                    <span className="text-[var(--ink-secondary)]">{t('ws2.motStatus')}</span>
                     <span
                       className={`font-medium ${
                         itvInfo.severity === 'critical'
@@ -1885,25 +1885,25 @@ function App() {
                     </span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-[var(--border-hairline)]">
-                    <span className="text-[var(--ink-secondary)]">Aceite / Refrigerante OEM</span>
+                    <span className="text-[var(--ink-secondary)]">{t('ws2.oil')}</span>
                     <span className="text-[var(--ink-primary)] text-right">
                       {activeModel.oem.oilOrCoolantSpec}
                     </span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-[var(--border-hairline)]">
-                    <span className="text-[var(--ink-secondary)]">Par apriete / Neumáticos</span>
+                    <span className="text-[var(--ink-secondary)]">{t('ws2.torqueTires')}</span>
                     <span className="font-mono-num text-[var(--ink-primary)]">
                       {activeModel.oem.wheelTorqueNm} ({activeModel.oem.tireSizeOem.split('·')[0].trim()})
                     </span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-[var(--border-hairline)]">
-                    <span className="text-[var(--ink-secondary)]">Resguardo de depósito</span>
+                    <span className="text-[var(--ink-secondary)]">{t('ws2.receipt')}</span>
                     <span className="font-mono-num text-[var(--ink-primary)]">
                       {activeJob.techSheet?.depositReceiptCode ?? activeJob.sealCode}
                     </span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-[var(--border-hairline)]">
-                    <span className="text-[var(--ink-secondary)]">Salud general / Variante</span>
+                    <span className="text-[var(--ink-secondary)]">{t('ws2.health')}</span>
                     <span className="font-mono-num text-[var(--ink-primary)]">
                       {healthScore}/100 · {activeBoxVariant ? `${activeBoxVariant.power}` : activeModel.power}
                     </span>
@@ -1922,27 +1922,27 @@ function App() {
                 </React.Suspense>
 
                 {/* This car's own repair kit */}
-                <section aria-label={`Kit de reparaciones de ${activeModel.brandName} ${activeModel.modelName}`} className="bento-tile p-5">
+                <section aria-label={`${t('st.kitTitle')} ${activeModel.brandName} ${activeModel.modelName}`} className="bento-tile p-5">
                   <h3 className="headline-tight text-sm font-semibold text-[var(--ink-primary)] flex items-center gap-2">
                     <Wrench className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
-                    Kit de reparaciones · {activeModel.brandName} {activeModel.modelName}
+                    {t('st.kitTitle')} · {activeModel.brandName} {activeModel.modelName}
                   </h3>
                   <p className="text-xs text-[var(--ink-muted)] mt-1">
-                    {activeModel.oem.serviceInterval} · {activeModel.oem.batteryOrTank} — dónde comprar cada pieza y añadirla a esta orden:
+                    {activeModel.oem.serviceInterval} · {activeModel.oem.batteryOrTank} {t('ws2.kitSubSuffix')}
                   </p>
                   {activeModel.oem.spareParts.length === 0 ? (
-                    <p className="mt-3 text-xs text-[var(--ink-muted)]">Sin kit registrado para este coche.</p>
+                    <p className="mt-3 text-xs text-[var(--ink-muted)]">{t('ws2.noKit')}</p>
                   ) : (
-                    <div className="mt-3 overflow-x-auto modal-scroll rounded-xl border border-[var(--border-hairline)]" tabIndex={0} aria-label={`Piezas de ${activeModel.brandName} ${activeModel.modelName}`}>
+                    <div className="mt-3 overflow-x-auto modal-scroll rounded-xl border border-[var(--border-hairline)]" tabIndex={0} aria-label={`${t('ws2.partsOf')} ${activeModel.brandName} ${activeModel.modelName}`}>
                       <table className="w-full text-left text-xs border-collapse">
-                        <caption className="sr-only">Kit de reparaciones de {activeModel.brandName} {activeModel.modelName}</caption>
+                        <caption className="sr-only">{t('st.kitTitle')} {activeModel.brandName} {activeModel.modelName}</caption>
                         <thead>
                           <tr className="bg-[var(--bg-layer-2)] text-[var(--ink-muted)]">
                             <th scope="col" className="py-2.5 px-3 font-semibold">Ref. OEM</th>
-                            <th scope="col" className="py-2.5 px-3 font-semibold">Pieza</th>
-                            <th scope="col" className="py-2.5 px-3 font-semibold">Disponibilidad</th>
-                            <th scope="col" className="py-2.5 px-3 font-semibold text-right">PVP</th>
-                            <th scope="col" className="py-2.5 px-3 font-semibold text-right">Dónde / Añadir</th>
+                            <th scope="col" className="py-2.5 px-3 font-semibold">{t('oem.thPart')}</th>
+                            <th scope="col" className="py-2.5 px-3 font-semibold">{t('oem.thAvail')}</th>
+                            <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t('oem.thPriceFrom')}</th>
+                            <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t('ws2.thWhere')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -1964,19 +1964,19 @@ function App() {
                                       href={part.officialBuyUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      aria-label={`Comprar ${part.name} (${part.oemCode}) en ${part.supplierLabel}`}
+                                      aria-label={`${t('ws2.buy')} ${part.name} (${part.oemCode}) ${t('ws2.in')} ${part.supplierLabel}`}
                                       className="inline-flex items-center gap-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
                                     >
-                                      Dónde <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                                      {t('ws2.where')} <ExternalLink className="w-3 h-3" aria-hidden="true" />
                                     </a>
                                   )}
                                   <button
                                     type="button"
                                     onClick={() => handleAddOemPartToActiveOrder(part)}
-                                    aria-label={`Añadir ${part.oemCode} a esta orden`}
+                                    aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('ws2.toThisOrder')}`}
                                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold transition-opacity hover:opacity-85 active:scale-[0.98]"
                                   >
-                                    <Plus className="w-3 h-3" aria-hidden="true" /> Añadir
+                                    <Plus className="w-3 h-3" aria-hidden="true" /> {t('oem.addBtn')}
                                   </button>
                                 </span>
                               </td>

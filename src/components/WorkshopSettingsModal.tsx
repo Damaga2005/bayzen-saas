@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import type { WorkshopSettings } from '../types/workshop';
 import { useFocusTrap } from '../utils/useFocusTrap';
-import { translate, type Lang } from '../i18n';
+import { translate, type Lang, type UiKey } from '../i18n';
 
 interface WorkshopSettingsModalProps {
   settings: WorkshopSettings;
@@ -48,6 +48,8 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
   lang = 'es',
 }) => {
   const settingsTitle = translate(lang, 'action.settings');
+  const t = (k: UiKey) => translate(lang, k);
+  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const [draft, setDraft] = useState<WorkshopSettings>(settings);
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
   const [newMember, setNewMember] = useState({ name: '', role: '' });
@@ -65,27 +67,27 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                 {settingsTitle}
               </h2>
               <p className="text-[11px] text-[#76716A]">
-                Datos fiscales para PDFs, tarifa €/hora, IVA, serie de factura, personal y sincronización
+                {t('set.subtitle')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar ajustes"
-            title="Cerrar"
+            aria-label={t('set.closeAria')}
+            title={t('portal.close')}
             className="p-1.5 rounded-lg hover:bg-[#EAE5DC] text-[#76716A] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div tabIndex={0} aria-label="Formulario de configuración" className="modal-scroll p-5 overflow-y-auto flex-1">
+        <div tabIndex={0} aria-label={t('set.formAria')} className="modal-scroll p-5 overflow-y-auto flex-1">
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
-                    Nombre Comercial del Taller
+                    {t('set.shopName')}
                   </label>
                   <input
                     type="text"
@@ -93,22 +95,22 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     autoComplete="organization"
                     value={draft.shopName}
                     onChange={(e) => setDraft({ ...draft, shopName: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Nombre Comercial del Taller" />
+                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.shopName')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
-                    NIF / CIF (Facturas & PDF)
+                    {t('set.nif')}
                   </label>
                   <input
                     type="text"
                     name="nif"
                     value={draft.nif}
                     onChange={(e) => setDraft({ ...draft, nif: e.target.value })}
-                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="NIF / CIF (Facturas & PDF)" />
+                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.nif')} />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
-                    Dirección Completa
+                    {t('set.address')}
                   </label>
                   <input
                     type="text"
@@ -116,11 +118,11 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     autoComplete="street-address"
                     value={draft.address}
                     onChange={(e) => setDraft({ ...draft, address: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Dirección Completa" />
+                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.address')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
-                    Tarifa Mano de Obra (€/hora)
+                    {t('set.hourly')}
                   </label>
                   <input
                     type="number" min="0"
@@ -130,25 +132,25 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     onChange={(e) =>
                       setDraft({ ...draft, hourlyRateEur: Math.max(20, Number(e.target.value) || 78) })
                     }
-                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Tarifa Mano de Obra (€/hora)" />
+                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.hourly')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
-                    IVA Aplicable (%)
+                    {t('set.vat')}
                   </label>
                   <select
                     name="vatPct"
                     value={draft.vatPct}
                     onChange={(e) => setDraft({ ...draft, vatPct: Number(e.target.value) })}
-                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="IVA Aplicable (%)">
-                    <option value={21}>21% IVA General España</option>
-                    <option value={7}>7% IGIC Canarias</option>
-                    <option value={0}>0% Exento / Intracomunitario</option>
+                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.vat')}>
+                    <option value={21}>{t('set.vat21')}</option>
+                    <option value={7}>{t('set.vat7')}</option>
+                    <option value={0}>{t('set.vat0')}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
-                    Teléfono del taller
+                    {t('set.phone')}
                   </label>
                   <input
                     type="tel"
@@ -156,11 +158,11 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     autoComplete="tel"
                     value={draft.phone ?? ''}
                     onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
-                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Teléfono del taller" />
+                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.phone')} />
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
-                    Serie de factura
+                    {t('set.series')}
                   </label>
                   <input
                     type="text"
@@ -169,16 +171,16 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     value={draft.invoiceSeries ?? 'A'}
                     maxLength={6}
                     onChange={(e) => setDraft({ ...draft, invoiceSeries: e.target.value.toUpperCase() })}
-                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label="Serie de factura" />
-                  <p id="invoice-series-hint" className="text-[10px] text-[#76716A] mt-1">Formato correlativo: SERIE-AÑO-NNNN (p. ej. A-2026-0001).</p>
+                    className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.series')} />
+                  <p id="invoice-series-hint" className="text-[10px] text-[#76716A] mt-1">{t('set.seriesHint')}</p>
                 </div>
               </div>
 
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-[#1A1918]">Tema Visual de la Interfaz</div>
+                  <div className="font-bold text-[#1A1918]">{t('set.theme')}</div>
                   <div className="text-[11px] text-[#76716A]">
-                    Darkstar Black (Obsidian) por defecto o Alabaster Light
+                    {t('set.themeSub')}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -211,9 +213,9 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
 
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 space-y-2">
                 <div>
-                  <div className="font-bold text-[#1A1918]">Personal del taller</div>
+                  <div className="font-bold text-[#1A1918]">{t('set.team')}</div>
                   <div className="text-[11px] text-[#76716A]">
-                    Equipo del taller. La primera persona es el técnico por defecto en las entradas nuevas.
+                    {t('set.teamSub')}
                   </div>
                 </div>
                 <ul className="space-y-1.5">
@@ -228,13 +230,13 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                       </span>
                       {idx === 0 && (
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                          POR DEFECTO
+                          {t('set.defaultBadge')}
                         </span>
                       )}
                       <button
                         type="button"
-                        aria-label={`Eliminar ${member.name} del equipo`}
-                        title="Eliminar del equipo"
+                        aria-label={`${t('set.removePre')} ${member.name} ${t('set.removeFromTeam')}`}
+                        title={t('set.removeMemberTitle')}
                         onClick={() => setDraft({ ...draft, team: (draft.team ?? []).filter((_, i) => i !== idx) })}
                         className="p-1.5 rounded-lg text-[#76716A] hover:text-red-600 hover:bg-red-50 transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center shrink-0"
                       >
@@ -243,23 +245,23 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     </li>
                   ))}
                   {(draft.team ?? []).length === 0 && (
-                    <li className="text-[11px] text-[#76716A] py-1">Sin personal registrado todavía.</li>
+                    <li className="text-[11px] text-[#76716A] py-1">{t('set.noTeam')}</li>
                   )}
                 </ul>
                 <div className="flex flex-wrap gap-2">
                   <input
                     className="flex-1 min-w-[140px] px-3 py-2 bg-white border border-[#E6E0D6] rounded-xl text-xs focus:outline-none focus:border-[#C84B24]"
                     name="teamName"
-                    placeholder="Nombre (ej. Ana Ruiz)"
-                    aria-label="Nombre del miembro del equipo"
+                    placeholder={t('set.memberNamePh')}
+                    aria-label={t('set.memberNameAria')}
                     value={newMember.name}
                     onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
                   />
                   <input
                     className="flex-1 min-w-[140px] px-3 py-2 bg-white border border-[#E6E0D6] rounded-xl text-xs focus:outline-none focus:border-[#C84B24]"
                     name="teamRole"
-                    placeholder="Cargo (ej. Mecánica / Frenos)"
-                    aria-label="Cargo del miembro del equipo"
+                    placeholder={t('set.memberRolePh')}
+                    aria-label={t('set.memberRoleAria')}
                     value={newMember.role}
                     onChange={(e) => setNewMember({ ...newMember, role: e.target.value })}
                   />
@@ -270,50 +272,49 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                       if (!newMember.name.trim()) return;
                       setDraft({
                         ...draft,
-                        team: [...(draft.team ?? []), { name: newMember.name.trim(), role: newMember.role.trim() || 'Técnico' }],
+                        team: [...(draft.team ?? []), { name: newMember.name.trim(), role: newMember.role.trim() || t('set.defaultRole') }],
                       });
                       setNewMember({ name: '', role: '' });
                     }}
                     className="px-3 py-2 rounded-xl bg-[#1A1918] hover:bg-[#33312E] text-white text-xs font-semibold transition-colors active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
                   >
-                    Añadir persona
+                    {t('set.addPerson')}
                   </button>
                 </div>
               </div>
 
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 space-y-2">
                 <div>
-                  <div className="font-bold text-[#1A1918]">Notas del taller</div>
-                  <div className="text-[11px] text-[#76716A]">Notas internas del equipo (se guardan con la configuración y viajan en la copia de sincronización).</div>
+                  <div className="font-bold text-[#1A1918]">{t('set.notes')}</div>
+                  <div className="text-[11px] text-[#76716A]">{t('set.notesSub')}</div>
                 </div>
                 <textarea
                   name="workshopNotes"
-                  aria-label="Notas del taller"
+                  aria-label={t('set.notes')}
                   rows={4}
                   value={draft.notes ?? ''}
                   onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
-                  placeholder="Ej. Proveedor de pastillas: pedir antes del jueves. Comprobar elevador del Box 02…"
+                  placeholder={t('set.notesPh')}
                   className="w-full px-3 py-2 bg-white border border-[#E6E0D6] rounded-xl text-xs focus:outline-none focus:border-[#C84B24] resize-y"
                 />
               </div>
 
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 space-y-2">
                 <div>
-                  <div className="font-bold text-[#1A1918]">Sincronización entre equipos</div>
+                  <div className="font-bold text-[#1A1918]">{t('set.syncTitle')}</div>
                   <div className="text-[11px] text-[#76716A]" aria-live="polite">
                     {syncSupported
                       ? syncLinked
-                        ? `Carpeta vinculada. Última sincronización: ${syncLastAt ? new Date(syncLastAt).toLocaleString('es-ES') : 'pendiente'}.${syncDirty ? ' Cambios sin sincronizar.' : ''} Los cambios se guardan solos unos segundos después.`
-                        : 'Vincula una carpeta compartida (Dropbox, Drive, carpeta de red…) y todos los equipos del taller leerán y escribirán la misma copia, fotos incluidas.'
-                      : 'La sincronización por carpeta requiere Chrome o Edge en un contexto seguro (https o fichero local).'}
+                        ? `${t('set.syncLinkedPre')} ${syncLastAt ? new Date(syncLastAt).toLocaleString(locale) : t('set.syncPending')}.${syncDirty ? t('set.syncDirty') : ''}${t('set.syncAuto')}`
+                        : t('set.syncUnlinked')
+                      : t('set.syncUnsupported')}
                   </div>
                 </div>
                 {syncConflict && syncLinked && (
                   <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2" role="alert">
-                    <div className="text-[12px] font-bold text-amber-900">Conflicto de sincronización</div>
+                    <div className="text-[12px] font-bold text-amber-900">{t('set.conflictTitle')}</div>
                     <div className="text-[11px] text-amber-800">
-                      Este equipo tiene cambios sin sincronizar y otro equipo ha guardado una copia más nueva en la carpeta. Nada se ha
-                      sobrescrito: elige qué copia debe quedar. La otra vía se guarda en el exportador de copias JSON si la necesitas.
+                      {t('set.conflictBody')}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
@@ -321,14 +322,14 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                         onClick={onResolveSyncLocal}
                         className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors active:scale-[0.98]"
                       >
-                        Quedarme con este equipo (subir)
+                        {t('set.keepMine')}
                       </button>
                       <button
                         type="button"
                         onClick={onResolveSyncRemote}
                         className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition-colors active:scale-[0.98]"
                       >
-                        Usar la carpeta (descargar)
+                        {t('set.useFolder')}
                       </button>
                     </div>
                   </div>
@@ -340,7 +341,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                       onClick={onLinkSyncFolder}
                       className="px-3 py-1.5 rounded-lg bg-[#1A1918] hover:bg-[#33312E] text-white text-xs font-semibold transition-colors active:scale-[0.98]"
                     >
-                      {syncLinked ? 'Cambiar carpeta…' : 'Vincular carpeta…'}
+                      {syncLinked ? t('set.changeFolder') : t('set.linkFolder')}
                     </button>
                     {syncLinked && onSyncNow && (
                       <button
@@ -348,7 +349,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                         onClick={onSyncNow}
                         className="px-3 py-1.5 rounded-lg bg-white border border-[#E6E0D6] hover:bg-[#EFECE6] text-[#4A4640] text-xs font-semibold transition-colors active:scale-[0.98]"
                       >
-                        Sincronizar ahora
+                        {t('set.syncNow')}
                       </button>
                     )}
                   </div>
@@ -363,7 +364,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className="px-3 py-2 rounded-xl bg-[#FAF8F5] hover:bg-red-500/15 text-red-400 border border-[#E6E0D6] text-xs font-semibold flex items-center gap-1.5 transition-colors active:scale-[0.98]"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    Restaurar datos demo
+                    {t('set.resetDemo')}
                   </button>
                   {onExportBackupJson && (
                     <button
@@ -371,17 +372,17 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                       onClick={onExportBackupJson}
                       className="px-3 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#EAE5DC] text-[#4A4640] border border-[#E6E0D6] text-xs font-semibold transition-colors active:scale-[0.98]"
                     >
-                      Exportar copia (JSON)
+                      {t('set.exportJson')}
                     </button>
                   )}
                   {onImportBackupJson && (
                     <label className="px-3 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#EAE5DC] text-[#4A4640] border border-[#E6E0D6] text-xs font-semibold cursor-pointer transition-colors active:scale-[0.98]">
-                      Importar copia…
+                      {t('set.importJson')}
                       <input
                         type="file"
                         accept="application/json,.json"
                         className="hidden"
-                        aria-label="Importar copia de seguridad JSON"
+                        aria-label={t('set.importJsonAria')}
                         onChange={(e) => {
                           const f = e.target.files?.[0];
                           if (f) onImportBackupJson(f);
@@ -399,7 +400,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                   }}
                   className="px-5 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition-colors active:scale-[0.98]"
                 >
-                  Guardar configuración
+                  {t('set.save')}
                 </button>
               </div>
             </div>
