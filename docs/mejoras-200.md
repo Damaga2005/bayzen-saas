@@ -509,3 +509,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Bug corregido de paso: los <option> de categoría del dossier guardaban el texto traducido como valor; restaurado value=valor de datos (la traducción es solo de visualización).
 - [x] El foco al abrir el lightbox queda en su contenedor (ref+efecto), para que las flechas naveguen el lightbox y no el carrusel trasero.
 - [x] Expansión animada del kit en la página de marca (grid-template-rows 0fr→1fr, 300ms ease-out, contenido inert al cerrar) y precio del kit localizado.
+
+## Tanda 36 (fundido de logos + docs) — 2027-01-01
+
+- [x] BrandLogo con fundido de entrada (opacity 0→1 en 300ms al cargar, reset al cambiar de marca; el fallback a monograma por favicon diminuto se mantiene intacto) + test con naturalWidth simulado. Verificado por CDP: opacity en tránsito 0,7 con transition-duration 0,3s.
+- [x] README: conteos a 143 tests y mención del carrusel de fotos en el Taller; CHANGELOG con bullets de presupuestos/email/carrusel.

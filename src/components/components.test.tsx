@@ -117,6 +117,17 @@ describe('BrandLogo', () => {
     expect(screen.getByText('AS')).toBeTruthy();
   });
 
+  it('fades in once the logo loads and resets when the brand changes', () => {
+    const { rerender } = render(<BrandLogo packId="tesla" packName="Tesla" />);
+    const img = screen.getByAltText('Logo de Tesla');
+    expect(img.className).toContain('opacity-0');
+    Object.defineProperty(img, 'naturalWidth', { value: 128, configurable: true });
+    fireEvent.load(img);
+    expect(img.className).toContain('opacity-100');
+    rerender(<BrandLogo packId="audi" packName="Audi" />);
+    expect(screen.getByAltText('Logo de Audi').className).toContain('opacity-0');
+  });
+
   it('shows ? when the brand name has no letters for a monogram', () => {
     render(<BrandLogo packId="x123" packName="123" />);
     fireEvent.error(screen.getByAltText('Logo de 123'));

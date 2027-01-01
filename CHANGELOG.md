@@ -17,6 +17,9 @@ Las versiones se numera por tandas de trabajo; ver `git log` para el detalle por
 - Atajos Alt+N y Alt+←/→; reordenar fotos por arrastre; gráfico mensual de facturación.
 - Animaciones de entrada aplicadas a todos los modales (backdrop + diálogo) y fundido de imágenes.
 
+- Fotos en carrusel (dossier y portal) con navegación en el lightbox, reordenación por botones en táctil y fundido de entrada en imágenes y logos.
+- Aceptación del presupuesto desde el portal del cliente y vigencia de 30 días con badge.
+
 ### Rendimiento
 - Render y sombras bajo demanda en el Estudio 3D; resolución adaptativa al refresco real (hasta 300 Hz) con suelo de escala en paneles rápidos; damping independiente de los Hz.
 - Listas virtualizadas: modelos del Estudio (17 filas montadas de 443) y cola del Taller (15 de 60).
