@@ -547,3 +547,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - aria-keyshortcuts anunciados en navegación atrás/adelante (Alt+←/→) y Nueva entrada (Alt+N, con title): verificados en DOM.
 - A 2560px: fuente raíz 19px, overflow 0 en Panel y Estudio; dataset del canvas con renderScale/frameMs.
 - Suite completa verde a las 15:21 (143/143); GLB 487/487 a las 15:22.
+
+## Verificación de cierre (15:19–15:27)
+
+- CI run 53151352175 (c06d952): check verde en la comprobación previa; este commit deja la cadena hasta el run del cierre documental como último eslabón verificado en la siguiente pasada.
+- Pasada completa: tsc --force limpio, 143/143 tests (inicio 15:25:12), lint 0 errores, build:all y build:analyze (872.695 bytes) correctos, auditoría GLB 487/487.
+- A 2560px: overflow horizontal 0 en las seis pestañas; scroll-padding-top computado 85,5px (4,5rem × raíz 19px) para que el skip-link no quede bajo la cabecera fija.
+- scroll-padding-top: 4.5rem añadido al CSS base.
