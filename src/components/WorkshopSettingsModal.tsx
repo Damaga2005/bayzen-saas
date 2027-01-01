@@ -66,7 +66,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
               <h2 className="font-display font-bold text-sm text-[#1A1918]">
                 {settingsTitle}
               </h2>
-              <p className="text-[11px] text-[#76716A]">
+              <p className="text-[11px] text-[#66625C]">
                 {t('set.subtitle')}
               </p>
             </div>
@@ -76,7 +76,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
             onClick={onClose}
             aria-label={t('set.closeAria')}
             title={t('portal.close')}
-            className="p-1.5 rounded-lg hover:bg-[#EAE5DC] text-[#76716A] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center"
+            className="p-1.5 rounded-lg hover:bg-[#EAE5DC] text-[#66625C] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -86,7 +86,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
                     {t('set.shopName')}
                   </label>
                   <input
@@ -98,7 +98,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.shopName')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
                     {t('set.nif')}
                   </label>
                   <input
@@ -109,7 +109,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.nif')} />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
                     {t('set.address')}
                   </label>
                   <input
@@ -121,7 +121,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.address')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
                     {t('set.hourly')}
                   </label>
                   <input
@@ -135,7 +135,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.hourly')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
                     {t('set.vat')}
                   </label>
                   <select
@@ -149,7 +149,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
                     {t('set.phone')}
                   </label>
                   <input
@@ -161,7 +161,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.phone')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
                     {t('set.series')}
                   </label>
                   <input
@@ -172,14 +172,14 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     maxLength={6}
                     onChange={(e) => setDraft({ ...draft, invoiceSeries: e.target.value.toUpperCase() })}
                     className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.series')} />
-                  <p id="invoice-series-hint" className="text-[10px] text-[#76716A] mt-1">{t('set.seriesHint')}</p>
+                  <p id="invoice-series-hint" className="text-[10px] text-[#66625C] mt-1">{t('set.seriesHint')}</p>
                 </div>
               </div>
 
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 flex items-center justify-between">
                 <div>
                   <div className="font-bold text-[#1A1918]">{t('set.theme')}</div>
-                  <div className="text-[11px] text-[#76716A]">
+                  <div className="text-[11px] text-[#66625C]">
                     {t('set.themeSub')}
                   </div>
                 </div>
@@ -191,7 +191,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className={`transition-colors active:scale-[0.98] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border ${
                       draft.themeMode === 'darkstar'
                         ? 'bg-[#C84B24] text-white border-[#C84B24]'
-                        : 'bg-white border-[#E6E0D6] text-[#76716A] hover:border-[#C84B24] hover:text-[#1A1918]'
+                        : 'bg-white border-[#E6E0D6] text-[#66625C] hover:border-[#C84B24] hover:text-[#1A1918]'
                     }`}
                   >
                     <Moon className="w-3.5 h-3.5" aria-hidden="true" /> Darkstar Black
@@ -203,7 +203,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className={`transition-colors active:scale-[0.98] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border ${
                       draft.themeMode === 'alabaster'
                         ? 'bg-[#C84B24] text-white border-[#C84B24]'
-                        : 'bg-white border-[#E6E0D6] text-[#76716A] hover:border-[#C84B24] hover:text-[#1A1918]'
+                        : 'bg-white border-[#E6E0D6] text-[#66625C] hover:border-[#C84B24] hover:text-[#1A1918]'
                     }`}
                   >
                     <Sun className="w-3.5 h-3.5" aria-hidden="true" /> Alabaster
@@ -214,7 +214,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 space-y-2">
                 <div>
                   <div className="font-bold text-[#1A1918]">{t('set.team')}</div>
-                  <div className="text-[11px] text-[#76716A]">
+                  <div className="text-[11px] text-[#66625C]">
                     {t('set.teamSub')}
                   </div>
                 </div>
@@ -226,7 +226,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                       </span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-xs font-semibold text-[#1A1918] truncate">{member.name}</span>
-                        <span className="block text-[11px] text-[#76716A] truncate">{member.role}</span>
+                        <span className="block text-[11px] text-[#66625C] truncate">{member.role}</span>
                       </span>
                       {idx === 0 && (
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
@@ -238,14 +238,14 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                         aria-label={`${t('set.removePre')} ${member.name} ${t('set.removeFromTeam')}`}
                         title={t('set.removeMemberTitle')}
                         onClick={() => setDraft({ ...draft, team: (draft.team ?? []).filter((_, i) => i !== idx) })}
-                        className="p-1.5 rounded-lg text-[#76716A] hover:text-red-600 hover:bg-red-50 transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center shrink-0"
+                        className="p-1.5 rounded-lg text-[#66625C] hover:text-red-600 hover:bg-red-50 transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center shrink-0"
                       >
                         <X className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </li>
                   ))}
                   {(draft.team ?? []).length === 0 && (
-                    <li className="text-[11px] text-[#76716A] py-1">{t('set.noTeam')}</li>
+                    <li className="text-[11px] text-[#66625C] py-1">{t('set.noTeam')}</li>
                   )}
                 </ul>
                 <div className="flex flex-wrap gap-2">
@@ -286,7 +286,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 space-y-2">
                 <div>
                   <div className="font-bold text-[#1A1918]">{t('set.notes')}</div>
-                  <div className="text-[11px] text-[#76716A]">{t('set.notesSub')}</div>
+                  <div className="text-[11px] text-[#66625C]">{t('set.notesSub')}</div>
                 </div>
                 <textarea
                   name="workshopNotes"
@@ -302,7 +302,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 space-y-2">
                 <div>
                   <div className="font-bold text-[#1A1918]">{t('set.syncTitle')}</div>
-                  <div className="text-[11px] text-[#76716A]" aria-live="polite">
+                  <div className="text-[11px] text-[#66625C]" aria-live="polite">
                     {syncSupported
                       ? syncLinked
                         ? `${t('set.syncLinkedPre')} ${syncLastAt ? new Date(syncLastAt).toLocaleString(locale) : t('set.syncPending')}.${syncDirty ? t('set.syncDirty') : ''}${t('set.syncAuto')}`

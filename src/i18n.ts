@@ -516,6 +516,8 @@ export const UI_STRINGS = {
   'nt.lineDeleted': { es: 'Línea eliminada (Ctrl+Z para deshacer):', en: 'Line deleted (Ctrl+Z to undo):', ca: 'Línia eliminada (Ctrl+Z per desfer):' },
   'nt.lineRestored': { es: 'Línea restaurada:', en: 'Line restored:', ca: 'Línia restaurada:' },
   'nt.invoiceGaps': { es: 'Huecos de numeración detectados:', en: 'Numbering gaps detected:', ca: 'Buits de numeració detectats:' },
+  'nt.counterNearPre': { es: 'Cerca del límite de numeración', en: 'Near the numbering limit', ca: 'A prop del límit de numeració' },
+  'nt.counterNearPost': { es: ': considera ampliar la serie', en: ': consider widening the series', ca: ': considera ampliar la sèrie' },
   'ws3.packRev': { es: 'Pack Revisión Oficial (Aceite + 3 Filtros)', en: 'Official Service Pack (Oil + 3 Filters)', ca: 'Pack Revisió Oficial (Oli + 3 Filtres)' },
   'ws3.packFrenos': { es: 'Pack Frenos Delanteros (Discos + Pastillas + Purgado)', en: 'Front Brakes Pack (Discs + Pads + Bleeding)', ca: 'Pack Frens Davanters (Discos + Pastilles + Purgat)' },
   'ws3.packEv': { es: 'Pack Mantenimiento EV / Híbrido (SoH + HEPA + Pinzas)', en: 'EV / Hybrid Maintenance Pack (SoH + HEPA + Calipers)', ca: 'Pack Manteniment EV / Híbrid (SoH + HEPA + Pinces)' },

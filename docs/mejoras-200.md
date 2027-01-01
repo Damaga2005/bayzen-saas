@@ -366,3 +366,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Stepper de cantidad y borrar línea de la tabla de partidas a 44px (medido).
 - [x] Packs de servicio y presets DTC traducidos al mostrarse (por id/código; el dato guardado no cambia).
 - [x] findInvoiceGaps en workshopUtils: detecta huecos de numeración correlativa por serie-año (incl. rectificativas) y avisa al importar una copia; con tests.
+
+## Tanda 14 (contraste AA + dianas 44px + límite de numeración) — 2027-01-01
+
+- [x] Texto secundario sobre paneles claros: #76716A → #66625C en 121 usos (6 ficheros). Contraste medido: 4,37→5,47 sobre #F5F3EF (por debajo de AA 4,5 antes; ahora cumple en blanco/#FAF8F5/#F5F3EF). Verificado rgb(102,98,92) en el modal de Ajustes.
+- [x] Diana mínima 44px (min-w-11/min-h-11) en botones icono de toda la app (cierres de modal, navegación atrás/adelante, papelera, etc.): medido 44×44.
+- [x] Aviso al acercarse al límite correlativo: al emitir con secuencia >= 9990 se notifica (una vez, vía microtask tras persistir el contador).

@@ -477,7 +477,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
           onClick={onBack}
           aria-label="Volver a Marcas"
           title="Volver a Marcas"
-          className="group inline-flex items-center gap-2.5 text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-8 min-h-8 px-1 -ml-1 rounded-full"
+          className="group inline-flex items-center gap-2.5 text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-11 min-h-11 px-1 -ml-1 rounded-full"
         >
           <span className="w-9 h-9 rounded-full border border-[var(--border-strong)] bg-[var(--bg-layer-1)] inline-flex items-center justify-center transition-transform group-hover:-translate-x-0.5">
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />

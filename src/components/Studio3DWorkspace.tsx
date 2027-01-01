@@ -137,12 +137,12 @@ const ModelRow = React.memo(function ModelRow({
                 3D
               </span>
             ) : (
-              <span className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-[#EFECE6] text-[#76716A] shrink-0">
+              <span className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-[#EFECE6] text-[#66625C] shrink-0">
                 Silueta
               </span>
             )}
           </div>
-          <div className="text-[10px] text-[#76716A] truncate" title={`${model.power} · ${model.trim}`}>
+          <div className="text-[10px] text-[#66625C] truncate" title={`${model.power} · ${model.trim}`}>
             {model.power} · {model.trim}
           </div>
         </div>
@@ -316,7 +316,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               {t('st.packs')}
             </h2>
           </div>
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F5F3EF] text-[#76716A]">
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F5F3EF] text-[#66625C]">
             {BRAND_PACKS.length} marcas · {BRAND_PACKS.reduce((s, p) => s + p.models.length, 0)} GLB
           </span>
         </div>
@@ -345,7 +345,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             onClick={() => setOnlyExact3D(true)}
             aria-pressed={onlyExact3D}
             className={`active:scale-[0.98] py-1 rounded-lg transition ${
-              onlyExact3D ? 'bg-white text-emerald-700 shadow-2xs' : 'text-[#76716A] hover:text-[#1A1918] hover:bg-white/70'
+              onlyExact3D ? 'bg-white text-emerald-700 shadow-2xs' : 'text-[#66625C] hover:text-[#1A1918] hover:bg-white/70'
             }`}
           >
             {t('st.onlyExact')} ({totalExact3D})
@@ -355,7 +355,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             onClick={() => setOnlyExact3D(false)}
             aria-pressed={!onlyExact3D}
             className={`active:scale-[0.98] py-1 rounded-lg transition ${
-              !onlyExact3D ? 'bg-white text-[#1A1918] shadow-2xs' : 'text-[#76716A] hover:text-[#1A1918] hover:bg-white/70'
+              !onlyExact3D ? 'bg-white text-[#1A1918] shadow-2xs' : 'text-[#66625C] hover:text-[#1A1918] hover:bg-white/70'
             }`}
           >
             {t('st.allModels')} ({BRAND_PACKS.reduce((s, p) => s + p.models.length, 0)})
@@ -364,7 +364,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
 
         {/* Search */}
         <div className="relative mb-2.5">
-          <Search className="w-3.5 h-3.5 text-[#76716A] absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+          <Search className="w-3.5 h-3.5 text-[#66625C] absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
             type="search"
             name="modelSearch"
@@ -383,7 +383,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             className="w-10 h-10 shrink-0 rounded-xl border border-[#E9E4DC] bg-white flex items-center justify-center"
           >
             {selectedBrand === 'all' || !selectedPack ? (
-              <LayoutGrid className="w-5 h-5 text-[#76716A]" aria-hidden="true" />
+              <LayoutGrid className="w-5 h-5 text-[#66625C]" aria-hidden="true" />
             ) : (
               <BrandLogo packId={selectedPack.id} packName={selectedPack.name} className="w-7 h-7" />
             )}
@@ -412,19 +412,19 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           className="modal-scroll overflow-y-auto pr-1 flex-1"
         >
           {flatRows.length === 0 ? (
-            <p className="px-4 py-10 text-center text-xs text-[#76716A]">Sin modelos para este criterio.</p>
+            <p className="px-4 py-10 text-center text-xs text-[#66625C]">Sin modelos para este criterio.</p>
           ) : (
             <div style={{ paddingTop: padTop, paddingBottom: padBottom }}>
               {winRows.map((row) =>
                 row.kind === 'header' ? (
                   <div key={row.key} style={{ height: row.height }} className="flex items-start justify-between px-1 pt-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#76716A] inline-flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#66625C] inline-flex items-center gap-1.5">
                       <span aria-hidden="true" className="inline-flex">
                         <BrandLogo packId={row.pack.id} packName={row.pack.name} className="w-4 h-4" />
                       </span>
                       {row.pack.name}
                     </span>
-                    <span className="text-[10px] text-[#76716A]">{row.pack.country}</span>
+                    <span className="text-[10px] text-[#66625C]">{row.pack.country}</span>
                   </div>
                 ) : (
                   <div key={row.key} style={{ height: row.height }} className="pb-1.5">
@@ -456,7 +456,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   {activeModel.brandName} · {activeModel.year}
                 </span>
                 {activeBayLabel && (
-                  <span className="text-xs text-[#76716A]">· {t('st.linkedTo')} {activeBayLabel}</span>
+                  <span className="text-xs text-[#66625C]">· {t('st.linkedTo')} {activeBayLabel}</span>
                 )}
               </div>
               <h1 className="font-display font-bold text-xl text-[#1A1918] mt-0.5">
@@ -602,25 +602,25 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Spec Strip (Live from Selected Variant) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-[#EFECE6]">
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">{t('st.specPower')}</div>
+              <div className="text-[10px] uppercase tracking-wide text-[#66625C]">{t('st.specPower')}</div>
               <div className="text-[11px] sm:text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}>
                 {activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}
               </div>
             </div>
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">0–100 · Vel. Máx</div>
+              <div className="text-[10px] uppercase tracking-wide text-[#66625C]">0–100 · Vel. Máx</div>
               <div className="text-[11px] sm:text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.accel0100} · ${activeVariant.topSpeed}` : activeModel.engine}>
                 {activeVariant ? `${activeVariant.accel0100} · ${activeVariant.topSpeed}` : activeModel.engine}
               </div>
             </div>
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">{t('st.specWltp')}</div>
+              <div className="text-[10px] uppercase tracking-wide text-[#66625C]">{t('st.specWltp')}</div>
               <div className="text-xs font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? activeVariant.consumptionOrRange : activeModel.drivetrain}>
                 {activeVariant ? activeVariant.consumptionOrRange : activeModel.drivetrain}
               </div>
             </div>
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">PVP Oficial</div>
+              <div className="text-[10px] uppercase tracking-wide text-[#66625C]">PVP Oficial</div>
               <div className="text-xs font-mono-num font-bold text-[#B13E1B] mt-0.5">
                 {activeVariant ? `${activeVariant.priceFromEur.toLocaleString('es-ES')} €` : `${activeModel.lengthMm} mm`}
               </div>
@@ -644,7 +644,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         {/* Paint & PPF Finish */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#66625C]">
               {t('st.paintVinyl')}
             </span>
             <div className="flex items-center gap-1.5">
@@ -659,7 +659,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               >
                 {t('st.oemOriginal')}
               </button>
-              <label className="flex items-center gap-1 text-[11px] text-[#76716A] cursor-pointer">
+              <label className="flex items-center gap-1 text-[11px] text-[#66625C] cursor-pointer">
                 <input
                   type="color"
                   name="bodyColor"
@@ -676,7 +676,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Official OEM Paint Codes for Active Model */}
           {activeModel.oem.oemPaints.length > 0 && (
             <div className="space-y-1">
-              <div className="text-[10px] font-medium text-[#76716A]">
+              <div className="text-[10px] font-medium text-[#66625C]">
                 {t('st.stockColors')} {activeModel.brandName} ({activeModel.modelName}):
               </div>
               <div className="flex flex-wrap gap-1">
@@ -746,7 +746,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
 
         {/* Wheels & Calipers */}
         <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#66625C]">
             {t('st.wheelsCalipers')}
           </span>
           <div className="grid grid-cols-4 gap-1">
@@ -767,7 +767,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             ))}
           </div>
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[11px] text-[#76716A]">{t('st.wheelFinish')}</span>
+            <span className="text-[11px] text-[#66625C]">{t('st.wheelFinish')}</span>
             <div className="flex items-center gap-1.5">
               {WHEEL_COLORS.map((c) => (
                 <button
@@ -787,7 +787,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             </div>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-[#76716A]">{t('st.calipers')}</span>
+            <span className="text-[11px] text-[#66625C]">{t('st.calipers')}</span>
             <div className="flex items-center gap-1.5">
               {CALIPER_COLORS.map((c) => (
                 <button
@@ -810,7 +810,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
 
         {/* Aero, Suspension & Lift */}
         <div className="space-y-3 pt-3 border-t border-[#EFECE6]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#66625C]">
             {t('st.aeroLift')}
           </span>
 
@@ -835,7 +835,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Hydraulic Lift Slider */}
           <div>
             <div className="flex justify-between text-[11px] mb-1">
-              <span className="text-[#76716A] flex items-center gap-1">
+              <span className="text-[#66625C] flex items-center gap-1">
                 <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> {t('st.lift')}
               </span>
               <span className="font-mono-num font-semibold text-[#1A1918]">
@@ -858,7 +858,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Ride Height Slider */}
           <div>
             <div className="flex justify-between text-[11px] mb-1">
-              <span className="text-[#76716A]">{t('st.suspHeight')}</span>
+              <span className="text-[#66625C]">{t('st.suspHeight')}</span>
               <span className="font-mono-num font-semibold text-[#1A1918]">
                 {config.rideHeight >= 0 ? `+${Math.round(config.rideHeight * 1000)}` : Math.round(config.rideHeight * 1000)} mm
               </span>
@@ -879,7 +879,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Window Tint */}
           <div>
             <div className="flex justify-between text-[11px] mb-1">
-              <span className="text-[#76716A]">{t('st.tintIR')}</span>
+              <span className="text-[#66625C]">{t('st.tintIR')}</span>
               <span className="font-mono-num font-semibold text-[#1A1918]">
                 {Math.round(config.windowTint * 100)}%
               </span>
@@ -900,7 +900,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
 
         {/* Studio Environment & Lighting */}
         <div className="space-y-2.5 pt-3 border-t border-[#EFECE6]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#66625C]">
             {t('st.envBox')}
           </span>
           <div className="grid grid-cols-3 gap-1">
@@ -952,7 +952,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
 
           {/* Compare with another model */}
           <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A] flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#66625C] flex items-center gap-1.5">
               <ArrowLeftRight className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> {t('st.compareAnother')}
             </span>
             <select
@@ -986,12 +986,12 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   [t('oem.thPriceFrom'), activeModel.oem.variants?.[0] ? formatEUR(activeModel.oem.variants[0].priceFromEur, 2, lang) : '—', compareModel.oem.variants?.[0] ? formatEUR(compareModel.oem.variants[0].priceFromEur, 2, lang) : '—'],
                 ].map(([label, a, b]) => (
                   <div key={label} className="grid grid-cols-[86px_1fr_1fr] gap-2 px-2.5 py-1.5 text-[11px] border-b border-[#F0ECE5] last:border-b-0">
-                    <span className="text-[#76716A]">{label}</span>
+                    <span className="text-[#66625C]">{label}</span>
                     <span className={`font-mono-num px-1.5 py-0.5 rounded ${a !== b ? 'bg-[var(--bg-layer-3)] font-semibold ring-1 ring-inset ring-[var(--accent-border)]' : 'text-[var(--ink-secondary)]'}`}>{a}</span>
                     <span className={`font-mono-num px-1.5 py-0.5 rounded ${a !== b ? 'bg-[var(--bg-layer-3)] font-semibold' : 'text-[var(--ink-secondary)]'}`}>{b}</span>
                   </div>
                 ))}
-                <div className="px-2.5 py-1.5 text-[10px] text-[#76716A] bg-[#FAF8F5]">
+                <div className="px-2.5 py-1.5 text-[10px] text-[#66625C] bg-[#FAF8F5]">
                   {activeModel.brandName} {activeModel.modelName} · {compareModel.brandName} {compareModel.modelName}
                 </div>
               </div>
@@ -1000,14 +1000,14 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
 
           {/* Repair kit for this model */}
           <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A] flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#66625C] flex items-center gap-1.5">
               <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> {t('st.kitTitle')}
             </span>
-            <p className="text-[11px] text-[#76716A]">
+            <p className="text-[11px] text-[#66625C]">
               {activeModel.oem.serviceInterval} · {activeModel.oem.batteryOrTank}
             </p>
             {activeModel.oem.spareParts.length === 0 ? (
-              <p className="text-[11px] text-[#76716A]">{t('st.noKit')}</p>
+              <p className="text-[11px] text-[#66625C]">{t('st.noKit')}</p>
             ) : (
               <ul className="space-y-1">
                 {activeModel.oem.spareParts.map((part) => (
@@ -1016,7 +1016,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                       <span className="block text-[11px] font-medium text-[#1A1918] truncate" title={part.name}>
                         {part.name}
                       </span>
-                      <span className="block text-[10px] text-[#76716A] font-mono-num">
+                      <span className="block text-[10px] text-[#66625C] font-mono-num">
                         {part.oemCode} · {formatEUR(part.priceEur)}
                       </span>
                     </span>
@@ -1027,7 +1027,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                         rel="noopener noreferrer"
                         aria-label={`Comprar ${part.name} (${part.oemCode}) en ${part.supplierLabel}`}
                         title={`Comprar en ${part.supplierLabel}`}
-                        className="p-1.5 rounded-md text-[#76716A] hover:text-[#1A1918] transition-colors shrink-0"
+                        className="p-1.5 rounded-md text-[#66625C] hover:text-[#1A1918] transition-colors shrink-0"
                       >
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                       </a>

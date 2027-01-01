@@ -432,7 +432,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               <h2 className="font-display font-extrabold text-base text-[#1A1918]">
                 {t('av.title')}
               </h2>
-              <p className="text-[11px] text-[#76716A]">
+              <p className="text-[11px] text-[#66625C]">
                 {t('av.subtitle')}
               </p>
             </div>
@@ -442,7 +442,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
             aria-label={t('av.closeAria')}
             title={t('av.close')}
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-[#EAE5DC] text-[#76716A] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
+            className="p-1.5 rounded-lg hover:bg-[#EAE5DC] text-[#66625C] min-w-11 min-h-11 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -464,7 +464,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     ? 'bg-[#FFF3EE] border-[#C84B24] text-[#B13E1B]'
                     : done
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                    : 'bg-[#FAF8F5] border-transparent text-[#76716A] hover:border-[#E6E0D6]'
+                    : 'bg-[#FAF8F5] border-transparent text-[#66625C] hover:border-[#E6E0D6]'
                 }`}
               >
                 <span
@@ -492,7 +492,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.brand')} ({BRAND_PACKS.length} {t('av.available')})
                   </label>
                   <select name="marcadisponibles"
@@ -508,7 +508,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.model3d')}
                   </label>
                   <select name="modelo3d"
@@ -524,7 +524,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.variant')}
                   </label>
                   <select name="varianteacabado"
@@ -542,7 +542,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.plate')}
                   </label>
                   <input
@@ -559,7 +559,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 </div>
                 <div className="col-span-2">
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#76716A]">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-[#66625C]">
                       {t('av.vin')}
                     </label>
                     <span
@@ -584,7 +584,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.kmIn')}
                   </label>
                   <input name="kilometrajeentrada"
@@ -597,7 +597,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.firstReg')}
                   </label>
                   <input name="1matriculación"
@@ -607,7 +607,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.firstReg')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.nextItv')}
                   </label>
                   <input name="próximaitv"
@@ -617,7 +617,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     className="w-full px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.nextItv')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.assignedBay')}
                   </label>
                   <select name="boxasignado"
@@ -633,7 +633,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.eta')}
                   </label>
                   <input name="entregaestimada"
@@ -701,7 +701,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.clientName')}
                   </label>
                   <input
@@ -715,7 +715,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.clientName')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.nif')}
                   </label>
                   <input
@@ -726,7 +726,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     className="w-full px-3 py-2 text-xs font-mono-num uppercase bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.nif')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.phone')}
                   </label>
                   <input
@@ -738,7 +738,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     className="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('av.phone')} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                     {t('av.email')}
                   </label>
                   <input
@@ -752,7 +752,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                   {t('av.serviceTypeLbl')}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -777,7 +777,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                   {t('av.symptom')}
                 </label>
                 <textarea name="motivodeentradasíntomareportadoporelclie"
@@ -788,7 +788,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#66625C] mb-1">
                   {t('av.receptionNotes')}
                 </label>
                 <textarea name="observacionesderecepciónllaveantirroboda"
@@ -801,7 +801,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
               {/* Inventory + Drawable Digital Signature */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FAF8F5] p-3.5 rounded-2xl border border-[#ECE7DF] text-xs">
                 <div className="space-y-1.5">
-                  <div className="text-[10px] font-bold uppercase text-[#76716A]">
+                  <div className="text-[10px] font-bold uppercase text-[#66625C]">
                     {t('av.inventoryLbl')}
                   </div>
                   {['Documentación original', 'Llave antirrobo ruedas', '2ª Llave', 'Baliza V16 / Triángulos', 'Kit pinchazos / Rueda'].map((inv) => {
@@ -827,7 +827,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                 </div>
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase text-[#76716A]">
+                    <span className="text-[10px] font-bold uppercase text-[#66625C]">
                       {t('av.signLbl')}
                     </span>
                     <button
@@ -884,7 +884,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     <ShieldCheck className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
                     {t('av.partsTitle')} ({selectedModel.brandName} {selectedModel.modelName})
                   </h3>
-                  <p className="text-[11px] text-[#76716A]">
+                  <p className="text-[11px] text-[#66625C]">
                     {t('av.partsSub')}
                   </p>
                 </div>
@@ -921,7 +921,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                           <div className="text-xs font-semibold text-[#1A1918] truncate" title={part.name}>
                             {part.name}
                           </div>
-                          <div className="text-[10px] font-mono-num text-[#76716A]">
+                          <div className="text-[10px] font-mono-num text-[#66625C]">
                             Ref. {part.oemCode} · {part.category} · {part.stockStatus}
                           </div>
                         </div>
@@ -997,7 +997,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     <Camera className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
                     {t('av.photosTitle')}
                   </span>
-                  <span className="text-[10px] font-mono-num text-[#76716A]">{photos.length} {t('av.photosWord')}</span>
+                  <span className="text-[10px] font-mono-num text-[#66625C]">{photos.length} {t('av.photosWord')}</span>
                 </div>
 
                 <select name="categoríadelafoto"
@@ -1018,7 +1018,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                   <span className="text-xs font-semibold text-[#1A1918]">
                     {t('av.uploadPhotos')}
                   </span>
-                  <span className="text-[10px] text-[#76716A]">{t('av.uploadHintPhotos')}</span>
+                  <span className="text-[10px] text-[#66625C]">{t('av.uploadHintPhotos')}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1044,7 +1044,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                           aria-label={t('dos.deletePhoto')}
                           title={t('dos.deletePhoto')}
                           onClick={() => setPhotos((prev) => prev.filter((x) => x.id !== ph.id))}
-                          className="absolute top-1 right-1 p-1 rounded-full bg-black/65 text-white hover:bg-red-600 min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
+                          className="absolute top-1 right-1 p-1 rounded-full bg-black/65 text-white hover:bg-red-600 min-w-11 min-h-11 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
                         >
                           <Trash2 className="w-3 h-3" aria-hidden="true" />
                         </button>
@@ -1061,7 +1061,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                     <FileText className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
                     {t('av.docsTitle')}
                   </span>
-                  <span className="text-[10px] font-mono-num text-[#76716A]">{documents.length} {t('av.docsWord')}</span>
+                  <span className="text-[10px] font-mono-num text-[#66625C]">{documents.length} {t('av.docsWord')}</span>
                 </div>
 
                 <div className="flex gap-1.5">
@@ -1090,7 +1090,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                   <span className="text-xs font-semibold text-[#1A1918]">
                     {t('av.uploadDocs')}
                   </span>
-                  <span className="text-[10px] text-[#76716A]">{t('av.uploadDocsHint')}</span>
+                  <span className="text-[10px] text-[#66625C]">{t('av.uploadDocsHint')}</span>
                   <input
                     type="file"
                     accept=".pdf,image/*"
@@ -1112,7 +1112,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                       >
                         <div className="min-w-0">
                           <div className="font-semibold text-[#1A1918] truncate" title={doc.name}>{doc.name}</div>
-                          <div className="text-[10px] text-[#76716A]">
+                          <div className="text-[10px] text-[#66625C]">
                             {doc.docCategory} {doc.amountEur ? `· ${doc.amountEur} €` : ''}
                           </div>
                         </div>
@@ -1121,7 +1121,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
                           aria-label={t('dos.deleteDoc')}
                           title={t('dos.deleteDoc')}
                           onClick={() => setDocuments((prev) => prev.filter((x) => x.id !== doc.id))}
-                          className="text-red-500 hover:text-red-700 p-1 min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
+                          className="text-red-500 hover:text-red-700 p-1 min-w-11 min-h-11 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>

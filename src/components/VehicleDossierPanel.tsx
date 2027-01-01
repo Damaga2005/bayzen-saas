@@ -177,7 +177,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                         }))
                       }
                       aria-pressed={ph.visibleToClient}
-                      className={`transition-colors hover:bg-[var(--bg-layer-2)] active:scale-[0.98] p-1 rounded-[4px] min-w-8 min-h-8 inline-flex items-center justify-center ${
+                      className={`transition-colors hover:bg-[var(--bg-layer-2)] active:scale-[0.98] p-1 rounded-[4px] min-w-11 min-h-11 inline-flex items-center justify-center ${
                         ph.visibleToClient ? 'text-emerald-500' : 'text-[var(--ink-muted)]'
                       }`}
                       title={ph.visibleToClient ? t('dos.visibleTitle') : t('dos.internalTitle')}
@@ -199,7 +199,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                           photos: (j.photos ?? []).filter((p) => p.id !== ph.id),
                         }));
                       }}
-                      className="p-1 text-[var(--ink-muted)] hover:text-red-500 min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
+                      className="p-1 text-[var(--ink-muted)] hover:text-red-500 min-w-11 min-h-11 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -353,7 +353,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                 aria-label="Cerrar foto"
                 title="Cerrar (Esc)"
                 onClick={() => setLightboxPhoto(null)}
-                className="p-1.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
+                className="p-1.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] min-w-11 min-h-11 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

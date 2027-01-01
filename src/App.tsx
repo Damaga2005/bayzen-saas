@@ -344,6 +344,10 @@ function App() {
       maxInvoiceSeqInJobs(jobsRef.current, series, now.getFullYear())
     );
     storeInvoiceCounters(counters, series);
+    const seqNow = counters[cleanInvoiceSeries(series)]?.seq ?? 0;
+    if (seqNow >= 9990 && seqNow < 10000) {
+      queueMicrotask(() => notify(`${t('nt.counterNearPre')} ${cleanInvoiceSeries(series)} (${seqNow})${t('nt.counterNearPost')}`));
+    }
     const issuedAt = now.toLocaleDateString('es-ES');
     if (kind === 'credit') {
       const amount = amountEur ?? remainingCreditableEur(job, computeOrderFinancials(job, settingsRef.current.vatPct).totalConIva);
@@ -1065,7 +1069,7 @@ function App() {
                 disabled={navHist.index <= 0}
                 aria-label={t('misc.back')}
                 title={t('nav.back')}
-                className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-8 min-h-8 inline-flex items-center justify-center"
+                className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-11 min-h-11 inline-flex items-center justify-center"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1075,7 +1079,7 @@ function App() {
                 disabled={navHist.index >= navHist.stack.length - 1}
                 aria-label={t('misc.forward')}
                 title={t('nav.forward')}
-                className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-8 min-h-8 inline-flex items-center justify-center"
+                className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-11 min-h-11 inline-flex items-center justify-center"
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -1425,7 +1429,7 @@ function App() {
                       );
                       notify(`${t('nt.copied')} ${activeJob.plate}`);
                     }}
-                    className="spring-btn p-1.5 rounded-[6px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors"
+                    className="spring-btn p-1.5 rounded-[6px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] min-w-11 min-h-11 inline-flex items-center justify-center transition-colors"
                     title={t('misc.copyPlateVin')}
                   >
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2186,7 +2190,7 @@ function App() {
             aria-label="Cerrar aviso"
             title="Cerrar aviso"
             onClick={() => setToast(null)}
-            className="p-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center shrink-0"
+            className="p-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center shrink-0"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>

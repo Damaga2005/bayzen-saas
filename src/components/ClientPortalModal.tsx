@@ -76,7 +76,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                   {t('portal.noLogin')}
                 </span>
               </div>
-              <div className="text-[11px] text-[#76716A]">
+              <div className="text-[11px] text-[#66625C]">
                 {shopName ? `${shopName} · ` : ''}{t('portal.for')} {job.client.name} · {job.client.phone}
                 {shopPhone ? ` · ${t('portal.workshop')}: ${shopPhone}` : ''}
               </div>
@@ -105,7 +105,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
               aria-label={t('portal.closeAria')}
               title={t('portal.close')}
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-[#F5F3EF] text-[#76716A] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
+              className="p-1.5 rounded-lg hover:bg-[#F5F3EF] text-[#66625C] min-w-11 min-h-11 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -134,13 +134,13 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
 
             <div className="p-4 flex items-center justify-between gap-4">
               <div>
-                <div className="text-xs text-[#76716A]">{t('portal.statusIn')} {job.bay}</div>
+                <div className="text-xs text-[#66625C]">{t('portal.statusIn')} {job.bay}</div>
                 <div className="font-display font-bold text-lg text-[#1A1918]">
                   {job.serviceType} · {avgProgress}% {t('portal.completed')}
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[11px] text-[#76716A]">
+                <div className="text-[11px] text-[#66625C]">
                   {t('portal.totalVatPre')} {vatPct}% {t('portal.incl')} ({t('portal.base')} {formatEUR(fin.baseImponible, 0, lang)})
                 </div>
                 <div className="font-mono-num font-bold text-lg text-[#1A1918]">
@@ -172,7 +172,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                         }`}
                       />
                       <span className="text-xs font-bold text-[#1A1918]">{pin.label}</span>
-                      <span className="text-[11px] text-[#76716A]">· {pin.area}</span>
+                      <span className="text-[11px] text-[#66625C]">· {pin.area}</span>
                     </div>
                     <p className="text-xs text-[#6B665F] mt-1">{pin.notes}</p>
                   </div>
@@ -181,7 +181,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                       <button
                         type="button"
                         onClick={() => onRejectPin(pin.id)}
-                        className="px-2.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-red-500/15 text-[#76716A] hover:text-red-400 border border-[#E6E0D6] text-xs font-semibold flex items-center gap-1 transition-colors active:scale-[0.98]"
+                        className="px-2.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-red-500/15 text-[#66625C] hover:text-red-400 border border-[#E6E0D6] text-xs font-semibold flex items-center gap-1 transition-colors active:scale-[0.98]"
                       >
                         <XCircle className="w-3.5 h-3.5" aria-hidden="true" /> {t('portal.reject')}
                       </button>
@@ -213,7 +213,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                   <Camera className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
                   {t('portal.photos')} ({clientPhotos.length})
                 </span>
-                <span className="text-[10px] text-[#76716A]">{t('portal.photosSub')}</span>
+                <span className="text-[10px] text-[#66625C]">{t('portal.photosSub')}</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {clientPhotos.map((ph) => (
@@ -236,7 +236,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                 <ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden="true" />
                 {t('portal.dviTitle')}
               </span>
-              <span className="text-[11px] text-[#76716A]">
+              <span className="text-[11px] text-[#66625C]">
                 {t('portal.technician')}: {job.technician.name}
               </span>
             </div>
@@ -261,7 +261,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                   <div className="text-[11px] font-mono-num font-bold text-[#1A1918] mt-1">
                     {item.reading}
                   </div>
-                  <div className="text-[10px] text-[#76716A] mt-0.5">{item.detail}</div>
+                  <div className="text-[10px] text-[#66625C] mt-0.5">{item.detail}</div>
                 </div>
               ))}
             </div>
@@ -282,13 +282,13 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                     aria-pressed={(job.clientRating ?? 0) >= n}
                     title={`${n} / 5`}
                     onClick={() => onRate(n)}
-                    className="p-1 min-w-8 min-h-8 inline-flex items-center justify-center rounded-lg hover:scale-110 transition active:scale-[0.98]"
+                    className="p-1 min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg hover:scale-110 transition active:scale-[0.98]"
                   >
                     <Star
                       className={`w-4 h-4 ${
                         (job.clientRating ?? 0) >= n
                           ? 'fill-amber-400 text-amber-400'
-                          : 'text-[#76716A]'
+                          : 'text-[#66625C]'
                       }`}
                     />
                   </button>

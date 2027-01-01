@@ -221,7 +221,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
             <h2 className="font-display font-bold text-base text-[#1A1918]">
               {tab === 'orders' ? 'Órdenes de Trabajo Activas (OT)' : 'Presupuestos y Aprobaciones WhatsApp'}
             </h2>
-            <p className="text-xs text-[#76716A]">
+            <p className="text-xs text-[#66625C]">
               Haz clic en cualquier vehículo para abrir su box y modelo 3D interactivo
             </p>
           </div>
@@ -251,7 +251,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
           <table className="w-full text-left border-collapse">
             <caption className="sr-only">Órdenes de trabajo activas</caption>
             <thead>
-              <tr className="bg-[#FAF8F5] text-[11px] uppercase tracking-wider text-[#76716A] border-b border-[#EAE5DC] hover:bg-[var(--bg-layer-2)] transition-colors">
+              <tr className="bg-[#FAF8F5] text-[11px] uppercase tracking-wider text-[#66625C] border-b border-[#EAE5DC] hover:bg-[var(--bg-layer-2)] transition-colors">
                 <th scope="col" className="py-3 px-4 font-semibold">OT / Box</th>
                 <th scope="col" className="py-3 px-4 font-semibold">Vehículo 3D</th>
                 <th scope="col" className="py-3 px-4 font-semibold">Cliente</th>
@@ -274,7 +274,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                   <tr key={job.id} className="cv-auto hover:bg-[#FAF8F5] transition">
                     <td className="py-3 px-4">
                       <div className="font-mono-num font-bold text-[#1A1918]">{job.otNumber}</div>
-                      <div className="text-[11px] text-[#76716A]">{job.bay}</div>
+                      <div className="text-[11px] text-[#66625C]">{job.bay}</div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
@@ -286,7 +286,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                           <div className="font-semibold text-[#1A1918]">
                             {model.brandName} {model.modelName}
                           </div>
-                          <div className="text-[11px] font-mono-num text-[#76716A]">
+                          <div className="text-[11px] font-mono-num text-[#66625C]">
                             {job.plate}
                           </div>
                         </div>
@@ -294,7 +294,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-medium text-[#1A1918]">{job.client.name}</div>
-                      <div className="text-[11px] text-[#76716A]">{job.client.phone}</div>
+                      <div className="text-[11px] text-[#66625C]">{job.client.phone}</div>
                     </td>
                     <td className="py-3 px-4 text-[#4A4640]">{job.serviceType}</td>
                     <td className="py-3 px-4">
@@ -366,7 +366,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
             <h2 className="font-display font-bold text-base text-[#1A1918]">
               {t('sched.title')}
             </h2>
-            <p className="text-xs text-[#76716A]">
+            <p className="text-xs text-[#66625C]">
               {t('sched.subtitle')}
             </p>
           </div>
@@ -419,7 +419,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
               <span className="text-xs font-mono-num font-bold px-2.5 py-0.5 rounded-lg bg-[#1A1918] text-white">
                 {slot.bay}
               </span>
-              <span className="text-[11px] text-[#76716A] flex items-center gap-1 font-mono-num">
+              <span className="text-[11px] text-[#66625C] flex items-center gap-1 font-mono-num">
                 <Clock className="w-3 h-3" aria-hidden="true" /> {slot.time}
               </span>
             </div>
@@ -428,7 +428,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
               <div className="text-xs text-[#6B665F] mt-0.5">{slot.task}</div>
             </div>
             <div className="flex items-center justify-between pt-2 border-t border-[#EAE5DC] text-[11px]">
-              <span className="text-[#76716A] flex items-center gap-1">
+              <span className="text-[#66625C] flex items-center gap-1">
                 <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> {slot.tech}
               </span>
               <span
