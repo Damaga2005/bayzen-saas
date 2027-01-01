@@ -26,6 +26,7 @@ import {
   WHEEL_COLORS,
 } from '../data/carPacks';
 import { formatEUR } from '../utils/workshopUtils';
+import { translate, type Lang, type UiKey } from '../i18n';
 import type {
   BayEnvironment,
   BrandPack,
@@ -54,6 +55,7 @@ interface Studio3DWorkspaceProps {
   onApplyToBay?: () => void;
   onAddPartToOrder?: (part: OemSparePart) => void;
   onNotify: (msg: string) => void;
+  lang?: Lang;
 }
 
 const FINISH_OPTIONS: { id: PaintFinish; label: string }[] = [
@@ -162,7 +164,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   onApplyToBay,
   onAddPartToOrder,
   onNotify,
+  lang = 'es',
 }) => {
+  const t = (k: UiKey) => translate(lang, k);
   const viewportRef = useRef<Car3DViewportHandle>(null);
   const [selectedBrand, setSelectedBrand] = useState<BrandPackId | 'all'>('all');
   const [compareId, setCompareId] = useState<string>('');
@@ -175,6 +179,13 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   const [pinMode, setPinMode] = useState(false);
   const [activeCam, setActiveCam] = useState<CameraPreset>('exterior34');
   const [variantIdx, setVariantIdx] = useState(0);
+  const finishLabel = (id: PaintFinish) =>
+    id === 'gloss' ? t('st.finGloss') : id === 'metallic' ? t('st.finMetallic') : id === 'satin' ? t('st.finSatin') : id === 'matte' ? t('st.finMatte') : t('st.finChrome');
+  const wheelLabel = (id: WheelStyle) => (id === 'sport5' ? t('st.wheelSport5') : id === 'turbine' ? 'Aero' : id === 'mesh' ? 'Mesh Y' : 'Forged');
+  const spoilerLabel = (id: SpoilerType) => (id === 'none' ? t('st.spoilerClean') : id === 'ducktail' ? 'Ducktail' : 'GT Wing');
+  const envLabel = (id: BayEnvironment) => (id === 'workshop' ? t('st.envWorkshop') : id === 'showroom' ? 'Showroom' : 'Detailing LED');
+  const camLabel = (id: CameraPreset) =>
+    id === 'front' ? t('st.camFront') : id === 'side' ? t('st.camSide') : id === 'rear' ? t('st.camRear') : id === 'top' ? t('st.camTop') : id === 'chassis' ? t('st.camChassis') : 'Exterior 3/4';
 
   const variants = activeModel.oem.variants ?? [];
   const activeVariant = variants[variantIdx] ?? variants[0];
@@ -284,7 +295,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <div className="flex items-center gap-2">
             <Package className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
             <h2 className="font-display font-bold text-sm text-[#1A1918]">
-              Packs 3D de Marcas
+              {t('st.packs')}
             </h2>
           </div>
           <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F5F3EF] text-[#76716A]">
@@ -295,7 +306,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         {onImportCustomGlb && (
           <label className="mb-2.5 flex items-center justify-center gap-1.5 w-full py-1.5 px-3 rounded-xl border border-dashed border-[#C84B24]/60 bg-[#FFF8F5] hover:bg-[#FFF1EA] text-[#B13E1B] text-xs font-semibold cursor-pointer transition">
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-            Importar .GLB / .GLTF propio
+            {t('st.importGlb')}
             <input
               type="file"
               accept=".glb,.gltf"
@@ -319,7 +330,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               onlyExact3D ? 'bg-white text-emerald-700 shadow-2xs' : 'text-[#76716A] hover:text-[#1A1918] hover:bg-white/70'
             }`}
           >
-            Solo 3D Exacto ({totalExact3D})
+            {t('st.onlyExact')} ({totalExact3D})
           </button>
           <button
             type="button"
@@ -329,7 +340,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               !onlyExact3D ? 'bg-white text-[#1A1918] shadow-2xs' : 'text-[#76716A] hover:text-[#1A1918] hover:bg-white/70'
             }`}
           >
-            Todos ({BRAND_PACKS.reduce((s, p) => s + p.models.length, 0)})
+            {t('st.allModels')} ({BRAND_PACKS.reduce((s, p) => s + p.models.length, 0)})
           </button>
         </div>
 
@@ -343,8 +354,8 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             spellCheck={false}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar modelo o marca..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-lg focus:outline-none focus:border-[#C84B24]" aria-label="Buscar modelo o marca..." />
+            placeholder={t('st.searchPh')}
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-lg focus:outline-none focus:border-[#C84B24]" aria-label={t('st.searchAria')} />
         </div>
 
         {/* Brand filter: one quiet select with the selected brand's logo */}
@@ -362,7 +373,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <select
             value={selectedBrand}
             onChange={(e) => setSelectedBrand(e.target.value as BrandPackId | 'all')}
-            aria-label="Filtrar por marca"
+            aria-label={t('st.brandFilterAria')}
             className="flex-1 min-w-0 px-2.5 py-2.5 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-xl text-[#4A4640] focus:outline-none focus:border-[#C84B24]"
           >
             <option value="all">Todas las marcas ({BRAND_PACKS.length})</option>
@@ -426,7 +437,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   {activeModel.brandName} · {activeModel.year}
                 </span>
                 {activeBayLabel && (
-                  <span className="text-xs text-[#76716A]">· Vinculado a {activeBayLabel}</span>
+                  <span className="text-xs text-[#76716A]">· {t('st.linkedTo')} {activeBayLabel}</span>
                 )}
               </div>
               <h1 className="font-display font-bold text-xl text-[#1A1918] mt-0.5">
@@ -441,7 +452,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#F5F3EF] hover:bg-[#EAE5DC] text-[#1A1918] transition active:scale-[0.98]"
               >
                 <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-                Captura PNG
+                {t('st.snapshot')}
               </button>
               {onApplyToBay && (
                 <button
@@ -450,7 +461,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#C84B24] hover:bg-[#B13E1B] text-white transition active:scale-[0.98]"
                 >
                   <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                  Aplicar al Box
+                  {t('st.applyBay')}
                 </button>
               )}
             </div>
@@ -494,10 +505,10 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             {/* Top Left Floating Hint */}
             <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5">
               <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full max-w-[52vw] truncate [@media(pointer:coarse)]:hidden">
-                Arrastra para girar · Rueda: zoom
+                {t('st.hintMouse')}
               </span>
               <span className="hidden bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full max-w-[52vw] truncate [@media(pointer:coarse)]:inline">
-                Arrastra para girar · Pellizca para zoom
+                {t('st.hintTouch')}
               </span>
             </div>
 
@@ -540,7 +551,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 }`}
               >
                 <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
-                {pinMode ? 'Marcando daño...' : '+ Pin Daño 3D'}
+                {pinMode ? t('st.pinPlacing') : t('st.pinDamage')}
               </button>
             </div>
 
@@ -558,7 +569,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                       : 'text-white/85 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  {cam.label}
+                  {camLabel(cam.id)}
                 </button>
               ))}
             </div>
@@ -567,7 +578,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Spec Strip (Live from Selected Variant) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 pt-3 border-t border-[#EFECE6]">
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">Potencia / Par</div>
+              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">{t('st.specPower')}</div>
               <div className="text-[11px] sm:text-xs font-mono-num font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}>
                 {activeVariant ? `${activeVariant.power} · ${activeVariant.torque}` : activeModel.power}
               </div>
@@ -579,7 +590,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               </div>
             </div>
             <div className="bg-[#FAF8F5] rounded-lg px-2.5 py-2">
-              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">WLTP / Consumo</div>
+              <div className="text-[10px] uppercase tracking-wide text-[#76716A]">{t('st.specWltp')}</div>
               <div className="text-xs font-semibold text-[#1A1918] mt-0.5 truncate" title={activeVariant ? activeVariant.consumptionOrRange : activeModel.drivetrain}>
                 {activeVariant ? activeVariant.consumptionOrRange : activeModel.drivetrain}
               </div>
@@ -600,7 +611,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <div className="flex items-center gap-2">
             <Sliders className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
             <h2 className="font-display font-bold text-sm text-[#1A1918]">
-              Modificador 3D en Vivo
+              {t('st.modifier')}
             </h2>
           </div>
           <Sparkles className="w-3.5 h-3.5 text-[#B13E1B]" aria-hidden="true" />
@@ -610,7 +621,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
-              Pintura / Vinilo PPF
+              {t('st.paintVinyl')}
             </span>
             <div className="flex items-center gap-1.5">
               <button
@@ -622,7 +633,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
                 }`}
               >
-                OEM Original
+                {t('st.oemOriginal')}
               </button>
               <label className="flex items-center gap-1 text-[11px] text-[#76716A] cursor-pointer">
                 <input
@@ -642,7 +653,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {activeModel.oem.oemPaints.length > 0 && (
             <div className="space-y-1">
               <div className="text-[10px] font-medium text-[#76716A]">
-                Colores de serie {activeModel.brandName} ({activeModel.modelName}):
+                {t('st.stockColors')} {activeModel.brandName} ({activeModel.modelName}):
               </div>
               <div className="flex flex-wrap gap-1">
                 {activeModel.oem.oemPaints.map((p) => (
@@ -703,7 +714,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
                 }`}
               >
-                {f.label}
+                {finishLabel(f.id)}
               </button>
             ))}
           </div>
@@ -712,7 +723,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         {/* Wheels & Calipers */}
         <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
-            Llantas y Pinzas de Freno
+            {t('st.wheelsCalipers')}
           </span>
           <div className="grid grid-cols-4 gap-1">
             {WHEEL_STYLES.map((w) => (
@@ -727,12 +738,12 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
                 }`}
               >
-                {w.label}
+                {wheelLabel(w.id)}
               </button>
             ))}
           </div>
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[11px] text-[#76716A]">Acabado llanta</span>
+            <span className="text-[11px] text-[#76716A]">{t('st.wheelFinish')}</span>
             <div className="flex items-center gap-1.5">
               {WHEEL_COLORS.map((c) => (
                 <button
@@ -752,7 +763,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             </div>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-[#76716A]">Pinzas freno</span>
+            <span className="text-[11px] text-[#76716A]">{t('st.calipers')}</span>
             <div className="flex items-center gap-1.5">
               {CALIPER_COLORS.map((c) => (
                 <button
@@ -776,7 +787,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         {/* Aero, Suspension & Lift */}
         <div className="space-y-3 pt-3 border-t border-[#EFECE6]">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
-            Aero, Elevador & Suspensión
+            {t('st.aeroLift')}
           </span>
 
           <div className="grid grid-cols-3 gap-1">
@@ -792,7 +803,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
                 }`}
               >
-                {sp.label}
+                {spoilerLabel(sp.id)}
               </button>
             ))}
           </div>
@@ -801,7 +812,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           <div>
             <div className="flex justify-between text-[11px] mb-1">
               <span className="text-[#76716A] flex items-center gap-1">
-                <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> Elevador Hidráulico
+                <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> {t('st.lift')}
               </span>
               <span className="font-mono-num font-semibold text-[#1A1918]">
                 {(config.liftHeight * 100).toFixed(0)} cm
@@ -810,7 +821,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             <input name="alturadelelevadorhidráulicoencentímetros"
               type="range"
               aria-valuetext={`${Math.round(config.liftHeight * 100)} centímetros`}
-              aria-label="Altura del elevador hidráulico en centímetros"
+              aria-label={t('st.liftAria')}
               min={0}
               max={1.1}
               step={0.05}
@@ -823,7 +834,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Ride Height Slider */}
           <div>
             <div className="flex justify-between text-[11px] mb-1">
-              <span className="text-[#76716A]">Altura Suspensión (Coilover)</span>
+              <span className="text-[#76716A]">{t('st.suspHeight')}</span>
               <span className="font-mono-num font-semibold text-[#1A1918]">
                 {config.rideHeight >= 0 ? `+${Math.round(config.rideHeight * 1000)}` : Math.round(config.rideHeight * 1000)} mm
               </span>
@@ -844,7 +855,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Window Tint */}
           <div>
             <div className="flex justify-between text-[11px] mb-1">
-              <span className="text-[#76716A]">Tintado Cristales IR</span>
+              <span className="text-[#76716A]">{t('st.tintIR')}</span>
               <span className="font-mono-num font-semibold text-[#1A1918]">
                 {Math.round(config.windowTint * 100)}%
               </span>
@@ -852,7 +863,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             <input name="tintadodecristalesirenporcentaje"
               type="range"
               aria-valuetext={`${Math.round(config.windowTint * 100)} por ciento`}
-              aria-label="Tintado de cristales IR en porcentaje"
+              aria-label={t('st.tintAria')}
               min={0.2}
               max={0.92}
               step={0.04}
@@ -866,7 +877,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
         {/* Studio Environment & Lighting */}
         <div className="space-y-2.5 pt-3 border-t border-[#EFECE6]">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A]">
-            Entorno de Box & Luces
+            {t('st.envBox')}
           </span>
           <div className="grid grid-cols-3 gap-1">
             {ENV_OPTIONS.map((env) => (
@@ -881,7 +892,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                     : 'bg-[#F5F3EF] text-[#6B665F] hover:bg-[#EAE5DC]'
                 }`}
               >
-                {env.label}
+                {envLabel(env.id)}
               </button>
             ))}
           </div>
@@ -898,7 +909,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               }`}
             >
               <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
-              Luces LED {config.lightsOn ? 'ON' : 'OFF'}
+              {t('st.lightsLed')} {config.lightsOn ? 'ON' : 'OFF'}
             </button>
             <button
               type="button"
@@ -911,22 +922,22 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
               }`}
             >
               <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-              Chasis X-Ray
+              {t('st.chassisXray')}
             </button>
           </div>
 
           {/* Compare with another model */}
           <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A] flex items-center gap-1.5">
-              <ArrowLeftRight className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> Comparar con otro modelo
+              <ArrowLeftRight className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> {t('st.compareAnother')}
             </span>
             <select
               value={compareId}
               onChange={(e) => setCompareId(e.target.value)}
-              aria-label="Modelo a comparar"
+              aria-label={t('st.compareAria')}
               className="w-full px-2.5 py-2 text-xs bg-[#F7F5F1] border border-[#E9E4DC] rounded-xl text-[#4A4640] focus:outline-none focus:border-[#C84B24]"
             >
-              <option value="">Sin comparación</option>
+              <option value="">{t('st.noCompare')}</option>
               {BRAND_PACKS.map((pack) => (
                 <optgroup key={pack.id} label={pack.name.replace(' Pack', '')}>
                   {pack.models.map((m) => (
@@ -940,15 +951,15 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
             {compareModel && (
               <div className="animate-rise rounded-xl border border-[#E9E4DC] overflow-hidden" role="table" aria-label={`Comparativa ${activeModel.brandName} ${activeModel.modelName} frente a ${compareModel.brandName} ${compareModel.modelName}`}>
                 {[
-                  ['Potencia', activeModel.power, compareModel.power],
-                  ['Par', activeModel.torque, compareModel.torque],
-                  ['Tracción', activeModel.drivetrain, compareModel.drivetrain],
-                  ['Motor', activeModel.engine, compareModel.engine],
-                  ['Medidas', `${activeModel.lengthMm}×${activeModel.widthMm}×${activeModel.heightMm} mm`, `${compareModel.lengthMm}×${compareModel.widthMm}×${compareModel.heightMm} mm`],
-                  ['Aceite OEM', activeModel.oem.oilOrCoolantSpec, compareModel.oem.oilOrCoolantSpec],
-                  ['Neumáticos OEM', activeModel.oem.tireSizeOem, compareModel.oem.tireSizeOem],
-                  ['Par de apriete', activeModel.oem.wheelTorqueNm, compareModel.oem.wheelTorqueNm],
-                  ['PVP desde', activeModel.oem.variants?.[0] ? formatEUR(activeModel.oem.variants[0].priceFromEur) : '—', compareModel.oem.variants?.[0] ? formatEUR(compareModel.oem.variants[0].priceFromEur) : '—'],
+                  [t('st.cmpPower'), activeModel.power, compareModel.power],
+                  [t('st.cmpTorque'), activeModel.torque, compareModel.torque],
+                  [t('st.cmpDrive'), activeModel.drivetrain, compareModel.drivetrain],
+                  [t('st.cmpEngine'), activeModel.engine, compareModel.engine],
+                  [t('st.cmpSize'), `${activeModel.lengthMm}×${activeModel.widthMm}×${activeModel.heightMm} mm`, `${compareModel.lengthMm}×${compareModel.widthMm}×${compareModel.heightMm} mm`],
+                  [t('st.cmpOil'), activeModel.oem.oilOrCoolantSpec, compareModel.oem.oilOrCoolantSpec],
+                  [t('st.cmpTires'), activeModel.oem.tireSizeOem, compareModel.oem.tireSizeOem],
+                  [t('st.cmpTorqueW'), activeModel.oem.wheelTorqueNm, compareModel.oem.wheelTorqueNm],
+                  [t('oem.thPriceFrom'), activeModel.oem.variants?.[0] ? formatEUR(activeModel.oem.variants[0].priceFromEur, 2, lang) : '—', compareModel.oem.variants?.[0] ? formatEUR(compareModel.oem.variants[0].priceFromEur, 2, lang) : '—'],
                 ].map(([label, a, b]) => (
                   <div key={label} className="grid grid-cols-[86px_1fr_1fr] gap-2 px-2.5 py-1.5 text-[11px] border-b border-[#F0ECE5] last:border-b-0">
                     <span className="text-[#76716A]">{label}</span>
@@ -966,13 +977,13 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* Repair kit for this model */}
           <div className="space-y-2 pt-3 border-t border-[#EFECE6]">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-[#76716A] flex items-center gap-1.5">
-              <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> Kit de reparaciones
+              <Wrench className="w-3 h-3 text-[#B13E1B]" aria-hidden="true" /> {t('st.kitTitle')}
             </span>
             <p className="text-[11px] text-[#76716A]">
               {activeModel.oem.serviceInterval} · {activeModel.oem.batteryOrTank}
             </p>
             {activeModel.oem.spareParts.length === 0 ? (
-              <p className="text-[11px] text-[#76716A]">Sin kit registrado para este modelo.</p>
+              <p className="text-[11px] text-[#76716A]">{t('st.noKit')}</p>
             ) : (
               <ul className="space-y-1">
                 {activeModel.oem.spareParts.map((part) => (

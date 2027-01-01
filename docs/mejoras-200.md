@@ -301,3 +301,11 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] formatEUR acepta lang (es-ES/en-GB/ca-ES) y se usa en Panel y Almacén; fechas de movimientos localizadas por lang.
 - [x] +41 claves i18n nuevas con test de completitud.
 - Verificado CDP: EN Agenda/Inventory completos (moneda 3,633.20 €, pcs., +In/−Out) y CA Agenda/Magatzem.
+
+## Tanda 6 (i18n Estudio + OEM + Taller) — 2027-01-01
+
+- [x] Estudio 3D traducido ES/EN/CA: catálogo, cabecera del viewport, presets de cámara, modificador (acabados/llantas/aero/elevador/tintado), entorno y luces, comparador y kit. Opciones de acabado/llanta/alero/entorno/cámara resueltas por id vía helpers.
+- [x] Recambios OEM traducido: selectores, especificaciones, tabla de variantes (con PVP localizado por lang) y tabla de recambios.
+- [x] Taller (cromática): buscador, filtros, pie de cola con export CSV, pestañas, motivo de entrada con par OEM, cronómetro, total IVA y cabeceras de tabla. Valores de datos (estados) sin tocar.
+- [x] +69 claves i18n nuevas (completitud es/en/ca por test).
+- Verificado CDP: EN en las tres vistas (Studio/OEM/Taller) y CA en el Estudio; las secciones bajo el pliegue del panel (comparador/kit) verificadas por textContent y código (líneas 932/980).

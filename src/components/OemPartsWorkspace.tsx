@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, Plus, Search } from 'lucide-react';
 import { BRAND_PACKS, getBrandPackById } from '../data/carPacks';
+import { translate, type Lang, type UiKey } from '../i18n';
 import type {
   BrandPackId,
   CarModelSpec,
@@ -15,6 +16,7 @@ interface OemPartsWorkspaceProps {
   onApplyOemPaint: (paint: OemPaintOption) => void;
   onAddPartToOrder: (part: OemSparePart) => void;
   onOpenIn3D: (model: CarModelSpec) => void;
+  lang?: Lang;
 }
 
 const PRIORITY_WORKSHOP_BRANDS = [
@@ -47,7 +49,10 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
   onApplyOemPaint,
   onAddPartToOrder,
   onOpenIn3D,
+  lang = 'es',
 }) => {
+  const t = (k: UiKey) => translate(lang, k);
+  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const [selectedBrandId, setSelectedBrandId] = useState<BrandPackId>(activeModel.brandId);
   const [selectedModel, setSelectedModel] = useState<CarModelSpec>(activeModel);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState<number>(0);
@@ -98,19 +103,19 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
       <div className="bento-tile p-4 flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-xs text-[var(--ink-secondary)] mb-1">Marca</label>
+            <label className="block text-xs text-[var(--ink-secondary)] mb-1">{t('oem.brand')}</label>
             <select name="marca"
               value={selectedBrandId}
               onChange={(e) => handleBrandChange(e.target.value)}
-              className="w-52 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Marca">
-              <optgroup label="Marcas habituales de taller">
+              className="w-52 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label={t('oem.brand')}>
+              <optgroup label={t('oem.commonBrands')}>
                 {commonBrands.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name} ({b.models.length})
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="Otras marcas">
+              <optgroup label={t('oem.otherBrands')}>
                 {otherBrands.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name} ({b.models.length})
@@ -121,11 +126,11 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs text-[var(--ink-secondary)] mb-1">Modelo</label>
+            <label className="block text-xs text-[var(--ink-secondary)] mb-1">{t('oem.model')}</label>
             <select name="modelo"
               value={selectedModel.id}
               onChange={(e) => handleModelChange(e.target.value)}
-              className="w-64 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Modelo">
+              className="w-64 px-3 py-2 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label={t('oem.model')}>
               {brandPack.models.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.modelName}
@@ -139,7 +144,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
             onClick={() => onOpenIn3D(selectedModel)}
             className="spring-btn px-3.5 py-2 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] transition-colors"
           >
-            Ver en Estudio 3D
+            {t('oem.view3d')}
           </button>
         </div>
 
@@ -168,31 +173,31 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
           </h2>
           <div className="divide-y divide-[var(--border-hairline)]">
             <div className="flex justify-between py-2">
-              <span className="text-[var(--ink-secondary)]">Aceite / Refrigerante</span>
+              <span className="text-[var(--ink-secondary)]">{t('oem.oilCoolant')}</span>
               <span className="text-[var(--ink-primary)] text-right">
                 {selectedModel.oem.oilOrCoolantSpec}
               </span>
             </div>
             <div className="flex justify-between py-2">
-              <span className="text-[var(--ink-secondary)]">Par de apriete ruedas</span>
+              <span className="text-[var(--ink-secondary)]">{t('oem.torque')}</span>
               <span className="font-mono-num font-semibold text-[var(--ink-primary)]">
                 {selectedModel.oem.wheelTorqueNm}
               </span>
             </div>
             <div className="flex justify-between py-2">
-              <span className="text-[var(--ink-secondary)]">Neumáticos de serie</span>
+              <span className="text-[var(--ink-secondary)]">{t('oem.tires')}</span>
               <span className="font-mono-num text-[var(--ink-primary)]">
                 {selectedModel.oem.tireSizeOem}
               </span>
             </div>
             <div className="flex justify-between py-2">
-              <span className="text-[var(--ink-secondary)]">Intervalo mantenimiento</span>
+              <span className="text-[var(--ink-secondary)]">{t('oem.interval')}</span>
               <span className="text-[var(--ink-primary)]">{selectedModel.oem.serviceInterval}</span>
             </div>
           </div>
 
           <div className="pt-2">
-            <div className="text-[var(--ink-secondary)] mb-2">Códigos de pintura de serie</div>
+            <div className="text-[var(--ink-secondary)] mb-2">{t('oem.paintCodes')}</div>
             <div className="flex flex-wrap gap-2">
               {selectedModel.oem.oemPaints.map((paint) => (
                 <button
@@ -217,7 +222,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
         <div className="bento-tile lg:col-span-7 overflow-hidden flex flex-col">
           <div className="px-5 py-3.5 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
             <h3 className="headline-tight text-sm font-semibold text-[var(--ink-primary)]">
-              Variantes y prestaciones de fábrica
+              {t('oem.variantsTitle')}
             </h3>
             {activeVariant && (
               <span className="text-xs text-[var(--ink-secondary)]">
@@ -227,14 +232,14 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
           </div>
           <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse text-xs">
-              <caption className="sr-only">Variantes del modelo y características técnicas</caption>
+              <caption className="sr-only">{t('oem.variantsCaption')}</caption>
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60 hover:bg-[var(--bg-layer-2)] transition-colors">
-                  <th scope="col" className="py-2.5 px-4">Variante</th>
-                  <th scope="col" className="py-2.5 px-3">Potencia</th>
+                  <th scope="col" className="py-2.5 px-4">{t('oem.thVariant')}</th>
+                  <th scope="col" className="py-2.5 px-3">{t('oem.thPower')}</th>
                   <th scope="col" className="py-2.5 px-3">0–100</th>
-                  <th scope="col" className="py-2.5 px-3">WLTP / Consumo</th>
-                  <th scope="col" className="py-2.5 px-4 text-right">PVP desde</th>
+                  <th scope="col" className="py-2.5 px-3">{t('oem.thWltp')}</th>
+                  <th scope="col" className="py-2.5 px-4 text-right">{t('oem.thPriceFrom')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -259,7 +264,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                       {v.consumptionOrRange}
                     </td>
                     <td className="py-2.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
-                      {v.priceFromEur.toLocaleString('es-ES')} €
+                      {v.priceFromEur.toLocaleString(locale)} €
                     </td>
                   </tr>
                 ))}
@@ -274,10 +279,10 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="headline-tight text-base font-semibold text-[var(--ink-primary)]">
-              Recambios originales para {selectedModel.brandName} {selectedModel.modelName}
+              {t('oem.partsFor')} {selectedModel.brandName} {selectedModel.modelName}
             </h3>
             <p className="text-xs text-[var(--ink-muted)]">
-              Añade cualquier pieza directamente a la orden activa ({activeBayLabel})
+              {t('oem.partsSubtitle')} ({activeBayLabel})
             </p>
           </div>
           <div className="relative">
@@ -289,22 +294,22 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
               spellCheck={false}
               value={partSearch}
               onChange={(e) => setPartSearch(e.target.value)}
-              placeholder="Filtrar por ref. OEM o pieza..."
-              className="w-64 pl-8 pr-3 py-1.5 text-xs bg-[var(--bg-layer-1)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label="Filtrar por ref. OEM o pieza..." />
+              placeholder={t('oem.partsSearchPh')}
+              className="w-64 pl-8 pr-3 py-1.5 text-xs bg-[var(--bg-layer-1)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)] focus:outline-none focus:border-[var(--accent)]" aria-label={t('oem.partsSearchPh')} />
           </div>
         </div>
 
         <div className="bento-tile overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
-              <caption className="sr-only">Piezas OEM disponibles para añadir a la orden</caption>
+              <caption className="sr-only">{t('oem.partsCaption')}</caption>
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] bg-[var(--bg-layer-2)]/60 hover:bg-[var(--bg-layer-2)] transition-colors">
                   <th scope="col" className="py-3 px-4">Ref. OEM</th>
-                  <th scope="col" className="py-3 px-4">Pieza</th>
-                  <th scope="col" className="py-3 px-4">Disponibilidad</th>
+                  <th scope="col" className="py-3 px-4">{t('oem.thPart')}</th>
+                  <th scope="col" className="py-3 px-4">{t('oem.thAvail')}</th>
                   <th scope="col" className="py-3 px-4 text-right">PVP OEM</th>
-                  <th scope="col" className="py-3 px-4 text-right">Acción</th>
+                  <th scope="col" className="py-3 px-4 text-right">{t('oem.thAction')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -334,12 +339,12 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                         </a>
                         <button
                           type="button"
-                          aria-label={`Añadir ${part.oemCode} a la orden`}
+                          aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('oem.addToOrder')}`}
                           onClick={() => onAddPartToOrder(part)}
                           className="spring-btn accent-btn px-2.5 py-1 rounded-[7px] text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-layer-2)] transition-colors"
                         >
                           <Plus className="w-3 h-3" aria-hidden="true" />
-                          Añadir
+                          {t('oem.addBtn')}
                         </button>
                       </div>
                     </td>
