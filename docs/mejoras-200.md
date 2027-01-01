@@ -541,3 +541,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - Suite: 143/143 tests (inicio 15:19:01), lint 0 errores, tsc --force limpio.
 - Auditoría GLB completa: 487/487 OK (concurrencia 16).
 - Barrido responsive final: overflow horizontal 0 en las seis pestañas a 390 y 834px; página de marca a 390px también 0; botones de acción de marca a 39px (min-h-11 a raíz 14px móvil).
+
+## Verificación final extendida (15:19–15:23)
+
+- aria-keyshortcuts anunciados en navegación atrás/adelante (Alt+←/→) y Nueva entrada (Alt+N, con title): verificados en DOM.
+- A 2560px: fuente raíz 19px, overflow 0 en Panel y Estudio; dataset del canvas con renderScale/frameMs.
+- Suite completa verde a las 15:21 (143/143); GLB 487/487 a las 15:22.

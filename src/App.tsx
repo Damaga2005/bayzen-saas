@@ -1243,6 +1243,7 @@ function App() {
                 onClick={() => goNav(-1)}
                 disabled={navHist.index <= 0}
                 aria-label={t('misc.back')}
+                aria-keyshortcuts="Alt+ArrowLeft"
                 title={t('nav.back')}
                 className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-11 min-h-11 inline-flex items-center justify-center"
               >
@@ -1253,6 +1254,7 @@ function App() {
                 onClick={() => goNav(1)}
                 disabled={navHist.index >= navHist.stack.length - 1}
                 aria-label={t('misc.forward')}
+                aria-keyshortcuts="Alt+ArrowRight"
                 title={t('nav.forward')}
                 className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-11 min-h-11 inline-flex items-center justify-center"
               >
@@ -1324,6 +1326,8 @@ function App() {
           <button
             type="button"
             aria-label={t('action.newEntry')}
+            aria-keyshortcuts="Alt+N"
+            title={`${t('action.newEntry')} (Alt+N)`}
             onClick={() => setShowAddVehicle(true)}
             className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-layer-2)] transition-colors"
           >
