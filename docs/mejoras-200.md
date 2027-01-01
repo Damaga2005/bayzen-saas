@@ -419,3 +419,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] InventoryRow extraída y memoizada con estado de cantidad local: teclear en una fila ya no re-renderiza toda la lista; callbacks estabilizados con ref+useCallback. Verificado: cantidad 3 + Salida descuenta 14→11 uds. y limpia el input.
 - [x] Aria de los pines 3D completa y localizada: etiqueta + zona + severidad (critical/warning/ok) + coste con formato por idioma (ej. Damage pin: … · warning · +245 €).
 - [x] Fallbacks Sin proveedor / Sin ubicación y placeholder Cant. traducidos en las filas.
+
+## Tanda 21 (tiempo relativo + nota de contraste del acento) — 2027-01-01
+
+- [x] formatRelativeTime(lang) con Intl.RelativeTimeFormat (unidades año→segundo, numeric:auto) y fallback al valor bruto si no parsea; cableado en el estado de sincronización de Ajustes («hace 2 h» / «2 hr ago»). Con tests.
+- [x] Medido el contraste del naranja de marca #C84B24: blanco sobre naranja 4,68 (AA ✓ para botones) y naranja sobre oscuro 4,01; ningún tono intermedio cumple ≥4,5 en ambos sentidos a la vez, así que se mantiene el actual (prioridad: texto blanco sobre botón primario).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWhatsAppLink, formatEUR } from './workshopUtils';
+import { buildWhatsAppLink, formatEUR, formatRelativeTime } from './workshopUtils';
 import type { CarModelSpec, VehicleJob } from '../types/workshop';
 
 const job = {
@@ -42,5 +42,25 @@ describe('buildWhatsAppLink by lang', () => {
     const text = textOf('ca');
     expect(text).toContain("t'escrivim de Mi Taller");
     expect(text).toContain('Total estimat amb IVA: 121,00 €');
+  });
+});
+
+describe('formatRelativeTime', () => {
+  const now = new Date('2027-01-01T15:40:00');
+  const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
+
+  it('formats hours ago per language', () => {
+    expect(formatRelativeTime(hoursAgo(2), 'es', now)).toContain('2 h');
+    expect(formatRelativeTime(hoursAgo(2), 'en', now)).toContain('2 hr ago');
+    expect(formatRelativeTime(hoursAgo(2), 'ca', now)).toContain('2 h');
+  });
+
+  it('uses words for yesterday/tomorrow with numeric:auto', () => {
+    expect(formatRelativeTime(hoursAgo(26), 'es', now).toLowerCase()).toContain('ayer');
+    expect(formatRelativeTime(hoursAgo(-26), 'en', now).toLowerCase()).toContain('tomorrow');
+  });
+
+  it('falls back to the raw value for unparseable input', () => {
+    expect(formatRelativeTime('not-a-date', 'es', now)).toBe('not-a-date');
   });
 });

@@ -9,6 +9,7 @@ import {
 import type { WorkshopSettings } from '../types/workshop';
 import { useFocusTrap } from '../utils/useFocusTrap';
 import { translate, type Lang, type UiKey } from '../i18n';
+import { formatRelativeTime } from '../utils/workshopUtils';
 
 interface WorkshopSettingsModalProps {
   settings: WorkshopSettings;
@@ -49,7 +50,6 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
 }) => {
   const settingsTitle = translate(lang, 'action.settings');
   const t = (k: UiKey) => translate(lang, k);
-  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const [draft, setDraft] = useState<WorkshopSettings>(settings);
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
   const [newMember, setNewMember] = useState({ name: '', role: '' });
@@ -305,7 +305,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                   <div className="text-[11px] text-[#66625C]" aria-live="polite">
                     {syncSupported
                       ? syncLinked
-                        ? `${t('set.syncLinkedPre')} ${syncLastAt ? new Date(syncLastAt).toLocaleString(locale) : t('set.syncPending')}.${syncDirty ? t('set.syncDirty') : ''}${t('set.syncAuto')}`
+                        ? `${t('set.syncLinkedPre')} ${syncLastAt ? formatRelativeTime(syncLastAt, lang) : t('set.syncPending')}.${syncDirty ? t('set.syncDirty') : ''}${t('set.syncAuto')}`
                         : t('set.syncUnlinked')
                       : t('set.syncUnsupported')}
                   </div>

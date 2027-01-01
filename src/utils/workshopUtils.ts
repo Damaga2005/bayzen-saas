@@ -397,6 +397,30 @@ export function parseLocalizedNumber(raw: string): number {
 }
 
 /** Shared EUR formatting (es-ES locale, tabular-friendly). Non-finite renders as 0. */
+/** Human relative time ("hace 2 h", "2h ago", "fa 2 h") via Intl, falling
+ * back to the raw value when the timestamp is not parseable. */
+export function formatRelativeTime(ts: string | number | Date, lang: 'es' | 'en' | 'ca' = 'es', now: Date = new Date()): string {
+  const date = ts instanceof Date ? ts : new Date(ts);
+  if (Number.isNaN(date.getTime())) return String(ts);
+  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'narrow' });
+  const diffMs = date.getTime() - now.getTime();
+  const abs = Math.abs(diffMs);
+  const units: [number, Intl.RelativeTimeFormatUnit][] = [
+    [1000 * 60 * 60 * 24 * 365, 'year'],
+    [1000 * 60 * 60 * 24 * 30, 'month'],
+    [1000 * 60 * 60 * 24 * 7, 'week'],
+    [1000 * 60 * 60 * 24, 'day'],
+    [1000 * 60 * 60, 'hour'],
+    [1000 * 60, 'minute'],
+    [1000, 'second'],
+  ];
+  for (const [unitMs, unit] of units) {
+    if (abs >= unitMs) return rtf.format(Math.round(diffMs / unitMs), unit);
+  }
+  return rtf.format(0, 'second');
+}
+
 export function formatEUR(n: number, decimals = 2, lang: 'es' | 'en' | 'ca' = 'es'): string {
   const v = Number.isFinite(n) ? n : 0;
   const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
