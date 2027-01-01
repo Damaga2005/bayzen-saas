@@ -57,6 +57,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
   const [docCategory, setDocCategory] = useState<UploadedDocument['docCategory']>('Factura Proveedor');
   const [docAmount, setDocAmount] = useState('');
   const [lightboxPhoto, setLightboxPhoto] = useState<UploadedPhoto | null>(null);
+  const [dragPhotoIdx, setDragPhotoIdx] = useState<number | null>(null);
 
   const photos = job.photos ?? [];
   const documents = job.documents ?? [];
@@ -152,8 +153,36 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {photos.map((ph) => (
-              <div key={ph.id} className="bento-sub overflow-hidden">
+            {photos.map((ph, pi) => (
+              <div
+                key={ph.id}
+                draggable
+                title={t('dos.reorderTitle')}
+                onDragStart={(e) => {
+                  setDragPhotoIdx(pi);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragPhotoIdx === null || dragPhotoIdx === pi) {
+                    setDragPhotoIdx(null);
+                    return;
+                  }
+                  onUpdateJob((j) => {
+                    const nextPhotos = [...(j.photos ?? [])];
+                    const [moved] = nextPhotos.splice(dragPhotoIdx, 1);
+                    nextPhotos.splice(pi, 0, moved);
+                    return { ...j, photos: nextPhotos };
+                  });
+                  setDragPhotoIdx(null);
+                }}
+                onDragEnd={() => setDragPhotoIdx(null)}
+                className={`bento-sub overflow-hidden cursor-grab active:cursor-grabbing ${dragPhotoIdx === pi ? 'opacity-50' : ''}`}
+              >
                 <button
                   type="button"
                   aria-label={`${t('dos.viewPhoto')} ${ph.title}`}

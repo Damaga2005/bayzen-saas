@@ -431,3 +431,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Precarga de logos de marca en reposo (requestIdleCallback) en el Panel: 59 peticiones de logo registradas en la primera visita.
 - [x] Restos traducidos: banner de silueta del viewport, aria de altura de suspensión, cierre de foto ampliada y cierre del aviso toast.
 - Nota: la rama orders/quotes de SecondaryViews no es alcanzable desde App (código muerto; sin traducir a propósito).
+
+## Tanda 23 (reordenar fotos + gráfico mensual) — 2027-01-01
+
+- [x] Reordenar fotos por arrastre en el dossier (HTML5 drag&drop con feedback de opacidad; drop inserta en la posición destino vía onUpdateJob). Verificado con arrastre real de ratón por CDP (los DragEvent sintéticos con mock no son constructibles en Chrome; con ratón el orden se intercambia).
+- [x] Mini-gráfico mensual de facturación en el Panel: suma de facturas menos rectificativas por mes del año actual, barras con title localizado (mes + importe) y eje de meses abreviados por idioma. Verificado: 12 barras renderizadas.

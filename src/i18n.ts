@@ -531,6 +531,8 @@ export const UI_STRINGS = {
   'vp.searchGlb': { es: 'Buscar .GLB', en: 'Search for a GLB', ca: 'Cerca un GLB' },
   'st.suspAria': { es: 'Altura de suspensión coilover en milímetros', en: 'Coilover suspension height in millimetres', ca: "Alçada de la suspensió coilover en mil·límetres" },
   'dos.closePhoto': { es: 'Cerrar foto', en: 'Close photo', ca: 'Tanca la foto' },
+  'dos.reorderTitle': { es: 'Arrastrar para reordenar', en: 'Drag to reorder', ca: 'Arrossega per reordenar' },
+  'panel.monthlyTitle': { es: 'Facturación por meses', en: 'Invoicing by month', ca: 'Facturació per mesos' },
   'dos.closeEsc': { es: 'Cerrar (Esc)', en: 'Close (Esc)', ca: 'Tanca (Esc)' },
   'misc.closeNotice': { es: 'Cerrar aviso', en: 'Close notice', ca: "Tanca l'avís" },
   'pdf.quote': { es: 'PRESUPUESTO', en: 'QUOTE', ca: 'PRESSUPOST' },

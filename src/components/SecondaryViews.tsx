@@ -165,6 +165,28 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
 
   if (tab === 'overview') {
     const unpaidTotal = jobs.reduce((s, j, i) => (isPaidPaymentStatus(j.paymentStatus) ? s : s + financials[i].totalConIva), 0);
+    // Monthly invoicing mini-chart (invoices minus credit notes, this year).
+    const monthLocale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
+    const parseDmy = (v?: string) => {
+      if (!v) return null;
+      const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      const d = new Date(v);
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+    const monthSums = new Array<number>(12).fill(0);
+    const currentYear = new Date().getFullYear();
+    jobs.forEach((j, idx) => {
+      const d = parseDmy(j.invoiceIssuedAt);
+      if (d && d.getFullYear() === currentYear) monthSums[d.getMonth()] += financials[idx].totalConIva;
+      for (const n of j.creditNotes ?? []) {
+        const cd = parseDmy(n.issuedAt);
+        if (cd && cd.getFullYear() === currentYear) monthSums[cd.getMonth()] -= n.amountEur ?? 0;
+      }
+    });
+    const monthMax = Math.max(1, ...monthSums);
+    const monthFmt = new Intl.DateTimeFormat(monthLocale, { month: 'short' });
+    const monthTotals = monthSums.map((total, i) => ({ label: monthFmt.format(new Date(currentYear, i, 1)), total }));
     return (
       <div className="space-y-10">
         {/* Workshop flow — live board of what's in the bays */}
@@ -211,6 +233,28 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
               {activeInBay.length} {t('panel.inWorkshop')} · {readyCount} {t('panel.ready')}
             </strong>
           </span>
+        </section>
+
+        {/* Monthly invoicing mini-chart */}
+        <section aria-label={t('panel.monthlyTitle')}>
+          <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--ink-muted)]">
+            {t('panel.monthlyTitle')} · {currentYear}
+          </h3>
+          <div className="mt-3 flex items-end gap-1.5 h-20" role="img" aria-label={t('panel.monthlyTitle')}>
+            {monthTotals.map((m) => (
+              <div
+                key={m.label}
+                title={`${m.label}: ${formatEUR(m.total, 0, lang)}`}
+                style={{ height: `${Math.max(4, (Math.max(0, m.total) / monthMax) * 100)}%` }}
+                className="flex-1 rounded-t bg-[var(--accent)] opacity-80 hover:opacity-100 transition-opacity"
+              />
+            ))}
+          </div>
+          <div className="mt-1 flex gap-1.5 text-[9px] text-[var(--ink-muted)]" aria-hidden="true">
+            {monthTotals.map((m) => (
+              <span key={m.label} className="flex-1 text-center truncate">{m.label}</span>
+            ))}
+          </div>
         </section>
 
         {/* Official brand logos — clean grid, colour on hover */}
