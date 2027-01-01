@@ -11,9 +11,11 @@ compartida). Este documento describe los dos modos y sus diferencias.
 Es el modo por defecto al abrir la aplicación.
 
 - **Dónde viven los datos**: en el propio navegador, por origen (dominio/puerto):
-  - `localStorage`: órdenes, inventario, agenda, ajustes, contadores de
-    facturación, idioma y la copia «base» de sincronización
-    (`bayzen_sync_base_v1`).
+  - `localStorage`: órdenes, inventario, agenda, ajustes (incluida la moneda
+    de visualización y su tipo de cambio), contadores de facturación, idioma,
+    la copia «base» de sincronización (`bayzen_sync_base_v1`), el marcador de
+    conflictos (`bayzen_sync_dirty_v1`) y las **piezas propias del kit de
+    cada coche** (`bayzen_custom_kit_v1`).
   - IndexedDB (`idb:`): fotos, documentos y GLB importados por el usuario.
 - **Guardado**: automático, con debounce al cambiar y volcado en `pagehide`
   (al cerrar o recargar la pestaña no se pierden los últimos cambios).
@@ -23,7 +25,9 @@ Es el modo por defecto al abrir la aplicación.
 - **Copia manual**: «Exportar copia (JSON)» descarga una copia completa
   (datos + referencias a ficheros) que puede importarse en otro equipo con
   «Importar copia». Al importar se detectan **huecos de numeración** de
-  factura y la app avisa.
+  factura y la app avisa. La copia incluye órdenes, ajustes, agenda,
+  inventario, modelos personalizados, contadores y ficheros — pero **no**
+  las piezas propias del kit, que son solo locales de este navegador.
 
 ### Uso local con el HTML único (`dist/bayzen.html`)
 
@@ -103,3 +107,4 @@ escriben sobre la misma copia:
 | Conflictos | — | Manuales en Ajustes; nunca se fusionan en silencio |
 | Factura duplicada offline | — | Conflicto manual (nunca fusión silenciosa) |
 | Copia manual | Exportar/importar JSON | Exportar/importar JSON (red de seguridad) |
+| Piezas propias del kit por coche | Guardadas en este navegador | **No se sincronizan ni se exportan** (solo locales) |

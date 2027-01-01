@@ -15,6 +15,10 @@ de *detailing* y concesionarios, desarrollada como proyecto en
   WhatsApp y envío por email.
 - Estudio 3D en WebGL (Three.js) con 72 marcas / 623 modelos: 443 GLB reales
   verificados con licencia utilizable y 180 siluetas honestas a escala.
+- Página de marca con ficha técnica avanzada en pop-up al pulsar un coche
+  (dimensiones, prestaciones por variante, datos OEM de taller, colores,
+  kit con alta a la orden y enlaces oficiales del fabricante) y kit de
+  reparaciones por coche con **piezas propias** persistentes.
 - Interfaz completa en **ES/EN/CA**, iconos **HugeIcons**, multimoneda de
   visualización (los datos se guardan en EUR) y tema único shadcn.
 
@@ -22,6 +26,8 @@ de *detailing* y concesionarios, desarrollada como proyecto en
 
 Sin backend: los datos viven en el navegador de cada equipo y pueden
 compartirse entre equipos con una carpeta sincronizada (merge 3-way).
+Las piezas propias del kit de cada coche son la excepción: se guardan solo
+en ese navegador y no viajan ni en la carpeta ni en la copia JSON.
 Detalle completo en [`docs/sincronizacion.md`](sincronizacion.md).
 
 ## Formas de uso

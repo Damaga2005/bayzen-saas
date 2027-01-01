@@ -11,7 +11,7 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 ### 1. Panel (`Panel`) — flujo del taller
 - **«Flujo del taller»**: cada coche en box con su progreso y el botón de **siguiente acción**; los retornos en garantía y los avisos urgentes quedan destacados. Cada tarjeta abre la orden correspondiente.
 - **Línea de dinero** con contadores animados: facturado con IVA, base imponible y **beneficio neto ya descontadas las rectificativas** (`adjustedNetProfit`); ocupación de boxes, ticket medio y listos para entrega.
-- **Rejilla de marcas** con los 72 logos oficiales (con nombre): al pulsar una marca se abre su **página global** (no el Estudio 3D), con foto real de cada modelo, especificaciones y el kit de reparaciones dentro de cada tarjeta.
+- **Rejilla de marcas** con los 72 logos oficiales (con nombre): al pulsar una marca se abre su **página global** (no el Estudio 3D), con foto real de cada modelo, especificaciones y el kit de reparaciones dentro de cada tarjeta (con alta de piezas propias persistentes por coche). Al pulsar la foto o el título de un coche se abre su **ficha técnica avanzada** en un pop-up grande (dimensiones, variantes con prestaciones, datos OEM de taller, colores, kit y enlaces oficiales del fabricante).
 
 ### 2. Taller (`Taller`)
 - **Vista operativa en 2 columnas**: cola izquierda de vehículos por matrícula, box asignado, cliente y estado (`En box`, `Faltan piezas`, `Listo`), con búsqueda rápida (`Ctrl+K`) y exportación a CSV (incluye columnas de factura, rectificativas e importe rectificado).
@@ -34,7 +34,7 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 Bayzen no tiene servidor: los datos viven en el navegador de cada equipo y, si quieres compartirlos entre equipos, en **una carpeta común sincronizada**. Detalle completo en [`docs/sincronizacion.md`](docs/sincronizacion.md).
 
 - **Modo local (sin carpeta vinculada, el predeterminado)**:
-  - **IndexedDB** para fotos, documentos y GLB importados (referencias `idb:`); el resto (órdenes, inventario, agenda, ajustes, contadores, idioma) en `localStorage`, con guardado con debounce y volcado en `pagehide` (nada se pierde al cerrar).
+  - **IndexedDB** para fotos, documentos y GLB importados (referencias `idb:`); el resto (órdenes, inventario, agenda, ajustes, contadores, idioma) en `localStorage`, con guardado con debounce y volcado en `pagehide` (nada se pierde al cerrar). Ahí viven también las **piezas propias del kit de cada coche** (`bayzen_custom_kit_v1`): son solo locales — no viajan ni con la carpeta sincronizada ni con la copia JSON exportada.
   - Un navegador por equipo y por origen: cambiar de dominio/puerto presenta una base vacía (los datos no viajan entre orígenes). Sirve la app desde un único origen estable por equipo.
   - **Exportar/importar copia JSON** como migración manual entre equipos y red de seguridad; al importar se detectan huecos de numeración de factura.
 - **Modo remoto/compartido (carpeta vinculada en Ajustes)**:
@@ -163,5 +163,6 @@ src/
 - La sincronización por carpeta es por fichero compartido (no multiusuario en tiempo real) y el picker real requiere Chrome/Edge con clic del usuario.
 - 180 de 623 modelos se muestran como silueta a escala por no existir GLB con licencia libre utilizable (60 más localizados en Sketchfab a la espera de token de API).
 - Sin backend/tiempo real: la carpeta compartida hace de «servidor» por fichero (ver §4 y `docs/sincronizacion.md`); el portal del cliente no devuelve datos al taller fuera de la sesión local.
+- Las piezas propias del kit de cada coche se guardan solo en el navegador de ese equipo (no se sincronizan por carpeta ni van en la copia JSON exportada).
 - Roadmap: **`docs/mejoras-200.md`** lista 200 mejoras identificadas por área; las aplicadas en cada tanda quedan marcadas.
 - Sobre el proyecto y el resto de documentación del repo: **`docs/about.md`** (índice de docs) y **`docs/sincronizacion.md`** (datos locales vs remotos en detalle).

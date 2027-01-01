@@ -620,3 +620,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - Kit de reparaciones por coche (tarjeta y ficha tecnica): formulario para anadir pieza propia (nombre, referencia opcional, precio y categoria), persistida por modelo en localStorage (bayzen_custom_kit_v1), con distintivo Pieza propia, alta a la orden activa y boton de quitar del kit.
 - Las piezas propias se convierten a OemSparePart al anadirlas (proveedor Personalizado) y conviven con las del catalogo OEM.
 - i18n ES/EN/CA (8 claves brand.kit*). Verificado por CDP: alta en tarjeta (Pastillas ceramicas PC-001 89,50 EUR), persistencia tras recargar, borrado, y alta desde la ficha tecnica.
+
+## Tanda 45 (docs actualizadas: local/remoto, about y README)
+
+- docs/sincronizacion.md: localStorage suma moneda/tipo de cambio, marcador de conflictos y piezas propias del kit; la copia JSON excluye las piezas propias (solo locales) y la tabla resumen lo refleja.
+- docs/about.md: ficha tecnica avanzada y piezas propias en Que hace; excepcion local de las piezas propias en Como guarda los datos.
+- README: S4 local (piezas propias solo locales), S1 (ficha tecnica + kit propio) y Limitaciones (kit propio no sincroniza ni exporta). Verificado contra BackupData/localSnapshot: campos sincronizados = jobs, settings, schedule, inventory, customModels, invoiceCounters + files/; bayzen_custom_kit_v1 fuera de la copia.
