@@ -436,3 +436,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] Reordenar fotos por arrastre en el dossier (HTML5 drag&drop con feedback de opacidad; drop inserta en la posición destino vía onUpdateJob). Verificado con arrastre real de ratón por CDP (los DragEvent sintéticos con mock no son constructibles en Chrome; con ratón el orden se intercambia).
 - [x] Mini-gráfico mensual de facturación en el Panel: suma de facturas menos rectificativas por mes del año actual, barras con title localizado (mes + importe) y eje de meses abreviados por idioma. Verificado: 12 barras renderizadas.
+
+## Tanda 24 (email de factura/presupuesto) — 2027-01-01
+
+- [x] Botón Enviar por email en el Taller: enlace mailto con destinatario desde techSheet.clientEmail, asunto localizado (Factura/Presupuesto/Orden + número correlativo) y cuerpo con total localizado y estado de pago. Limitación honesta: mailto no puede adjuntar el PDF; el cuerpo lleva el resumen y el PDF sigue saliendo por la acción de impresión.
+- [x] buildInvoiceMailto en workshopUtils con tests (destinatario, asunto ES/EN, fallback a nº de presupuesto, sin email).
+- [x] README: conteos de tests actualizados a 136.
+- Verificado CDP: tras emitir P-2027-0001, el href mailto contiene destinatario, asunto Quote P-2027-0001 y Total: 738.10 €.

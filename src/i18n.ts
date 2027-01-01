@@ -537,6 +537,7 @@ export const UI_STRINGS = {
   'misc.closeNotice': { es: 'Cerrar aviso', en: 'Close notice', ca: "Tanca l'avís" },
   'pdf.quote': { es: 'PRESUPUESTO', en: 'QUOTE', ca: 'PRESSUPOST' },
   'ws.quoteBtn': { es: 'Imprimir presupuesto', en: 'Print quote', ca: 'Imprimeix el pressupost' },
+  'ws3.emailInvoice': { es: 'Enviar por email', en: 'Send by email', ca: 'Envia per correu' },
   'nt.quoteIssued': { es: 'Presupuesto emitido:', en: 'Quote issued:', ca: 'Pressupost emès:' },
   'portal.quoteTitlePre': { es: 'Presupuesto', en: 'Quote', ca: 'Pressupost' },
   'portal.acceptQuote': { es: 'Aprobar presupuesto', en: 'Approve quote', ca: 'Aprova el pressupost' },

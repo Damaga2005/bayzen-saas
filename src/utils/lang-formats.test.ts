@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildWhatsAppLink, formatEUR, formatRelativeTime } from './workshopUtils';
-import type { CarModelSpec, VehicleJob } from '../types/workshop';
+import { buildInvoiceMailto, buildWhatsAppLink, formatEUR, formatRelativeTime } from './workshopUtils';
+import type { CarModelSpec, VehicleJob, WorkshopSettings } from '../types/workshop';
 
 const job = {
   client: { name: 'Ana Pérez', phone: '+34 612 345 678' },
@@ -62,5 +62,37 @@ describe('formatRelativeTime', () => {
 
   it('falls back to the raw value for unparseable input', () => {
     expect(formatRelativeTime('not-a-date', 'es', now)).toBe('not-a-date');
+  });
+});
+
+describe('buildInvoiceMailto', () => {
+  const settings = { shopName: 'Mi Taller', vatPct: 21 } as unknown as WorkshopSettings;
+  const mailJob = {
+    client: { name: 'Ana Pérez' },
+    techSheet: { clientEmail: 'ana@example.com' },
+    plate: '1234ABC',
+    otNumber: 'OT-7',
+    items: [{ qty: 2, unitPrice: 50, category: 'Mano de obra' }],
+    invoiceNumber: 'A-2026-0003',
+    paymentStatus: 'Pagada TPV',
+  } as unknown as VehicleJob;
+
+  it('builds a localized mailto with subject, total and recipient', () => {
+    const url = buildInvoiceMailto(mailJob, settings, 'en');
+    expect(url.startsWith('mailto:ana%40example.com?subject=')).toBe(true);
+    const decoded = decodeURIComponent(url);
+    expect(decoded).toContain('Mi Taller — Invoice A-2026-0003');
+    expect(decoded).toContain('Total: 121.00 €');
+  });
+
+  it('falls back to the quote reference when there is no invoice yet', () => {
+    const quoteJob = { ...mailJob, invoiceNumber: undefined, quoteNumber: 'P-2027-0002' } as unknown as VehicleJob;
+    const decoded = decodeURIComponent(buildInvoiceMailto(quoteJob, settings, 'es'));
+    expect(decoded).toContain('Presupuesto P-2027-0002');
+  });
+
+  it('leaves the recipient empty when the client has no email', () => {
+    const noMail = { ...mailJob, techSheet: {} } as unknown as VehicleJob;
+    expect(buildInvoiceMailto(noMail, settings, 'es').startsWith('mailto:?subject=')).toBe(true);
   });
 });

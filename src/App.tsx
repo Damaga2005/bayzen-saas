@@ -11,6 +11,7 @@ import {
   Play,
   Plus,
   Printer,
+  Mail,
   Search,
   Settings,
   Tags,
@@ -57,7 +58,7 @@ import type {
 import {
   buildWhatsAppLink,
   cleanInvoiceSeries,
-  computeOrderFinancials, findInvoiceGaps,
+  computeOrderFinancials, findInvoiceGaps, buildInvoiceMailto,
   computeVehicleHealthScore,
   creditNotesOf,
   decodeVin,
@@ -1561,6 +1562,13 @@ function App() {
                   <Printer className="w-3.5 h-3.5 text-[var(--ink-secondary)]" aria-hidden="true" />
                   {t('ws.quoteBtn')}
                 </button>
+                <a
+                  href={buildInvoiceMailto(activeJob, settings, lang)}
+                  className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[var(--ink-secondary)]" aria-hidden="true" />
+                  {t('ws3.emailInvoice')}
+                </a>
                 <button
                   type="button"
                   onClick={() => setPortalJobId(activeJob.id)}

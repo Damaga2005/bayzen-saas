@@ -257,6 +257,49 @@ export function buildWhatsAppLink(job: VehicleJob, model: CarModelSpec, vatPct =
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
+/** mailto link carrying a plain-text invoice/quote summary (subject + body).
+ * Browsers cannot attach the PDF via mailto, so the body carries the total
+ * and document reference; the PDF itself goes through the print action. */
+export function buildInvoiceMailto(job: VehicleJob, settings: WorkshopSettings, lang: Lang = 'es'): string {
+  const fin = computeOrderFinancials(job, settings.vatPct);
+  const docRef = job.invoiceNumber ?? job.quoteNumber ?? job.otNumber;
+  const kindWord =
+    lang === 'en'
+      ? job.invoiceNumber ? 'Invoice' : job.quoteNumber ? 'Quote' : 'Job'
+      : lang === 'ca'
+        ? job.invoiceNumber ? 'Factura' : job.quoteNumber ? 'Pressupost' : 'Ordre'
+        : job.invoiceNumber ? 'Factura' : job.quoteNumber ? 'Presupuesto' : 'Orden';
+  const subject = `${settings.shopName} — ${kindWord} ${docRef}`;
+  const totalLabel = lang === 'en' ? 'Total' : lang === 'ca' ? 'Total' : 'Total';
+  const statusLabel = lang === 'en' ? 'Payment status' : lang === 'ca' ? 'Estat de pagament' : 'Estado de pago';
+  const lines =
+    lang === 'en'
+      ? [
+          `Hello ${job.client.name},`,
+          ``,
+          `From ${settings.shopName}: your ${kindWord.toLowerCase()} ${docRef} (${job.plate}).`,
+          `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang)}`,
+          `${statusLabel}: ${job.paymentStatus ?? '—'}`,
+        ]
+      : lang === 'ca'
+        ? [
+            `Hola ${job.client.name},`,
+            ``,
+            `De ${settings.shopName}: ${kindWord} ${docRef} (${job.plate}).`,
+            `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang)}`,
+            `${statusLabel}: ${job.paymentStatus ?? '—'}`,
+          ]
+        : [
+            `Hola ${job.client.name},`,
+            ``,
+            `De ${settings.shopName}: tu ${kindWord.toLowerCase()} ${docRef} (${job.plate}).`,
+            `${totalLabel}: ${formatEUR(fin.totalConIva, 2, lang)}`,
+            `${statusLabel}: ${job.paymentStatus ?? '—'}`,
+          ];
+  const to = job.techSheet?.clientEmail ? encodeURIComponent(job.techSheet.clientEmail) : '';
+  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+}
+
 export function buildOrdersCsv(jobs: VehicleJob[], getModel: (id: string) => CarModelSpec, vatPct = 21): string {
   const headers = ['OT', 'Matricula', 'Marca', 'Modelo', 'Box', 'Estado', 'Cliente', 'Km', 'Base_EUR', 'IVA_EUR', 'Total_IVA_EUR', 'Pago', 'Factura', 'Fecha_factura', 'Rectificativas', 'Rectificado_EUR'];
   const rows = jobs.map((j) => {
