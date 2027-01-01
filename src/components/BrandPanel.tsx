@@ -6,6 +6,7 @@ import { BrandLogo } from './BrandLogo';
 import { MODEL_PHOTO_OVERRIDES } from '../data/brandLogos';
 import { CountUp } from './CountUp';
 import { onSpotlightMove } from './spotlight';
+import { translate, type Lang, type UiKey } from '../i18n';
 
 interface BrandPanelProps {
   pack: BrandPack;
@@ -14,6 +15,7 @@ interface BrandPanelProps {
   onOpenJob: (jobId: string) => void;
   onOpenModel3D: (model: CarModelSpec) => void;
   onAddPartToOrder: (part: OemSparePart) => void;
+  lang?: Lang;
 }
 
 const statusLabel = (s: VehicleJob['status']) =>
@@ -462,7 +464,8 @@ function throttleOpenverse<T>(query: string, fn: (q: string) => Promise<T>): Pro
 }
 
 /** Global page for a brand: every model with photo, specs and its own repair kit. */
-export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOpenJob, onOpenModel3D, onAddPartToOrder }) => {
+export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOpenJob, onOpenModel3D, onAddPartToOrder, lang = 'es' }) => {
+  const t = (k: UiKey) => translate(lang, k);
   const modelIds = new Set(pack.models.map((m) => m.id));
   const brandJobs = jobs.filter((j) => modelIds.has(j.modelId));
   const totalExact = pack.models.filter((m) => m.hasExactGlb !== false).length;
@@ -475,14 +478,14 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
         <button
           type="button"
           onClick={onBack}
-          aria-label="Volver a Marcas"
-          title="Volver a Marcas"
+          aria-label={t('brand.back')}
+          title={t('brand.back')}
           className="group inline-flex items-center gap-2.5 text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-11 min-h-11 px-1 -ml-1 rounded-full"
         >
           <span className="w-9 h-9 rounded-full border border-[var(--border-strong)] bg-[var(--bg-layer-1)] inline-flex items-center justify-center transition-transform group-hover:-translate-x-0.5">
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           </span>
-          Volver a Marcas
+          {t('brand.back')}
         </button>
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <span className="bg-white/90 rounded-2xl p-2 inline-flex">
@@ -496,13 +499,13 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
           </div>
           <div className="ml-auto flex flex-wrap gap-x-6 gap-y-1 text-sm text-[var(--ink-secondary)]">
             <span>
-              Modelos <CountUp value={pack.models.length} format={(n) => `${Math.round(n)}`} className="font-semibold text-[var(--ink-primary)]" />
+              {t('brand.models')} <CountUp value={pack.models.length} format={(n) => `${Math.round(n)}`} className="font-semibold text-[var(--ink-primary)]" />
             </span>
             <span>
-              Con 3D real <CountUp value={totalExact} format={(n) => `${Math.round(n)}`} className="font-semibold text-[var(--ink-primary)]" />
+              {t('brand.with3d')} <CountUp value={totalExact} format={(n) => `${Math.round(n)}`} className="font-semibold text-[var(--ink-primary)]" />
             </span>
             <span>
-              En el taller{' '}
+              {t('brand.inWorkshop')}{' '}
               <CountUp value={brandJobs.length} format={(n) => `${Math.round(n)}`} className="font-semibold text-[var(--ink-primary)]" />
             </span>
           </div>
@@ -527,9 +530,9 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
 
       {/* Jobs of this brand currently in the workshop */}
       {brandJobs.length > 0 && (
-        <section aria-label={`Coches ${pack.name} en el taller`} className="animate-rise" style={{ animationDelay: '60ms' }}>
+        <section aria-label={`${t('brand.carsOf')} ${pack.name} ${t('brand.inTheWorkshop')}`} className="animate-rise" style={{ animationDelay: '60ms' }}>
           <h2 className="text-base font-semibold text-[var(--ink-primary)] border-b border-[var(--border-hairline)] pb-2">
-            En el taller ahora
+            {t('brand.nowInWorkshop')}
           </h2>
           <ul className="divide-y divide-[var(--border-hairline)]">
             {brandJobs.map((j) => (
@@ -556,7 +559,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
       {/* Every model: real photo, name below centered, specs and its own kit */}
       <section aria-label={`Coches ${pack.name}`}>
         <h2 className="text-base font-semibold text-[var(--ink-primary)] border-b border-[var(--border-hairline)] pb-2 animate-rise">
-          Todos los coches de la marca
+          {t('brand.allCars')}
         </h2>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
           {pack.models.map((model, i) => {
@@ -591,27 +594,27 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
 
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                   <div>
-                    <dt className="text-[var(--ink-muted)]">Potencia</dt>
+                    <dt className="text-[var(--ink-muted)]">{t('st.cmpPower')}</dt>
                     <dd className="font-medium text-[var(--ink-primary)] font-mono-num">{model.power}</dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--ink-muted)]">Par</dt>
+                    <dt className="text-[var(--ink-muted)]">{t('st.cmpTorque')}</dt>
                     <dd className="font-medium text-[var(--ink-primary)] font-mono-num">{model.torque}</dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--ink-muted)]">Tracción</dt>
+                    <dt className="text-[var(--ink-muted)]">{t('st.cmpDrive')}</dt>
                     <dd className="font-medium text-[var(--ink-primary)]">{model.drivetrain}</dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--ink-muted)]">Aceite OEM</dt>
+                    <dt className="text-[var(--ink-muted)]">{t('st.cmpOil')}</dt>
                     <dd className="font-medium text-[var(--ink-primary)]">{model.oem.oilOrCoolantSpec}</dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--ink-muted)]">Neumáticos</dt>
+                    <dt className="text-[var(--ink-muted)]">{t('brand.specTires')}</dt>
                     <dd className="font-medium text-[var(--ink-primary)] font-mono-num">{model.oem.tireSizeOem}</dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--ink-muted)]">Par de apriete</dt>
+                    <dt className="text-[var(--ink-muted)]">{t('st.cmpTorqueW')}</dt>
                     <dd className="font-medium text-[var(--ink-primary)] font-mono-num">{model.oem.wheelTorqueNm}</dd>
                   </div>
                 </dl>
@@ -627,7 +630,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                       </span>
                     ))}
                     {model.oem.variants.length > 4 && (
-                      <span className="text-[10px] px-2 py-1 text-[var(--ink-muted)]">+{model.oem.variants.length - 4} más</span>
+                      <span className="text-[10px] px-2 py-1 text-[var(--ink-muted)]">+{model.oem.variants.length - 4} {t('brand.more')}</span>
                     )}
                   </div>
                 )}
@@ -636,20 +639,20 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                   <button
                     type="button"
                     onClick={() => onOpenModel3D(model)}
-                    aria-label={`Ver ${model.brandName} ${model.modelName} en el Estudio 3D`}
+                    aria-label={`${t('brand.view')} ${model.brandName} ${model.modelName} ${t('brand.in3dStudio')}`}
                     className="px-3 py-1.5 rounded-lg bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors hover:opacity-85 active:scale-[0.98]"
                   >
-                    <Box className="w-3.5 h-3.5" aria-hidden="true" /> Ver en 3D
+                    <Box className="w-3.5 h-3.5" aria-hidden="true" /> {t('brand.view3d')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setExpandedKitId(kitOpen ? null : model.id)}
                     aria-expanded={kitOpen}
                     aria-controls={`car-kit-${model.id}`}
-                    aria-label={`${kitOpen ? 'Cerrar' : 'Abrir'} kit de reparaciones de ${model.brandName} ${model.modelName}`}
+                    aria-label={`${kitOpen ? t('brand.close') : t('brand.open')} ${t('st.kitTitle')} ${model.brandName} ${model.modelName}`}
                     className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors active:scale-[0.98]"
                   >
-                    <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> Kit de piezas
+                    <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> {t('brand.kitBtn')}
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform ${kitOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </button>
                 </div>
@@ -658,10 +661,10 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                 {kitOpen && (
                   <div id={`car-kit-${model.id}`} className="border-t border-[var(--border-hairline)] pt-3 space-y-1 max-h-64 overflow-y-auto modal-scroll pr-1">
                     <p className="text-[11px] text-[var(--ink-muted)] pb-1">
-                      {model.oem.serviceInterval} · {model.oem.batteryOrTank} — dónde comprarlas y añadir a la orden activa:
+                      {model.oem.serviceInterval} · {model.oem.batteryOrTank} {t('brand.kitSubSuffix')}
                     </p>
                     {model.oem.spareParts.length === 0 ? (
-                      <p className="text-xs text-[var(--ink-muted)] py-1">Sin kit registrado para este coche.</p>
+                      <p className="text-xs text-[var(--ink-muted)] py-1">{t('ws2.noKit')}</p>
                     ) : (
                       model.oem.spareParts.map((part) => (
                         <div key={part.oemCode} className="flex items-center gap-2 py-1.5 text-xs">
@@ -678,8 +681,8 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                               href={part.officialBuyUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              aria-label={`Comprar ${part.name} (${part.oemCode}) en ${part.supplierLabel}`}
-                              title={`Comprar en ${part.supplierLabel}`}
+                              aria-label={`${t('ws2.buy')} ${part.name} (${part.oemCode}) ${t('ws2.in')} ${part.supplierLabel}`}
+                              title={`${t('ws2.buy')} ${t('ws2.in')} ${part.supplierLabel}`}
                               className="p-1.5 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
                             >
                               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -688,10 +691,10 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                           <button
                             type="button"
                             onClick={() => onAddPartToOrder(part)}
-                            aria-label={`Añadir ${part.oemCode} a la orden activa`}
+                            aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('brand.toActiveOrder')}`}
                             className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold transition-opacity hover:opacity-85 active:scale-[0.98] shrink-0"
                           >
-                            <Plus className="w-3 h-3" aria-hidden="true" /> Añadir
+                            <Plus className="w-3 h-3" aria-hidden="true" /> {t('oem.addBtn')}
                           </button>
                         </div>
                       ))

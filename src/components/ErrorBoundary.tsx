@@ -1,10 +1,12 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { translate, type Lang, type UiKey } from '../i18n';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   fallbackTitle?: string;
   resetKey?: string;
+  lang?: Lang;
 }
 
 interface ErrorBoundaryState {
@@ -41,10 +43,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         <div className="bento-tile p-6 flex flex-col items-center gap-3 text-center" role="alert">
           <AlertTriangle className="w-8 h-8 text-amber-500" aria-hidden="true" />
           <div className="text-sm font-bold text-[var(--ink-primary)]">
-            {this.props.fallbackTitle ?? 'Algo falló al cargar esta vista'}
+            {this.props.fallbackTitle ?? translate(this.props.lang ?? 'es', 'err.title')}
           </div>
           <p className="text-xs text-[var(--ink-muted)] max-w-sm">
-            Tus datos están guardados. Puedes reintentar cargar la vista sin perder el trabajo.
+            {translate(this.props.lang ?? 'es', 'err.body')}
           </p>
           <button
             type="button"
@@ -52,7 +54,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition-colors active:scale-[0.98]"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            Reintentar
+            {translate(this.props.lang ?? 'es', 'err.retry')}
           </button>
         </div>
       );

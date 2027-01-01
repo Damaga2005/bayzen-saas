@@ -509,6 +509,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           {/* 3D Canvas */}
           <div className="relative rounded-xl overflow-hidden border border-[#E6E0D6] flex-1 min-h-[320px] sm:min-h-[400px] [contain:layout_paint]">
             <Car3DViewport
+              lang={lang}
               ref={viewportRef}
               model={activeModel}
               config={config}

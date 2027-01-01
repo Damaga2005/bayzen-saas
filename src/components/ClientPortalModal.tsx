@@ -118,6 +118,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
           <div className="bg-white rounded-2xl border border-[#E9E4DC] overflow-hidden">
             <div className="h-56 relative">
               <Car3DViewport
+                lang={lang}
                 model={model}
                 config={{ ...job.config3D, autoRotate: true, environment: 'showroom' }}
                 pins={job.pins}

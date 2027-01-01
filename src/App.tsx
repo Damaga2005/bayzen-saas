@@ -1212,6 +1212,7 @@ function App() {
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
           <React.Suspense fallback={<div className="bento-tile p-5 h-96 animate-pulse" aria-hidden="true" aria-busy="true" />}>
           <BrandPanel
+            lang={lang}
             pack={selectedBrandPack}
             jobs={jobs}
             onBack={() => setSelectedBrandId(null)}
@@ -1266,7 +1267,7 @@ function App() {
         </main>
       ) : activeTab === 'inventory' ? (
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
-          <ErrorBoundary fallbackTitle={t('misc.errInventory')} resetKey="inventory">
+          <ErrorBoundary lang={lang} fallbackTitle={t('misc.errInventory')} resetKey="inventory">
             <React.Suspense fallback={<div className="bento-tile p-5 h-96 animate-pulse" aria-hidden="true" aria-busy="true" />}>
               <InventoryWorkspace
                 lang={lang}
@@ -1293,7 +1294,7 @@ function App() {
         </main>
       ) : activeTab === 'overview' ? (
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
-          <ErrorBoundary fallbackTitle={t('misc.errPanel')} resetKey="overview">
+          <ErrorBoundary lang={lang} fallbackTitle={t('misc.errPanel')} resetKey="overview">
             <SecondaryViews
               lang={lang}
               tab="overview"

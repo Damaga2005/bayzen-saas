@@ -378,3 +378,11 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Alt+N abre Nueva entrada y Alt+←/→ recorren el historial de la app (goNav), con guarda para no interceptar en campos de texto (verificado: sin modal escribiendo en el buscador).
 - [x] Fuzz determinista (mulberry32, 300 iteraciones) de sanitizeJobs/sanitizeInvoiceCounters/findInvoiceGaps: sin excepciones y salida estructuralmente sana; suite 126→129 tests.
 - [x] Nota: la compresión de fotos subidas (máx. 1280px JPEG) ya existía en fileToPhotoBlob.
+
+## Tanda 14 (i18n: marca, errores, viewport, testigos) — 2027-01-01
+
+- [x] Página de marca traducida ES/EN/CA (cabecera con contadores, volver, en-taller-ahora, todos los coches, especificaciones, variantes, ver en 3D y kit con comprar/añadir).
+- [x] ErrorBoundary con prop lang (título por defecto, cuerpo y Reintentar traducidos; cableado en Panel y Almacén).
+- [x] Car3DViewport con prop lang (aria de carga y mensaje de error GLB traducidos; cableado desde Estudio y Portal).
+- [x] Testigos del cuadro del alta traducidos al mostrarse (Desgaste Pastillas/Presión Neumáticos/Aviso Servicio/Batería HV), sin alterar los valores guardados.
+- Verificado CDP EN: página Mazda completa y testigos (Worn Pads/Tire Pressure/Service Due/HV-12V Battery) en el paso 1 del alta.

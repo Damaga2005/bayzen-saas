@@ -1,4 +1,5 @@
 import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { translate, type Lang, type UiKey } from '../i18n';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -26,6 +27,7 @@ interface Car3DViewportProps {
   onSelectPin?: (pin: DamagePin) => void;
   onAddPinAt?: (position: [number, number, number]) => void;
   className?: string;
+  lang?: Lang;
 }
 
 interface ProjectedPin {
@@ -670,9 +672,11 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       onSelectPin,
       onAddPinAt,
       className = '',
+      lang = 'es',
     },
     ref
   ) => {
+    const t = (k: UiKey) => translate(lang, k);
     const containerRef = useRef<HTMLDivElement>(null);
     const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
     const sceneRef = useRef<THREE.Scene | null>(null);
@@ -1373,7 +1377,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
           if (cancelled) return;
           console.error('Error loading GLB:', model.glbUrl, err);
           setLoadingPct(null);
-          setLoadError('No se pudo cargar el archivo GLB. Prueba otro modelo o importa uno local.');
+          setLoadError(t('vp.loadError'));
         }
       );
 
@@ -1515,7 +1519,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
           <div className="pointer-events-none absolute inset-0 bg-black/50 backdrop-blur-xs flex flex-col items-center justify-center gap-2.5 z-10">
             <div
               role="progressbar"
-              aria-label="Cargando modelo 3D"
+              aria-label={t('vp.loading')}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={loadingPct}
