@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildWhatsAppLink,
   cleanInvoiceSeries,
+  findInvoiceGaps,
   isPaidPaymentStatus,
   maxInvoiceSeqInJobs,
   mergeInvoiceCounters,
@@ -119,5 +120,29 @@ describe('buildWhatsAppLink', () => {
     expect(text).toContain('Mi Taller');
     expect(text).toContain('1234ABC');
     expect(text).toContain('121,00 €');
+  });
+});
+
+describe('findInvoiceGaps', () => {
+  const job = (patch: Partial<VehicleJob>): VehicleJob =>
+    ({ items: [], zones: [], pins: [], ...patch }) as unknown as VehicleJob;
+
+  it('returns empty when the correlative sequence is complete', () => {
+    const jobs = [job({ invoiceNumber: 'A-2026-0001' }), job({ invoiceNumber: 'A-2026-0002' }), job({ invoiceNumber: 'A-2026-0003' })];
+    expect(findInvoiceGaps(jobs)).toEqual([]);
+  });
+
+  it('detects missing numbers per series-year, including credit notes', () => {
+    const jobs = [
+      job({ invoiceNumber: 'A-2026-0001' }),
+      job({ invoiceNumber: 'A-2026-0004', creditNotes: [{ number: 'AR-2026-0002' }] }),
+      job({ invoiceNumber: 'A-2025-0002' }),
+    ];
+    expect(findInvoiceGaps(jobs)).toEqual(['A-2025-0001', 'A-2026-0002', 'A-2026-0003', 'AR-2026-0001']);
+  });
+
+  it('ignores malformed numbers and empty input', () => {
+    expect(findInvoiceGaps([])).toEqual([]);
+    expect(findInvoiceGaps([job({ invoiceNumber: 'RAFT-9' }), job({ invoiceNumber: undefined })])).toEqual([]);
   });
 });

@@ -359,3 +359,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Deshacer borrado de línea de orden con Ctrl/Cmd+Z (con guarda para no pisar el undo de texto): la línea se restaura en su índice y se avisa por toast.
 - [x] Columna Ref. OEM de la tabla de partidas oculta por debajo de 560px (la tabla respira en móvil).
 - [x] Restauración de foco al cerrar modales verificada por CDP (el hook useFocusTrap ya la implementaba: Escape devuelve el foco al botón de Ajustes).
+
+## Tanda 13 (búsqueda diferida + packs/DTC + huecos) — 2027-01-01
+
+- [x] Búsqueda de la cola del Taller con useDeferredValue + useMemo (filteredJobs): el input nunca se bloquea al teclear.
+- [x] Stepper de cantidad y borrar línea de la tabla de partidas a 44px (medido).
+- [x] Packs de servicio y presets DTC traducidos al mostrarse (por id/código; el dato guardado no cambia).
+- [x] findInvoiceGaps en workshopUtils: detecta huecos de numeración correlativa por serie-año (incl. rectificativas) y avisa al importar una copia; con tests.

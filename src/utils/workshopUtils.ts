@@ -480,6 +480,31 @@ export function nextInvoiceNumber(
   };
 }
 
+/** Missing correlative numbers per series-year (audit after imports/merges). */
+export function findInvoiceGaps(jobs: VehicleJob[]): string[] {
+  const bySeries = new Map<string, Set<number>>();
+  const collect = (num?: string) => {
+    const m = num?.match(/^([A-Z0-9]+)-(\d{4})-(\d+)$/);
+    if (!m) return;
+    const key = `${m[1]}-${m[2]}`;
+    if (!bySeries.has(key)) bySeries.set(key, new Set());
+    bySeries.get(key)!.add(parseInt(m[3], 10));
+  };
+  for (const j of jobs) {
+    collect(j.invoiceNumber);
+    collect(j.creditNoteNumber);
+    for (const n of j.creditNotes ?? []) collect(n.number);
+  }
+  const gaps: string[] = [];
+  for (const [key, seqs] of bySeries) {
+    const max = Math.max(...seqs);
+    for (let n = 1; n <= max; n++) {
+      if (!seqs.has(n)) gaps.push(`${key}-${String(n).padStart(4, '0')}`);
+    }
+  }
+  return gaps.sort();
+}
+
 /** Highest existing invoice seq for a series+year among jobs (for duplicate-safe numbering). */
 export function maxInvoiceSeqInJobs(jobs: VehicleJob[], series: string, year: number): number {
   const prefix = `${cleanInvoiceSeries(series)}-${year}-`;

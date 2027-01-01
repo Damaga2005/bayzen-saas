@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -57,7 +57,7 @@ import type {
 import {
   buildWhatsAppLink,
   cleanInvoiceSeries,
-  computeOrderFinancials,
+  computeOrderFinancials, findInvoiceGaps,
   computeVehicleHealthScore,
   creditNotesOf,
   decodeVin,
@@ -256,6 +256,7 @@ function App() {
   const [sedeId, setSedeId] = useState<string>(SEDES[0].id);
   const [fleetFilter, setFleetFilter] = useState<'all' | 'in_bay' | 'ready'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearch = useDeferredValue(searchQuery);
   // Virtualized workshop queue: pitch is measured from the first mounted
   // row (+1px divide border) so it tracks the responsive root font scale.
   const queueScrollRef = useRef<HTMLDivElement>(null);
@@ -563,6 +564,10 @@ function App() {
       persistSyncBase(data);
       markSyncDirty(true);
       notify(t('nt.imported'));
+      const gaps = findInvoiceGaps(data.jobs);
+      if (gaps.length > 0) {
+        notify(`${t('nt.invoiceGaps')} ${gaps.slice(0, 5).join(', ')}${gaps.length > 5 ? ` (+${gaps.length - 5})` : ''}`);
+      }
     } catch {
       notify(t('nt.unreadable'));
     }
@@ -1003,22 +1008,36 @@ function App() {
     elapsedSec % 60
   ).padStart(2, '0')}`;
 
-  const filteredJobs = jobs.filter((j) => {
-    const model = getCarModelById(j.modelId);
-    const matchesSearch = `${j.plate} ${j.otNumber} ${j.bay} ${model.brandName} ${model.modelName} ${j.client.name} ${j.techSheet?.vin ?? ''}`
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
-    if (!matchesSearch) return false;
-    if (fleetFilter === 'in_bay') return j.status !== 'ready';
-    if (fleetFilter === 'ready') return j.status === 'ready';
-    return true;
-  });
+  const filteredJobs = useMemo(
+    () =>
+      jobs.filter((j) => {
+        const model = getCarModelById(j.modelId);
+        const matchesSearch = `${j.plate} ${j.otNumber} ${j.bay} ${model.brandName} ${model.modelName} ${j.client.name} ${j.techSheet?.vin ?? ''}`
+          .toLowerCase()
+          .includes(deferredSearch.toLowerCase());
+        if (!matchesSearch) return false;
+        if (fleetFilter === 'in_bay') return j.status !== 'ready';
+        if (fleetFilter === 'ready') return j.status === 'ready';
+        return true;
+      }),
+    [jobs, deferredSearch, fleetFilter]
+  );
 
   const portalJob = portalJobId ? jobs.find((j) => j.id === portalJobId) ?? null : null;
   const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName, lang);
 
   const statusLabel = (st: VehicleJob['status']) =>
     st === 'ready' ? 'Listo' : st === 'waiting_parts' ? 'Faltan piezas' : 'En box';
+  const packLabel = (id: string, fallback: string) =>
+    id === 'pack-rev'
+      ? t('ws3.packRev')
+      : id === 'pack-frenos'
+        ? t('ws3.packFrenos')
+        : id === 'pack-ev'
+          ? t('ws3.packEv')
+          : id === 'pack-det'
+            ? t('ws3.packDet')
+            : fallback;
   const handleSelectQueueJob = useCallback((id: string) => {
     setActiveJobId(id);
     setBoxVariantIdx(0);
@@ -1648,7 +1667,7 @@ function App() {
                       <option value="">{t('ws.maintPackPh')}</option>
                       {SERVICE_PACK_TEMPLATES.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name}
+                          {packLabel(p.id, p.name)}
                         </option>
                       ))}
                     </select>
@@ -1768,7 +1787,7 @@ function App() {
                                     aria-label={t('ws3.decQty')}
                                     title={t('ws3.decQty')}
                                     onClick={() => handleQtyChange(item.id, -1)}
-                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center rounded"
+                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center rounded"
                                   >
                                     <Minus className="w-3 h-3" aria-hidden="true" />
                                   </button>
@@ -1780,7 +1799,7 @@ function App() {
                                     aria-label={t('ws3.incQty')}
                                     title={t('ws3.incQty')}
                                     onClick={() => handleQtyChange(item.id, 1)}
-                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center rounded"
+                                    className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center rounded"
                                   >
                                     <Plus className="w-3 h-3" aria-hidden="true" />
                                   </button>
@@ -1806,7 +1825,7 @@ function App() {
                                     handleQtyChange(item.id, -item.qty);
                                     notify(`${t('nt.lineDeleted')} ${item.name}`);
                                   }}
-                                  className="text-[var(--ink-muted)] hover:text-red-500 transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center"
+                                  className="text-[var(--ink-muted)] hover:text-red-500 transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center"
                                   title={t('ws3.deleteLine')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

@@ -20,6 +20,20 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
   lang = 'es',
 }) => {
   const t = (k: UiKey) => translate(lang, k);
+  const presetDesc = (code: string, fallback: string) =>
+    code === 'P0300'
+      ? t('diag.dtcP0300')
+      : code === 'P0420'
+        ? t('diag.dtcP0420')
+        : code === 'P20EE'
+          ? t('diag.dtcP20EE')
+          : code === 'C1201'
+            ? t('diag.dtcC1201')
+            : code === 'P0A80'
+              ? t('diag.dtcP0A80')
+              : code === 'U0100'
+                ? t('diag.dtcU0100')
+                : fallback;
   const [selectedPreset, setSelectedPreset] = useState(COMMON_DTC_PRESETS[0].code);
   const [customCode, setCustomCode] = useState('');
 
@@ -197,7 +211,7 @@ export const DiagnosticsProPanel: React.FC<DiagnosticsProPanelProps> = ({
           >
             {COMMON_DTC_PRESETS.map((p) => (
               <option key={p.code} value={p.code}>
-                {p.code} — {p.description}
+                {p.code} — {presetDesc(p.code, p.description)}
               </option>
             ))}
           </select>
