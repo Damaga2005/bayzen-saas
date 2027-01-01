@@ -11,6 +11,7 @@ import type {
   CarModelSpec,
   DamagePin,
 } from '../types/workshop';
+import { formatEUR } from '../utils/workshopUtils';
 
 export interface Car3DViewportHandle {
   setCameraPreset: (preset: CameraPreset) => void;
@@ -1578,7 +1579,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
               <button
                 key={pin.id}
                 type="button"
-                aria-label={`Pin de daño: ${pin.label}`}
+                aria-label={`${t('vp.pinDamage')}: ${pin.label} · ${pin.area} · ${pin.severity === 'critical' ? t('vp.sevCritical') : pin.severity === 'warn' ? t('vp.sevWarn') : t('vp.sevOk')}${pin.extraCost > 0 ? ` · +${formatEUR(pin.extraCost, 0, lang)}` : ''}`}
                 aria-pressed={isSelected}
                 onClick={(ev) => {
                   ev.stopPropagation();

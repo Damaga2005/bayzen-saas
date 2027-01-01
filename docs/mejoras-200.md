@@ -413,3 +413,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] scripts/check-glb-links.mjs (npm run check:glb): audita URLs GLB directas y del manifest del CDN con concurrencia acotada y salida !=0 si algo falla; muestra verificada 40/40 OK.
 - [x] CHANGELOG.md con [Sin publicar] y [1.0.0].
 - [x] Restos sin traducir localizados y traducidos: texto vacío de la lista del Estudio y botón Añadir del kit (la rama orders/quotes de SecondaryViews no se usa desde App; queda como código muerto documentado).
+
+## Tanda 20 (filas de Almacén memoizadas + pines accesibles) — 2027-01-01
+
+- [x] InventoryRow extraída y memoizada con estado de cantidad local: teclear en una fila ya no re-renderiza toda la lista; callbacks estabilizados con ref+useCallback. Verificado: cantidad 3 + Salida descuenta 14→11 uds. y limpia el input.
+- [x] Aria de los pines 3D completa y localizada: etiqueta + zona + severidad (critical/warning/ok) + coste con formato por idioma (ej. Damage pin: … · warning · +245 €).
+- [x] Fallbacks Sin proveedor / Sin ubicación y placeholder Cant. traducidos en las filas.

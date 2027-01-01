@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Package, Plus, Search, Trash2 } from 'lucide-react';
 import type { InventoryItem, InventoryMovement } from '../types/workshop';
 import { formatEUR } from '../utils/workshopUtils';
@@ -23,6 +23,118 @@ const CATEGORIES: InventoryItem['category'][] = [
   'General',
 ];
 
+/** One inventory row. Owns its quantity textbox state so typing never
+ * re-renders the whole list; memoized on stable callbacks. */
+const InventoryRow = React.memo(function InventoryRow({
+  item,
+  lang,
+  expanded,
+  onToggleExpand,
+  onRegister,
+  onDelete,
+  onNotify,
+}: {
+  item: InventoryItem;
+  lang: Lang;
+  expanded: boolean;
+  onToggleExpand: (id: string) => void;
+  onRegister: (item: InventoryItem, kind: InventoryMovement['kind'], qty: number) => void;
+  onDelete: (id: string) => void;
+  onNotify: (msg: string) => void;
+}) {
+  const t = (k: UiKey) => translate(lang, k);
+  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
+  const [qtyText, setQtyText] = useState('');
+  const low = item.stock <= item.minStock;
+  const qty = Math.max(1, Math.floor(Number(qtyText) || 1));
+  return (
+    <div className="cv-auto">
+      <div className="px-4 py-3 flex flex-wrap items-center gap-3 hover:bg-[#FAF8F5] transition-colors">
+        <button
+          type="button"
+          onClick={() => onToggleExpand(item.id)}
+          aria-expanded={expanded}
+          className="flex-1 min-w-[180px] text-left transition-colors active:scale-[0.99] hover:bg-[var(--bg-layer-2)]"
+        >
+          <span className="font-semibold text-xs text-[#1A1918] block">{item.name}</span>
+          <span className="text-[11px] text-[#66625C] block">
+            {item.sku} · {item.category} · {item.supplier || t('inv.noSupplier')} · {item.location || t('inv.noLocation')}
+          </span>
+          <span className="flex flex-wrap gap-1 mt-1.5">
+            {(item.compatibleWith ?? []).length > 0 ? (
+              item.compatibleWith!.map((c) => (
+                <span
+                  key={c}
+                  className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
+                    c === 'Universal'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                      : 'bg-white border-[#E6E0D6] text-[#4A4640]'
+                  }`}
+                >
+                  {c}
+                </span>
+              ))
+            ) : (
+              <span className="text-[10px] text-[#B8B2A7] italic">{t('inv.noCompat')}</span>
+            )}
+          </span>
+        </button>
+        <span className={`text-xs font-mono-num font-bold px-2 py-1 rounded-lg ${low ? 'bg-red-100 text-red-700' : 'bg-[#F5F3EF] text-[#4A4640]'}`}>
+          {item.stock} {t('inv.units')}
+        </span>
+        <span className="text-xs text-[#66625C] font-mono-num">{formatEUR(item.unitCostEur, 2, lang)}{t('inv.perUnit')}</span>
+        <label className="flex items-center gap-1">
+          <span className="sr-only">{t('inv.qtyFor')} {item.name}</span>
+          <input name="cant"
+            className="w-16 px-2 py-1.5 text-xs bg-white border border-[#E6E0D6] rounded-lg font-mono-num focus:outline-none focus:border-[#C84B24]"
+            type="number" min="1" inputMode="numeric" placeholder={t('inv.qtyShort')}
+            aria-label={`${t('inv.qtyFor')} ${item.name}`}
+            value={qtyText}
+            onChange={(e) => setQtyText(e.target.value)}
+          />
+        </label>
+        <button type="button" aria-label={`${t('inv.inAria')} ${item.name}`} onClick={() => { onRegister(item, 'entrada', qty); setQtyText(''); }} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
+          + {t('inv.inBtn')}
+        </button>
+        <button type="button" aria-label={`${t('inv.outAria')} ${item.name}`} onClick={() => { onRegister(item, 'salida', qty); setQtyText(''); }} className="px-2.5 py-1.5 rounded-lg bg-[#1A1918] hover:bg-[#33312E] text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
+          − {t('inv.outBtn')}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!window.confirm(`${t('inv.deleteQ')} ${item.name} ${t('inv.deleteFrom')}`)) return;
+            onDelete(item.id);
+            onNotify(t('inv.deletedNotify'));
+          }}
+          aria-label={`${t('inv.deleteQ')} ${item.name}`}
+          title={t('inv.deleteQ')}
+          className="p-2 rounded-lg text-[#66625C] hover:text-red-600 hover:bg-red-50 transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center"
+        >
+          <Trash2 className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+      {expanded && (
+        <div className="px-4 pb-3 text-[11px] text-[#66625C]">
+          {item.movements.length === 0 ? (
+            t('inv.noMovements')
+          ) : (
+            <ul className="space-y-1">
+              {[...item.movements].reverse().slice(0, 8).map((m) => (
+                <li key={m.id} className="flex gap-2">
+                  <span className="font-mono-num shrink-0">{new Date(m.timestamp).toLocaleString(locale)}</span>
+                  <span className={m.kind === 'entrada' ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'}>{m.kind === 'entrada' ? t('inv.inBtn') : t('inv.outBtn')}</span>
+                  <span>{m.qty} {t('inv.units')}</span>
+                  {m.note && <span>· {m.note}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+
 export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
   items,
   onAddItem,
@@ -32,11 +144,9 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
   lang = 'es',
 }) => {
   const t = (k: UiKey) => translate(lang, k);
-  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const [query, setQuery] = useState('');
   const [compatFilter, setCompatFilter] = useState<string>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [moveQty, setMoveQty] = useState<Record<string, string>>({});
   const [showAdd, setShowAdd] = useState(false);
   const [draft, setDraft] = useState({ sku: '', name: '', category: 'General' as InventoryItem['category'], stock: '0', minStock: '2', unitCostEur: '0', supplier: '', location: '', compatibleWith: '' });
 
@@ -62,8 +172,8 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
   const lowStock = items.filter((it) => it.stock <= it.minStock);
   const stockValue = items.reduce((s, it) => s + it.stock * it.unitCostEur, 0);
 
-  const register = (item: InventoryItem, kind: InventoryMovement['kind']) => {
-    const qty = Math.max(1, Math.floor(Number(moveQty[item.id]) || 1));
+  const registerRef = useRef<(item: InventoryItem, kind: InventoryMovement['kind'], qty: number) => void>(() => undefined);
+  registerRef.current = (item: InventoryItem, kind: InventoryMovement['kind'], qty: number) => {
     if (kind === 'salida' && qty > item.stock) {
       onNotify(`${t('inv.noStock')} ${qty} ${t('inv.units')} ${t('inv.noStockAvail')} ${item.name}`);
       return;
@@ -75,9 +185,15 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
       qty,
       unitCostEur: item.unitCostEur,
     });
-    setMoveQty((prev) => ({ ...prev, [item.id]: '' }));
     onNotify(`${kind === 'entrada' ? t('inv.inBtn') : t('inv.outBtn')} ${t('inv.registeredSuffix')} ${item.name}`);
   };
+  const handleRegister = useCallback(
+    (item: InventoryItem, kind: InventoryMovement['kind'], qty: number) => registerRef.current(item, kind, qty),
+    []
+  );
+  const handleToggleExpand = useCallback((id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id));
+  }, []);
 
   const handleAdd = () => {
     if (!draft.name.trim()) {
@@ -252,96 +368,18 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
           <p className="px-4 py-10 text-center text-xs text-[#66625C]">{t('inv.empty')}</p>
         ) : (
           <div className="divide-y divide-[#F0ECE5]">
-            {filtered.map((item) => {
-              const low = item.stock <= item.minStock;
-              const expanded = expandedId === item.id;
-              return (
-                <div key={item.id} className="cv-auto">
-                  <div className="px-4 py-3 flex flex-wrap items-center gap-3 hover:bg-[#FAF8F5] transition-colors">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedId(expanded ? null : item.id)}
-                      aria-expanded={expanded}
-                      className="flex-1 min-w-[180px] text-left transition-colors active:scale-[0.99] hover:bg-[var(--bg-layer-2)]"
-                    >
-                      <span className="font-semibold text-xs text-[#1A1918] block">{item.name}</span>
-                      <span className="text-[11px] text-[#66625C] block">
-                        {item.sku} · {item.category} · {item.supplier || 'Sin proveedor'} · {item.location || 'Sin ubicación'}
-                      </span>
-                      <span className="flex flex-wrap gap-1 mt-1.5">
-                        {(item.compatibleWith ?? []).length > 0 ? (
-                          item.compatibleWith!.map((c) => (
-                            <span
-                              key={c}
-                              className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
-                                c === 'Universal'
-                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                  : 'bg-white border-[#E6E0D6] text-[#4A4640]'
-                              }`}
-                            >
-                              {c}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-[10px] text-[#B8B2A7] italic">{t('inv.noCompat')}</span>
-                        )}
-                      </span>
-                    </button>
-                    <span className={`text-xs font-mono-num font-bold px-2 py-1 rounded-lg ${low ? 'bg-red-100 text-red-700' : 'bg-[#F5F3EF] text-[#4A4640]'}`}>
-                      {item.stock} {t('inv.units')}
-                    </span>
-                    <span className="text-xs text-[#66625C] font-mono-num">{formatEUR(item.unitCostEur, 2, lang)}{t('inv.perUnit')}</span>
-                    <label className="flex items-center gap-1">
-                      <span className="sr-only">{t('inv.qtyFor')} {item.name}</span>
-                      <input name="cant"
-                        className="w-16 px-2 py-1.5 text-xs bg-white border border-[#E6E0D6] rounded-lg font-mono-num focus:outline-none focus:border-[#C84B24]"
-                        type="number" min="1" inputMode="numeric" placeholder="Cant."
-                        aria-label={`${t('inv.qtyFor')} ${item.name}`}
-                        value={moveQty[item.id] ?? ''}
-                        onChange={(e) => setMoveQty((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                      />
-                    </label>
-                    <button type="button" aria-label={`${t('inv.inAria')} ${item.name}`} onClick={() => register(item, 'entrada')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
-                      + {t('inv.inBtn')}
-                    </button>
-                    <button type="button" aria-label={`${t('inv.outAria')} ${item.name}`} onClick={() => register(item, 'salida')} className="px-2.5 py-1.5 rounded-lg bg-[#1A1918] hover:bg-[#33312E] text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
-                      − {t('inv.outBtn')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!window.confirm(`${t('inv.deleteQ')} ${item.name} ${t('inv.deleteFrom')}`)) return;
-                        onDeleteItem(item.id);
-                        onNotify(t('inv.deletedNotify'));
-                      }}
-                      aria-label={`${t('inv.deleteQ')} ${item.name}`}
-                      title={t('inv.deleteQ')}
-                      className="p-2 rounded-lg text-[#66625C] hover:text-red-600 hover:bg-red-50 transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                  {expanded && (
-                    <div className="px-4 pb-3 text-[11px] text-[#66625C]">
-                      {item.movements.length === 0 ? (
-                        t('inv.noMovements')
-                      ) : (
-                        <ul className="space-y-1">
-                          {[...item.movements].reverse().slice(0, 8).map((m) => (
-                            <li key={m.id} className="flex gap-2">
-                              <span className="font-mono-num shrink-0">{new Date(m.timestamp).toLocaleString(locale)}</span>
-                              <span className={m.kind === 'entrada' ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'}>{m.kind === 'entrada' ? t('inv.inBtn') : t('inv.outBtn')}</span>
-                              <span>{m.qty} {t('inv.units')}</span>
-                              {m.note && <span>· {m.note}</span>}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            {filtered.map((item) => (
+              <InventoryRow
+                key={item.id}
+                item={item}
+                lang={lang}
+                expanded={expandedId === item.id}
+                onToggleExpand={handleToggleExpand}
+                onRegister={handleRegister}
+                onDelete={onDeleteItem}
+                onNotify={onNotify}
+              />
+            ))}
           </div>
         )}
       </div>
