@@ -603,3 +603,14 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - Sin ficheros muertos en src (auditoria de referencias: solo tests/vite-env sin import textual).
 - HTML regenerado: npm run build:all -> dist/bayzen.html 9,26 MB; verificado por CDP sobre el single-file (nav 6, 33 SVG HugeIcons, overflow 0) y dist sin carpeta models.
 - README: estructura con icons.tsx; estudio react-bits actualizado (GradientText estatico si se usa).
+
+## Tanda 43 (ficha tecnica avanzada en popup al pulsar un coche)
+
+- En la pagina de marca, la foto y el titulo de cada tarjeta abren un popup grande (dialog accesible: Escape, backdrop, foco restaurado, scroll de fondo bloqueado) con la ficha tecnica completa del modelo:
+  - Cabecera con foto real, titulo, badge 3D REAL/SILUETA y cierre.
+  - Resumen: potencia/par/motor agregados, traccion, dimensiones LxAxH en mm, acabados, ano/carroceria.
+  - Datos de taller OEM: aceite/refrigerante, neumaticos de serie, par de apriete, intervalo y bateria/deposito.
+  - Tabla completa de variantes: nivel, potencia, par, 0-100, vel. punta, WLTP/consumo, traccion, llantas, frenos y PVP localizado (multimoneda).
+  - Equipamiento destacado deduplicado, colores OEM con muestra, kit de recambios con alta a la orden y compra oficial.
+  - Seccion Fuente oficial del fabricante con los enlaces oficiales de la marca (portal/catalogo/RMI) registrados en el catalogo.
+- i18n ES/EN/CA (16 claves brand.spec*). Verificado por CDP: VW desde Panel, modal del Golf 8 con 5 variantes y enlaces oficiales (volkswagen.es, erwin, partslink24), cierre con Escape, overflow 0 a 2560 y 390px, capturas revisadas.

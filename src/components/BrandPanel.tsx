@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Wrench } from './icons';
+import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Wrench, X } from './icons';
 import type { BrandPack, CarModelSpec, OemSparePart, VehicleJob } from '../types/workshop';
 import { formatEUR } from '../utils/workshopUtils';
 import { BrandLogo } from './BrandLogo';
@@ -473,6 +473,24 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
   const brandJobs = jobs.filter((j) => modelIds.has(j.modelId));
   const totalExact = pack.models.filter((m) => m.hasExactGlb !== false).length;
   const [expandedKitId, setExpandedKitId] = useState<string | null>(null);
+  const [specModelId, setSpecModelId] = useState<string | null>(null);
+  const specModel = specModelId ? pack.models.find((m) => m.id === specModelId) ?? null : null;
+
+  useEffect(() => {
+    if (!specModelId) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSpecModelId(null);
+    };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+      prevFocus?.focus?.();
+    };
+  }, [specModelId]);
 
   return (
     <div className="space-y-10 view-enter">
@@ -575,8 +593,16 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                 style={{ animationDelay: `${Math.min(i, 12) * 45}ms` }}
               >
                 {/* Preview rendered from the model's own GLB (or its silhouette) */}
-                <div className="relative -mx-4 -mt-4 mb-1 overflow-hidden rounded-t-2xl aspect-[16/9] bg-[var(--bg-layer-2)]">
+                <button
+                  type="button"
+                  onClick={() => setSpecModelId(model.id)}
+                  aria-label={`${t('brand.specOpen')} ${model.brandName} ${model.modelName}`}
+                  className="group/spec relative block w-full text-left -mx-4 -mt-4 mb-1 overflow-hidden rounded-t-2xl aspect-[16/9] bg-[var(--bg-layer-2)] cursor-pointer active:scale-[0.995] transition-transform"
+                >
                   <CarPreviewImage model={model} priority={i < 2} />
+                  <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-black/60 text-white backdrop-blur opacity-0 group-hover/spec:opacity-100 focus-visible:opacity-100 transition-opacity">
+                    {t('brand.specSheet')}
+                  </span>
                   <span
                     className={`absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded ${
                       model.hasExactGlb !== false ? 'bg-emerald-500/90 text-white' : 'bg-black/50 text-white/85'
@@ -584,11 +610,18 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                   >
                     {model.hasExactGlb !== false ? '3D REAL' : 'SILUETA'}
                   </span>
-                </div>
+                </button>
 
                 <div className="text-center">
                   <h3 className="font-semibold text-[var(--ink-primary)]">
-                    {model.brandName} {model.modelName}
+                    <button
+                      type="button"
+                      onClick={() => setSpecModelId(model.id)}
+                      aria-label={`${t('brand.specOpen')} ${model.brandName} ${model.modelName}`}
+                      className="hover:underline underline-offset-4 decoration-[var(--border-strong)] active:scale-[0.99] transition-transform"
+                    >
+                      {model.brandName} {model.modelName}
+                    </button>
                   </h3>
                   <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                     {model.year} · {model.trim} · {model.engine}
@@ -717,6 +750,274 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
           })}
         </div>
       </section>
+
+      {/* Advanced technical sheet — big popup with full OEM/manufacturer specs */}
+      {specModel && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="spec-sheet-title"
+        >
+          <button
+            type="button"
+            aria-label={t('brand.close')}
+            onClick={() => setSpecModelId(null)}
+            className="modal-backdrop-enter absolute inset-0 bg-black/70 backdrop-blur-sm cursor-default"
+          />
+          <div className="modal-enter relative w-full max-w-5xl max-h-[94dvh] overflow-y-auto modal-scroll rounded-t-3xl sm:rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] shadow-2xl">
+            {/* Header photo */}
+            <div className="relative h-52 sm:h-72 bg-[var(--bg-layer-2)]">
+              <CarPreviewImage model={specModel} priority />
+              <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 to-transparent pointer-events-none" />
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setSpecModelId(null)}
+                aria-label={t('brand.close')}
+                className="absolute top-3 right-3 w-10 h-10 rounded-full bg-black/55 text-white inline-flex items-center justify-center backdrop-blur transition-colors hover:bg-black/75 active:scale-[0.96]"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <span
+                className={`absolute top-3 left-3 text-[10px] font-bold px-2 py-1 rounded ${
+                  specModel.hasExactGlb !== false ? 'bg-emerald-500/90 text-white' : 'bg-black/50 text-white/85'
+                }`}
+              >
+                {specModel.hasExactGlb !== false ? '3D REAL' : 'SILUETA'}
+              </span>
+              <div className="absolute bottom-3 left-4 right-4">
+                <h2 id="spec-sheet-title" className="text-xl sm:text-2xl font-bold text-white headline-tight">
+                  {specModel.brandName} {specModel.modelName}
+                </h2>
+                <p className="text-xs sm:text-sm text-white/75 mt-0.5">
+                  {specModel.year} · {specModel.trim} · {specModel.engine}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-6 space-y-7">
+              {/* Summary */}
+              <section aria-label={t('brand.specSummary')}>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">{t('brand.specSummary')}</h3>
+                <dl className="mt-3 grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3 text-sm">
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('st.cmpPower')}</dt>
+                    <dd className="font-semibold font-mono-num text-[var(--ink-primary)]">{specModel.power}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('st.cmpTorque')}</dt>
+                    <dd className="font-semibold font-mono-num text-[var(--ink-primary)]">{specModel.torque}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('st.cmpDrive')}</dt>
+                    <dd className="font-medium text-[var(--ink-primary)]">{specModel.drivetrain}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('brand.specDims')}</dt>
+                    <dd className="font-medium font-mono-num text-[var(--ink-primary)]">
+                      {specModel.lengthMm.toLocaleString(lang === 'en' ? 'en-GB' : 'es-ES')} × {specModel.widthMm.toLocaleString(lang === 'en' ? 'en-GB' : 'es-ES')} × {specModel.heightMm.toLocaleString(lang === 'en' ? 'en-GB' : 'es-ES')} mm
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('brand.specTrims')}</dt>
+                    <dd className="font-medium text-[var(--ink-primary)]">{specModel.oem.trims.join(' · ')}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('brand.specYearBody')}</dt>
+                    <dd className="font-medium text-[var(--ink-primary)]">{specModel.year} · {specModel.archetype.replace(/-/g, ' ')}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              {/* Workshop OEM data */}
+              <section aria-label={t('brand.specWorkshop')}>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">{t('brand.specWorkshop')}</h3>
+                <dl className="mt-3 grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3 text-sm">
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('oem.oilCoolant')}</dt>
+                    <dd className="font-medium text-[var(--ink-primary)]">{specModel.oem.oilOrCoolantSpec}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('oem.tires')}</dt>
+                    <dd className="font-medium font-mono-num text-[var(--ink-primary)]">{specModel.oem.tireSizeOem}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('oem.torque')}</dt>
+                    <dd className="font-medium font-mono-num text-[var(--ink-primary)]">{specModel.oem.wheelTorqueNm}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('oem.interval')}</dt>
+                    <dd className="font-medium text-[var(--ink-primary)]">{specModel.oem.serviceInterval}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--ink-muted)] text-xs">{t('brand.specBattery')}</dt>
+                    <dd className="font-medium text-[var(--ink-primary)]">{specModel.oem.batteryOrTank}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              {/* Full variant table */}
+              {specModel.oem.variants && specModel.oem.variants.length > 0 && (
+                <section aria-label={t('brand.specVariants')}>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">{t('brand.specVariants')}</h3>
+                  <div className="mt-3 overflow-x-auto modal-scroll rounded-xl border border-[var(--border-hairline)]">
+                    <table className="w-full text-left text-xs border-collapse min-w-[820px]">
+                      <caption className="sr-only">{t('brand.specVariants')} — {specModel.brandName} {specModel.modelName}</caption>
+                      <thead>
+                        <tr className="bg-[var(--bg-layer-2)] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('oem.thVariant')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specTrimLevel')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('oem.thPower')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('st.cmpTorque')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specAccel')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specTopSpeed')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('oem.thWltp')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('st.cmpDrive')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specWheels')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold">{t('brand.specBrakes')}</th>
+                          <th scope="col" className="py-2.5 px-3 font-semibold text-right">{t('oem.thPriceFrom')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-hairline)]">
+                        {specModel.oem.variants.map((v) => (
+                          <tr key={v.id} className="hover:bg-[var(--bg-layer-2)]/60 transition-colors">
+                            <th scope="row" className="py-2.5 px-3 font-semibold text-[var(--ink-primary)] whitespace-nowrap">{v.name}</th>
+                            <td className="py-2.5 px-3 text-[var(--ink-secondary)] whitespace-nowrap">{v.tier}</td>
+                            <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">{v.power}</td>
+                            <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">{v.torque}</td>
+                            <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">{v.accel0100}</td>
+                            <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">{v.topSpeed}</td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">{v.consumptionOrRange}</td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">{v.drivetrain}</td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">{v.wheels}</td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">{v.brakes}</td>
+                            <td className="py-2.5 px-3 font-mono-num font-semibold text-[var(--ink-primary)] text-right whitespace-nowrap">
+                              {formatEUR(v.priceFromEur, 0, lang, currency, exchangeRate)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+
+              {/* Equipment highlights (deduplicated across variants) */}
+              {specModel.oem.variants && specModel.oem.variants.length > 0 && (
+                <section aria-label={t('brand.specEquipment')}>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">{t('brand.specEquipment')}</h3>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {Array.from(new Set(specModel.oem.variants.flatMap((v) => v.equipment))).slice(0, 16).map((eq) => (
+                      <span key={eq} className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[var(--bg-layer-2)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
+                        {eq}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* OEM paints */}
+              {specModel.oem.oemPaints.length > 0 && (
+                <section aria-label={t('brand.specPaints')}>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">{t('brand.specPaints')}</h3>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {specModel.oem.oemPaints.map((paint) => (
+                      <span key={paint.code} title={`${paint.name} (${paint.code}) · ${paint.finish}`} className="inline-flex items-center gap-2 text-[11px] font-medium pl-1.5 pr-2.5 py-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-layer-2)] text-[var(--ink-secondary)]">
+                        <span aria-hidden="true" className="w-4 h-4 rounded-full border border-white/25 shrink-0" style={{ backgroundColor: paint.hex || 'transparent' }} />
+                        {paint.name}
+                        <span className="font-mono-num text-[var(--ink-muted)]">{paint.code}</span>
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Repair kit parts */}
+              <section aria-label={t('st.kitTitle')}>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">{t('st.kitTitle')}</h3>
+                {specModel.oem.spareParts.length === 0 ? (
+                  <p className="mt-2 text-sm text-[var(--ink-muted)]">{t('ws2.noKit')}</p>
+                ) : (
+                  <ul className="mt-2 divide-y divide-[var(--border-hairline)]">
+                    {specModel.oem.spareParts.map((part) => (
+                      <li key={part.oemCode} className="flex items-center gap-2 py-2 text-sm">
+                        <span className="min-w-0 flex-1">
+                          <span className="font-medium text-[var(--ink-primary)] block truncate" title={part.name}>{part.name}</span>
+                          <span className="font-mono-num text-xs text-[var(--ink-muted)]">
+                            {part.oemCode} · {formatEUR(part.priceEur, 2, lang, currency, exchangeRate)}
+                          </span>
+                        </span>
+                        {part.officialBuyUrl && (
+                          <a
+                            href={part.officialBuyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${t('ws2.buy')} ${part.name} (${part.oemCode}) ${t('ws2.in')} ${part.supplierLabel}`}
+                            title={`${t('ws2.buy')} ${t('ws2.in')} ${part.supplierLabel}`}
+                            className="p-2 rounded-md text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
+                          >
+                            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onAddPartToOrder(part)}
+                          aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('brand.toActiveOrder')}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] font-semibold transition-opacity hover:opacity-85 active:scale-[0.98] shrink-0"
+                        >
+                          <Plus className="w-3 h-3" aria-hidden="true" /> {t('oem.addBtn')}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              {/* Official manufacturer source */}
+              <section aria-label={t('brand.specOfficial')} className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-layer-2)]/60 p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] inline-flex items-center gap-1.5">
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> {t('brand.specOfficial')}
+                </h3>
+                <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">{t('brand.specOfficialNote')}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {pack.officialLinks.map((link) => (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border-strong)] text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-layer-3)] transition-colors active:scale-[0.98]"
+                    >
+                      {link.label}
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              </section>
+
+              {/* Footer actions */}
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSpecModelId(null)}
+                  className="px-4 py-2 min-h-11 rounded-lg border border-[var(--border-hairline)] text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98]"
+                >
+                  {t('brand.close')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setSpecModelId(null); onOpenModel3D(specModel); }}
+                  onMouseEnter={() => { if (specModel.hasExactGlb !== false) preloadCarGlb(specModel.glbUrl); }}
+                  className="accent-btn px-4 py-2 min-h-11 rounded-lg bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-sm font-semibold inline-flex items-center gap-1.5 transition-opacity hover:opacity-85 active:scale-[0.98]"
+                >
+                  <Box className="w-4 h-4" aria-hidden="true" /> {t('brand.view3d')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
