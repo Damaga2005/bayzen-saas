@@ -256,6 +256,28 @@ function App() {
   const [sedeId, setSedeId] = useState<string>(SEDES[0].id);
   const [fleetFilter, setFleetFilter] = useState<'all' | 'in_bay' | 'ready'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  // Virtualized workshop queue: pitch is measured from the first mounted
+  // row (+1px divide border) so it tracks the responsive root font scale.
+  const queueScrollRef = useRef<HTMLDivElement>(null);
+  const [queueScrollTop, setQueueScrollTop] = useState(0);
+  const [queueViewportH, setQueueViewportH] = useState(600);
+  const [queueRowH, setQueueRowH] = useState(85);
+  useEffect(() => {
+    const el = queueScrollRef.current;
+    if (!el) return;
+    const measure = () => {
+      setQueueViewportH(el.clientHeight || 600);
+      const first = el.querySelector(':scope > div > button');
+      if (first) setQueueRowH((first as HTMLElement).offsetHeight + 1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    queueScrollRef.current?.scrollTo(0, 0);
+  }, [fleetFilter, searchQuery]);
   const [sheetTab, setSheetTab] = useState<'work' | 'files' | 'tech'>('work');
   const [boxVariantIdx, setBoxVariantIdx] = useState<number>(0);
 
@@ -984,7 +1006,7 @@ function App() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-1.5 focus:rounded-lg focus:bg-[var(--accent)] focus:text-white focus:text-xs focus:font-semibold"
       >
-        Saltar al contenido
+        {t('misc.skip')}
       </a>
       {/* 10. 2% FILM GRAIN OVERLAY */}
       <div className="film-grain-overlay" aria-hidden="true" />
@@ -993,12 +1015,12 @@ function App() {
       <header className="sticky top-0 z-30 h-14 bg-[var(--bg-layer-1)] border-b border-[var(--border-hairline)] px-4 lg:px-6 xl:px-8 2xl:px-10 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 lg:gap-6 h-full min-w-0">
           <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-1" role="group" aria-label="Navegación atrás y adelante">
+            <div className="flex items-center gap-1" role="group" aria-label={t('misc.navBackForward')}>
               <button
                 type="button"
                 onClick={() => goNav(-1)}
                 disabled={navHist.index <= 0}
-                aria-label="Atrás"
+                aria-label={t('misc.back')}
                 title={t('nav.back')}
                 className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-8 min-h-8 inline-flex items-center justify-center"
               >
@@ -1008,7 +1030,7 @@ function App() {
                 type="button"
                 onClick={() => goNav(1)}
                 disabled={navHist.index >= navHist.stack.length - 1}
-                aria-label="Adelante"
+                aria-label={t('misc.forward')}
                 title={t('nav.forward')}
                 className="p-1.5 rounded-lg text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none min-w-8 min-h-8 inline-flex items-center justify-center"
               >
@@ -1031,7 +1053,7 @@ function App() {
             <select name="seleccionarsede"
               value={sedeId}
               onChange={(e) => setSedeId(e.target.value)}
-              aria-label="Seleccionar sede"
+              aria-label={t('misc.selectSite')}
               className="hidden sm:block bg-transparent text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] rounded cursor-pointer max-w-44 truncate"
             >
               {SEDES.map((s) => (
@@ -1169,7 +1191,7 @@ function App() {
         </main>
       ) : activeTab === 'inventory' ? (
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
-          <ErrorBoundary fallbackTitle="El almacén falló al cargar" resetKey="inventory">
+          <ErrorBoundary fallbackTitle={t('misc.errInventory')} resetKey="inventory">
             <React.Suspense fallback={<div className="bento-tile p-5 h-96 animate-pulse" aria-hidden="true" aria-busy="true" />}>
               <InventoryWorkspace
                 lang={lang}
@@ -1196,7 +1218,7 @@ function App() {
         </main>
       ) : activeTab === 'overview' ? (
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
-          <ErrorBoundary fallbackTitle="El panel falló al cargar" resetKey="overview">
+          <ErrorBoundary fallbackTitle={t('misc.errPanel')} resetKey="overview">
             <SecondaryViews
               lang={lang}
               tab="overview"
@@ -1242,7 +1264,7 @@ function App() {
         /* CLEAN 2-COLUMN WORKSHOP VIEW (8pt grid · Tonal Layering · Bento · Parallax) */
         <div className="flex-1 flex flex-col lg:flex-row w-full min-h-0">
           {/* LEFT QUEUE (296px, Layer 1) */}
-          <aside aria-label="Cola de vehículos" className="w-full lg:w-[264px] xl:w-[300px] 2xl:w-[344px] shrink-0 bg-[var(--bg-layer-1)] border-b lg:border-b-0 lg:border-r border-[var(--border-hairline)] flex flex-col">
+          <aside aria-label={t('misc.queueAria')} className="w-full lg:w-[264px] xl:w-[300px] 2xl:w-[344px] shrink-0 bg-[var(--bg-layer-1)] border-b lg:border-b-0 lg:border-r border-[var(--border-hairline)] flex flex-col lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)] lg:max-h-[calc(100dvh-6.5rem)]">
             <div className="p-4 border-b border-[var(--border-hairline)] space-y-3">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -1284,16 +1306,34 @@ function App() {
               </div>
             </div>
 
-            <div tabIndex={0} aria-label="Cola de vehículos" className="modal-scroll divide-y divide-[var(--border-hairline)] overflow-y-auto flex-1">
-              {filteredJobs.map((job) => (
-                <QueueJobRow
-                  key={job.id}
-                  job={job}
-                  selected={job.id === activeJob.id}
-                  statusText={statusLabel(job.status)}
-                  onSelect={handleSelectQueueJob}
-                />
-              ))}
+            <div
+              ref={queueScrollRef}
+              tabIndex={0}
+              aria-label={t('misc.queueAria')}
+              onScroll={(e) => setQueueScrollTop(e.currentTarget.scrollTop)}
+              className="modal-scroll overflow-y-auto flex-1 min-h-0 max-h-[420px] lg:max-h-none"
+            >
+              {(() => {
+                const pitch = queueRowH || 85;
+                const start = Math.max(0, Math.floor(queueScrollTop / pitch) - 6);
+                const end = Math.min(filteredJobs.length, Math.ceil((queueScrollTop + queueViewportH) / pitch) + 6);
+                return (
+                  <div
+                    className="divide-y divide-[var(--border-hairline)]"
+                    style={{ paddingTop: start * pitch, paddingBottom: Math.max(0, (filteredJobs.length - end) * pitch) }}
+                  >
+                    {filteredJobs.slice(start, end).map((job) => (
+                      <QueueJobRow
+                        key={job.id}
+                        job={job}
+                        selected={job.id === activeJob.id}
+                        statusText={statusLabel(job.status)}
+                        onSelect={handleSelectQueueJob}
+                      />
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="p-3.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
@@ -1343,7 +1383,7 @@ function App() {
                       notify(`${t('nt.copied')} ${activeJob.plate}`);
                     }}
                     className="spring-btn p-1.5 rounded-[6px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors"
-                    title="Copiar matrícula y VIN"
+                    title={t('misc.copyPlateVin')}
                   >
                     <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>

@@ -513,6 +513,15 @@ export const UI_STRINGS = {
   'ws3.payStatusAria': { es: 'Estado de cobro', en: 'Payment status', ca: 'Estat de cobrament' },
   'ws3.issueCredit': { es: 'Emitir rectificativa', en: 'Issue credit note', ca: 'Emet la rectificativa' },
   'ws3.totalInvoice': { es: 'Total factura', en: 'Invoice total', ca: 'Total factura' },
+  'misc.skip': { es: 'Saltar al contenido', en: 'Skip to content', ca: 'Salta al contingut' },
+  'misc.navBackForward': { es: 'Navegación atrás y adelante', en: 'Back and forward navigation', ca: 'Navegació enrere i endavant' },
+  'misc.back': { es: 'Atrás', en: 'Back', ca: 'Enrere' },
+  'misc.forward': { es: 'Adelante', en: 'Forward', ca: 'Endavant' },
+  'misc.selectSite': { es: 'Seleccionar sede', en: 'Select site', ca: 'Selecciona la seu' },
+  'misc.queueAria': { es: 'Cola de vehículos', en: 'Vehicle queue', ca: 'Cua de vehicles' },
+  'misc.copyPlateVin': { es: 'Copiar matrícula y VIN', en: 'Copy plate & VIN', ca: 'Copia la matrícula i el VIN' },
+  'misc.errInventory': { es: 'El almacén falló al cargar', en: 'Inventory failed to load', ca: 'El magatzem ha fallat en carregar' },
+  'misc.errPanel': { es: 'El panel falló al cargar', en: 'Dashboard failed to load', ca: 'El panell ha fallat en carregar' },
 } as const;
 
 export type UiKey = keyof typeof UI_STRINGS;

@@ -345,3 +345,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Objetivos táctiles del Estudio: botones rápidos del canvas a mínimo 44px (medido 44×44) y presets a 36px.
 - [x] Resto de cadenas del Taller traducidas: cronómetro, formulario de partida, cabeceras Ud./Precio/Importe, aria de cantidad/eliminar con confirmación, estado de cobro, emitir rectificativa/factura y totales del pie fiscal (con formatEUR por lang).
 - Verificado CDP EN: aria Decrease quantity, Taxable base/Invoice total/Payment status y título del cronómetro en inglés.
+
+## Tanda 12 (cola del Taller virtualizada + sticky) — 2027-01-01
+
+- [x] Cola de vehículos virtualizada (windowing con pitch medido en runtime desde la primera fila + borde divide): con 60 coches se montan 15 filas manteniendo el scrollHeight completo; click en la última fila selecciona correctamente.
+- [x] El aside del Taller ahora es sticky en lg con altura dvh acotada y scroll interno de la cola (max-h 420px en móvil): la cola permanece visible mientras se desplaza la hoja de trabajo.
+- [x] Cabecera/misc traducidos: saltar al contenido, navegación atrás/adelante (+aria), seleccionar sede, cola de vehículos, copiar matrícula y VIN, y fallbacks de ErrorBoundary (panel/almacén).
+- Verificado CDP con 60 coches sembrados: arriba 15 montadas (4920 MLK…), abajo 15 (S1039…S1053 XYZ), selección de la última fila OK.
