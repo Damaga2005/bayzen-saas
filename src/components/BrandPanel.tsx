@@ -3,6 +3,7 @@ import { ArrowLeft, Box, ChevronDown, ExternalLink, Plus, Wrench } from 'lucide-
 import type { BrandPack, CarModelSpec, OemSparePart, VehicleJob } from '../types/workshop';
 import { formatEUR } from '../utils/workshopUtils';
 import { BrandLogo } from './BrandLogo';
+import { preloadCarGlb } from './Car3DViewport';
 import { MODEL_PHOTO_OVERRIDES } from '../data/brandLogos';
 import { CountUp } from './CountUp';
 import { onSpotlightMove } from './spotlight';
@@ -639,6 +640,8 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                   <button
                     type="button"
                     onClick={() => onOpenModel3D(model)}
+                    onMouseEnter={() => { if (model.hasExactGlb !== false) preloadCarGlb(model.glbUrl); }}
+                    onFocus={() => { if (model.hasExactGlb !== false) preloadCarGlb(model.glbUrl); }}
                     aria-label={`${t('brand.view')} ${model.brandName} ${model.modelName} ${t('brand.in3dStudio')}`}
                     className="px-3 py-1.5 rounded-lg bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors hover:opacity-85 active:scale-[0.98]"
                   >

@@ -424,3 +424,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] formatRelativeTime(lang) con Intl.RelativeTimeFormat (unidades año→segundo, numeric:auto) y fallback al valor bruto si no parsea; cableado en el estado de sincronización de Ajustes («hace 2 h» / «2 hr ago»). Con tests.
 - [x] Medido el contraste del naranja de marca #C84B24: blanco sobre naranja 4,68 (AA ✓ para botones) y naranja sobre oscuro 4,01; ningún tono intermedio cumple ≥4,5 en ambos sentidos a la vez, así que se mantiene el actual (prioridad: texto blanco sobre botón primario).
+
+## Tanda 22 (precargas + restos i18n) — 2027-01-01
+
+- [x] Precarga GLB al pasar el ratón/enfocar «Ver en 3D» en la página de marca (comparte caché con el Estudio; las siluetas se saltan por no tener GLB — verificado: mazda-miata-mx-5.glb precargado al hover).
+- [x] Precarga de logos de marca en reposo (requestIdleCallback) en el Panel: 59 peticiones de logo registradas en la primera visita.
+- [x] Restos traducidos: banner de silueta del viewport, aria de altura de suspensión, cierre de foto ampliada y cierre del aviso toast.
+- Nota: la rama orders/quotes de SecondaryViews no es alcanzable desde App (código muerto; sin traducir a propósito).

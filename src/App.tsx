@@ -2245,8 +2245,8 @@ function App() {
           <span>{toast}</span>
           <button
             type="button"
-            aria-label="Cerrar aviso"
-            title="Cerrar aviso"
+            aria-label={t('misc.closeNotice')}
+            title={t('misc.closeNotice')}
             onClick={() => setToast(null)}
             className="p-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] transition-colors active:scale-[0.98] min-w-11 min-h-11 inline-flex items-center justify-center shrink-0"
           >

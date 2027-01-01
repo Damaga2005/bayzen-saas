@@ -13,6 +13,7 @@ import { BRAND_PACKS, getCarModelById } from '../data/carPacks';
 import type { InventoryItem, ScheduleSlot, VehicleJob } from '../types/workshop';
 import { adjustedNetProfit, computeOrderFinancials, exportOrdersToCsv, findWarrantyCover, formatEUR, getItvStatus, isPaidPaymentStatus } from '../utils/workshopUtils';
 import { BrandLogo } from './BrandLogo';
+import { logoUrlFor } from '../data/brandLogos';
 import { CountUp } from './CountUp';
 import { translate, type Lang, type UiKey } from '../i18n';
 
@@ -127,6 +128,28 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
   const [slotPlate, setSlotPlate] = useState('2044 MNP');
   const [slotTask, setSlotTask] = useState('Revisión 60k + Pastillas');
   const slotTech = jobs.find((j) => j.status !== 'ready')?.technician?.name ?? jobs[0]?.technician?.name ?? '—';
+  // Warm the brand-logo cache while idle so the grid hover never waits on
+  // the network (72 tiny favicons, only on the overview).
+  useEffect(() => {
+    if (tab !== 'overview') return;
+    let idleId: number | undefined;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    const warm = () => {
+      for (const pack of BRAND_PACKS) {
+        const img = new Image();
+        img.src = logoUrlFor(pack.id, pack.name);
+      }
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(warm, { timeout: 4000 });
+    } else {
+      timerId = setTimeout(warm, 1500);
+    }
+    return () => {
+      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
+      if (timerId !== undefined) clearTimeout(timerId);
+    };
+  }, [tab]);
 
   const financials = jobs.map((j) => computeOrderFinancials(j, vatPct));
   const totalConIva = financials.reduce((s, f) => s + f.totalConIva, 0);

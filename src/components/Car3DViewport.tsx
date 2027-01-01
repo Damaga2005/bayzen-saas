@@ -1549,7 +1549,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
         {model.hasExactGlb === false && loadingPct === null && !loadError && (
           <div className="absolute bottom-14 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md text-white text-[11px] font-medium px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap border border-white/15 flex items-center gap-2.5">
             <span>
-              Silueta a escala ({model.lengthMm}×{model.widthMm} mm) · Sin .GLB público libre
+              {t('vp.silhouette')} ({model.lengthMm}×{model.widthMm} mm) · {t('vp.noGlb')}
             </span>
             <a
               href={`https://sketchfab.com/search?q=${encodeURIComponent(`${model.brandName} ${model.modelName}`)}&type=models&features=downloadable`}
@@ -1558,7 +1558,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
               onClick={(e) => e.stopPropagation()}
               className="accent-btn px-2.5 py-0.5 rounded-full text-[10px] font-bold"
             >
-              Buscar .GLB ↗
+              {t('vp.searchGlb')} ↗
             </a>
           </div>
         )}

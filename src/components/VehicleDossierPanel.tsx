@@ -355,8 +355,8 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
               </div>
               <button
                 type="button"
-                aria-label="Cerrar foto"
-                title="Cerrar (Esc)"
+                aria-label={t('dos.closePhoto')}
+                title={t('dos.closeEsc')}
                 onClick={() => setLightboxPhoto(null)}
                 className="p-1.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] min-w-11 min-h-11 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
               >
