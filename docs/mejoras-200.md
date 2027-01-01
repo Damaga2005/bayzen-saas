@@ -393,3 +393,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Confirmación al descartar el alta sin registrar (todos los cierres pasan por requestClose con detección de cambios) — verificado por CDP: cancelar conserva el formulario, aceptar cierra, y sin cambios cierra directo sin diálogo.
 - [x] useFocusTrap detiene la propagación del Escape (el modal es dueño de la decisión); sin esto el handler global de App cerraba el modal igualmente, saltándose la confirmación (bug cazado por CDP y corregido).
 - [x] Import sin uso en ErrorBoundary eliminado (TS6133 cazado por CI; tsc --force limpio en local).
+
+## Tanda 17 (presupuestos serie P + categorías) — 2027-01-01
+
+- [x] Presupuesto imprimible con numeración correlativa propia serie P: botón Imprimir presupuesto en el Taller que asigna P-AAAA-NNNN la primera vez (contador persistido como las facturas, con guarda anti-duplicados por escaneo) y reutiliza el número en reimpresiones; el PDF sale como QUOTE/PRESUPUESTO con ese número.
+- [x] VehicleJob.quoteNumber/quoteIssuedAt en el tipo (viajan en backup/sync como el resto de la orden).
+- [x] Categorías de foto/documento del dossier traducidas al mostrarse (por valor, sin tocar el dato guardado).
+- Verificado: test jsdom del PDF presupuesto EN; CDP con window.open simulado — se almacena P-2027-0001, toast Quote issued y el segundo click reutiliza el número.

@@ -1522,8 +1522,8 @@ function App() {
                 <button
                   type="button"
                   onClick={() => setSelectedBrandId(activeModel.brandId)}
-                  aria-label={`Abrir página de la marca ${activeModel.brandName} y su kit de piezas`}
-                  title="Ver todos los coches de la marca, sus especificaciones y dónde encontrar las piezas"
+                  aria-label={`${t('ws3.openBrandPage')} ${activeModel.brandName} ${t('ws3.andKit')}`}
+                  title={t('ws3.brandPartsTitle')}
                   className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 transition-colors"
                 >
                   <Tags className="w-3.5 h-3.5 text-[var(--accent)]" aria-hidden="true" />
@@ -1539,10 +1539,34 @@ function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => {
+                    let quoteNumber = activeJob.quoteNumber;
+                    let quoteIssuedAt = activeJob.quoteIssuedAt;
+                    if (!quoteNumber) {
+                      const now = new Date();
+                      const res = nextInvoiceNumber(getInvoiceCounters('P'), 'P', now, maxInvoiceSeqInJobs(jobsRef.current, 'P', now.getFullYear()));
+                      quoteNumber = res.number;
+                      quoteIssuedAt = now.toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES');
+                      storeInvoiceCounters(res.counters, 'P');
+                      updateActiveJob((j) => ({ ...j, quoteNumber, quoteIssuedAt }));
+                      notify(`${t('nt.quoteIssued')} ${quoteNumber}`);
+                    }
+                    printOrderPdf({ ...activeJob, quoteNumber, quoteIssuedAt }, activeModel, settings, activeBoxVariant, lang, {
+                      docKindOverride: t('pdf.quote'),
+                      docNumberOverride: quoteNumber,
+                    });
+                  }}
+                  className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5 text-[var(--ink-secondary)]" aria-hidden="true" />
+                  {t('ws.quoteBtn')}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setPortalJobId(activeJob.id)}
                   className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] transition-colors"
                 >
-                  Portal cliente
+                  {t('ws3.portalBtn')}
                 </button>
                 {activeJob.status === 'ready' ? (
                   <a

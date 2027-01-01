@@ -631,7 +631,7 @@ export function adjustedNetProfit(
   return fin.netProfitEst * (1 - credited);
 }
 
-export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: WorkshopSettings, variant?: TrimVariantSpec, lang: Lang = 'es') {
+export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: WorkshopSettings, variant?: TrimVariantSpec, lang: Lang = 'es', opts?: { docKindOverride?: string; docNumberOverride?: string }) {
   const t = (k: UiKey) => translate(lang, k);
   const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const fin = computeOrderFinancials(job, settings.vatPct);
@@ -650,7 +650,7 @@ export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: Wo
   const warrantyText = job.warrantyUntilDate
     ? `${t('pdf.sealedTo')} ${job.warrantyUntilDate}${job.warrantyUntilKm ? ` / ${safeNum(job.warrantyUntilKm).toLocaleString(locale)} km` : ''}.`
     : t('pdf.legalWarranty');
-  const docKind = job.invoiceNumber ? t('pdf.invoice') : t('pdf.deposit');
+  const docKind = opts?.docKindOverride ?? (job.invoiceNumber ? t('pdf.invoice') : t('pdf.deposit'));
 
   const rowsHtml =
     job.items.length > 0
@@ -757,7 +757,7 @@ export function printOrderPdf(job: VehicleJob, model: CarModelSpec, settings: Wo
     </div>
     <div class="doc">
       <div class="doc-kind">${docKind}</div>
-      <div class="doc-ot">${esc(job.otNumber)}</div>
+      <div class="doc-ot">${esc(opts?.docNumberOverride ?? job.otNumber)}</div>
       <div class="doc-sub">${t('pdf.receipt')}: ${esc(job.techSheet?.depositReceiptCode ?? job.sealCode)}<br/>${t('pdf.issued')}: ${today}</div>
       ${job.invoiceNumber ? `<div><span class="doc-invoice">${t('pdf.invoiceWord')} ${esc(job.invoiceNumber)}${job.invoiceIssuedAt ? ` · ${esc(job.invoiceIssuedAt)}` : ''}</span></div>` : ''}
     </div>

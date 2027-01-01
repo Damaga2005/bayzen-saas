@@ -47,6 +47,11 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
   lang = 'es',
 }) => {
   const t = (k: UiKey) => translate(lang, k);
+  const photoCatLabel = (v: string) =>
+    v === 'Pieza Dañada' ? t('dos.cat0') : v === 'Pieza Nueva OEM' ? t('dos.cat1') : v === 'Recepción Exterior' ? t('dos.cat2') : v === 'Cuadro / Km' ? t('dos.cat3') : v === 'Antes / Después' ? t('dos.cat4') : v;
+  const docCatLabel = (v: string) =>
+    v === 'Factura Proveedor' ? t('dos.docCat0') : v === 'Albarán Recambios' ? t('dos.docCat1') : v === 'Ficha Técnica / ITV' ? t('dos.docCat2') : v === 'Presupuesto' ? t('dos.docCat3') : v === 'Parte Seguro' ? t('dos.docCat4') : v;
+  const catLabel = (v: string) => { const p = photoCatLabel(v); return p !== v ? p : docCatLabel(v); };
   const [photoCategory, setPhotoCategory] = useState<UploadedPhoto['category']>('Pieza Dañada');
   const [photoTitle, setPhotoTitle] = useState('');
   const [docCategory, setDocCategory] = useState<UploadedDocument['docCategory']>('Factura Proveedor');
@@ -114,8 +119,8 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
             className="px-2.5 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]"
           >
             {PHOTO_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
+              <option key={catLabel(c)} value={catLabel(c)}>
+                {catLabel(c)}
               </option>
             ))}
           </select>
@@ -163,7 +168,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                     <div className="text-xs font-medium text-[var(--ink-primary)] truncate" title={ph.title}>
                       {ph.title}
                     </div>
-                    <div className="text-[11px] text-[var(--ink-muted)]">{ph.category}</div>
+                    <div className="text-[11px] text-[var(--ink-muted)]">{photoCatLabel(ph.category)}</div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -237,8 +242,8 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
             className="px-2.5 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-hairline)] rounded-[8px] text-[var(--ink-primary)]"
           >
             {DOC_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
+              <option key={catLabel(c)} value={catLabel(c)}>
+                {catLabel(c)}
               </option>
             ))}
           </select>
@@ -276,7 +281,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                   <div className="min-w-0">
                     <div className="font-medium text-[var(--ink-primary)] truncate" title={doc.name}>{doc.name}</div>
                     <div className="text-[11px] text-[var(--ink-muted)]">
-                      {doc.docCategory} · {doc.uploadedAt}
+                      {docCatLabel(doc.docCategory)} · {doc.uploadedAt}
                       {doc.amountEur ? (
                         <span className="font-mono-num text-[var(--ink-secondary)] ml-2">
                           {formatEUR(doc.amountEur, 2, lang)}
@@ -345,7 +350,7 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                   {lightboxPhoto.title}
                 </div>
                 <div className="text-[11px] text-[var(--ink-muted)]">
-                  {lightboxPhoto.category} · {lightboxPhoto.uploadedAt}
+                  {photoCatLabel(lightboxPhoto.category)} · {lightboxPhoto.uploadedAt}
                 </div>
               </div>
               <button

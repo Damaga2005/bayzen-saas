@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { printOrderPdf } from './workshopUtils';
 import type { CarModelSpec, VehicleJob, WorkshopSettings } from '../types/workshop';
 
-function captureHtml(lang: 'es' | 'en' | 'ca', withInvoice = true): string {
+function captureHtml(
+  lang: 'es' | 'en' | 'ca',
+  withInvoice = true,
+  opts?: { docKindOverride?: string; docNumberOverride?: string }
+): string {
   let html = '';
   const fakeWin = {
     document: {
@@ -45,7 +49,7 @@ function captureHtml(lang: 'es' | 'en' | 'ca', withInvoice = true): string {
     phone: '+34 910 000 000',
     vatPct: 21,
   } as unknown as WorkshopSettings;
-  printOrderPdf(job, model, settings, undefined, lang);
+  printOrderPdf(job, model, settings, undefined, lang, opts);
   return html;
 }
 
@@ -76,5 +80,12 @@ describe('printOrderPdf by lang', () => {
     const html = captureHtml('ca', false);
     expect(html).toContain('RESGUARD DE DIPÒSIT');
     expect(html).toContain('Estat de pagament:');
+  });
+
+  it('renders a quote document with its own correlative number when overridden', () => {
+    const html = captureHtml('en', false, { docKindOverride: 'QUOTE', docNumberOverride: 'P-2026-0007' });
+    expect(html).toContain('>QUOTE<');
+    expect(html).toContain('P-2026-0007');
+    expect(html).not.toContain('>DEPOSIT RECEIPT<');
   });
 });
