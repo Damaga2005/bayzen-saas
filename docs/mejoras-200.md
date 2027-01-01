@@ -286,3 +286,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Lista de modelos del Estudio 3D virtualizada (windowing con overscan 400px): de ~443 filas montadas a ~17 visibles; scrollHeight completo (29.302px) conservado; click en fila y reset al filtrar verificados.
 - [x] ModelRow memoizado con handler estable (ref + useCallback): los sliders de pintura ya no re-renderizan la lista.
 - CI: el run de la tanda 2 (7c11690) completó check antes de esta tanda.
+
+## Tanda 4 (memo tarjetas + i18n Panel) — 2027-01-01
+
+- [x] FlowJobCard memoizada en el Panel (progresso/next-action dentro de la tarjeta; opener estabilizado con ref+useCallback).
+- [x] QueueJobRow memoizada en el Taller (props estables: job/selected/statusText/onSelect con useCallback) — el tick del cronómetro y la edición no re-renderizan filas intactas.
+- [x] Panel traducido ES/EN/CA (flujo, dinero, marcas, acciones Entregar/Revisar extras/Ver piezas/Continuar, aria de apertura) vía prop lang en SecondaryViews.
+- Verificado CDP: EN muestra Workshop flow + etiquetas de dinero y acciones en inglés; click en tarjeta abre el Taller; click en fila de cola cambia el vehículo activo.

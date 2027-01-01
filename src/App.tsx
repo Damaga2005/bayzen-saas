@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -164,7 +164,56 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
-export function App() {
+export /** One workshop-queue row. Memoized: the stopwatch tick and worksheet edits
+ * re-render App constantly, but untouched queue rows keep their identity
+ * (job refs are stable; only the edited job gets a new object). */
+const QueueJobRow = React.memo(function QueueJobRow({
+  job,
+  selected,
+  statusText,
+  onSelect,
+}: {
+  job: VehicleJob;
+  selected: boolean;
+  statusText: string;
+  onSelect: (id: string) => void;
+}) {
+  const m = getCarModelById(job.modelId);
+  const statusColor =
+    job.status === 'ready'
+      ? 'text-emerald-500'
+      : job.status === 'waiting_parts'
+        ? 'text-amber-500'
+        : 'text-[var(--ink-secondary)]';
+  return (
+    <button
+      type="button"
+      aria-current={selected ? 'true' : undefined}
+      onClick={() => onSelect(job.id)}
+      className={`cv-auto active:scale-[0.98] w-full text-left px-4 py-3.5 transition-all duration-200 border-l-2 ${
+        selected
+          ? 'bg-[var(--bg-layer-2)] border-[var(--accent)]'
+          : 'bg-transparent border-transparent hover:bg-[var(--bg-layer-2)]/60'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono-num font-semibold text-sm text-[var(--ink-primary)] tracking-tight">
+          {job.plate}
+        </span>
+        <span className="text-[11px] font-mono-num text-[var(--ink-muted)]">{job.bay}</span>
+      </div>
+      <div className="text-xs text-[var(--ink-secondary)] truncate mt-0.5" title={`${m.brandName} ${m.modelName}`}>
+        {m.brandName} {m.modelName}
+      </div>
+      <div className="flex items-center justify-between gap-2 mt-1 text-[11px]">
+        <span className="text-[var(--ink-muted)] truncate" title={job.client.name}>{job.client.name}</span>
+        <span className={`font-medium shrink-0 ${statusColor}`}>{statusText}</span>
+      </div>
+    </button>
+  );
+});
+
+function App() {
   const [jobs, setJobs] = useState<VehicleJob[]>(() => sanitizeJobs(loadFromStorage(LS_JOBS_KEY, INITIAL_JOBS)) ?? INITIAL_JOBS);
   const [settings, setSettings] = useState<WorkshopSettings>(() =>
     loadFromStorage(LS_SETTINGS_KEY, DEFAULT_WORKSHOP_SETTINGS)
@@ -912,6 +961,10 @@ export function App() {
 
   const statusLabel = (st: VehicleJob['status']) =>
     st === 'ready' ? 'Listo' : st === 'waiting_parts' ? 'Faltan piezas' : 'En box';
+  const handleSelectQueueJob = useCallback((id: string) => {
+    setActiveJobId(id);
+    setBoxVariantIdx(0);
+  }, []);
 
   return (
     <div className="min-h-screen w-full text-[var(--ink-primary)] flex flex-col relative">
@@ -1130,6 +1183,7 @@ export function App() {
         <main id="main-content" tabIndex={-1} className="view-enter flex-1 w-full p-4 lg:p-6">
           <ErrorBoundary fallbackTitle="El panel falló al cargar" resetKey="overview">
             <SecondaryViews
+              lang={lang}
               tab="overview"
               jobs={jobs}
               schedule={schedule}
@@ -1152,6 +1206,7 @@ export function App() {
       ) : activeTab === 'schedule' ? (
         <main id="main-content" tabIndex={-1} className="flex-1 w-full p-4 lg:p-6">
           <SecondaryViews
+            lang={lang}
             tab="schedule"
             jobs={jobs}
             schedule={schedule}
@@ -1215,49 +1270,15 @@ export function App() {
             </div>
 
             <div tabIndex={0} aria-label="Cola de vehículos" className="modal-scroll divide-y divide-[var(--border-hairline)] overflow-y-auto flex-1">
-              {filteredJobs.map((job) => {
-                const m = getCarModelById(job.modelId);
-                const selected = job.id === activeJob.id;
-                const statusColor =
-                  job.status === 'ready'
-                    ? 'text-emerald-500'
-                    : job.status === 'waiting_parts'
-                    ? 'text-amber-500'
-                    : 'text-[var(--ink-secondary)]';
-
-                return (
-                  <button
-                    key={job.id}
-                    type="button"
-                    aria-current={selected ? 'true' : undefined}
-                    onClick={() => {
-                      setActiveJobId(job.id);
-                      setBoxVariantIdx(0);
-                    }}
-                    className={`cv-auto active:scale-[0.98] w-full text-left px-4 py-3.5 transition-all duration-200 border-l-2 ${
-                      selected
-                        ? 'bg-[var(--bg-layer-2)] border-[var(--accent)]'
-                        : 'bg-transparent border-transparent hover:bg-[var(--bg-layer-2)]/60'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-num font-semibold text-sm text-[var(--ink-primary)] tracking-tight">
-                        {job.plate}
-                      </span>
-                      <span className="text-[11px] font-mono-num text-[var(--ink-muted)]">{job.bay}</span>
-                    </div>
-                    <div className="text-xs text-[var(--ink-secondary)] truncate mt-0.5" title={`${m.brandName} ${m.modelName}`}>
-                      {m.brandName} {m.modelName}
-                    </div>
-                    <div className="flex items-center justify-between gap-2 mt-1 text-[11px]">
-                      <span className="text-[var(--ink-muted)] truncate" title={job.client.name}>{job.client.name}</span>
-                      <span className={`font-medium shrink-0 ${statusColor}`}>
-                        {statusLabel(job.status)}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
+              {filteredJobs.map((job) => (
+                <QueueJobRow
+                  key={job.id}
+                  job={job}
+                  selected={job.id === activeJob.id}
+                  statusText={statusLabel(job.status)}
+                  onSelect={handleSelectQueueJob}
+                />
+              ))}
             </div>
 
             <div className="p-3.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
