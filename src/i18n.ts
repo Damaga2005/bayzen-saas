@@ -513,6 +513,8 @@ export const UI_STRINGS = {
   'ws3.payStatusAria': { es: 'Estado de cobro', en: 'Payment status', ca: 'Estat de cobrament' },
   'ws3.issueCredit': { es: 'Emitir rectificativa', en: 'Issue credit note', ca: 'Emet la rectificativa' },
   'ws3.totalInvoice': { es: 'Total factura', en: 'Invoice total', ca: 'Total factura' },
+  'nt.lineDeleted': { es: 'Línea eliminada (Ctrl+Z para deshacer):', en: 'Line deleted (Ctrl+Z to undo):', ca: 'Línia eliminada (Ctrl+Z per desfer):' },
+  'nt.lineRestored': { es: 'Línea restaurada:', en: 'Line restored:', ca: 'Línia restaurada:' },
   'misc.skip': { es: 'Saltar al contenido', en: 'Skip to content', ca: 'Salta al contingut' },
   'misc.navBackForward': { es: 'Navegación atrás y adelante', en: 'Back and forward navigation', ca: 'Navegació enrere i endavant' },
   'misc.back': { es: 'Atrás', en: 'Back', ca: 'Enrere' },

@@ -56,6 +56,26 @@ gltfLoader.setDRACOLoader(dracoLoader);
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
 const normalizedModelCache = new Map<string, THREE.Group>();
+const preloadInFlight = new Set<string>();
+
+/** Warm the shared GLB cache on hover/focus intent so selecting the model
+ * mounts instantly instead of showing the loading overlay. */
+export function preloadCarGlb(url: string): void {
+  if (!url || normalizedModelCache.has(url) || preloadInFlight.has(url)) return;
+  if (!/^https?:|^data:|^blob:/.test(url)) return;
+  preloadInFlight.add(url);
+  gltfLoader.load(
+    url,
+    (gltf) => {
+      normalizedModelCache.set(url, gltf.scene);
+      preloadInFlight.delete(url);
+    },
+    undefined,
+    () => {
+      preloadInFlight.delete(url);
+    }
+  );
+}
 
 function normalizeLoadedModel(rawScene: THREE.Group, maxAnisotropy: number): THREE.Group {
   const wrapper = new THREE.Group();

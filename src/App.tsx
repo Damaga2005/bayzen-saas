@@ -921,6 +921,30 @@ function App() {
     }
   };
 
+  const deletedLineRef = useRef<{ jobId: string; item: LineItem; index: number } | null>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+      const del = deletedLineRef.current;
+      if (!del) return;
+      e.preventDefault();
+      deletedLineRef.current = null;
+      setJobs((prev) =>
+        prev.map((j) => {
+          if (j.id !== del.jobId) return j;
+          const items = [...j.items];
+          items.splice(Math.min(del.index, items.length), 0, del.item);
+          return { ...j, items };
+        })
+      );
+      notify(`${translate(lang, 'nt.lineRestored')} ${del.item.name}`);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lang]);
+
   const handleQtyChange = (itemId: string, delta: number) => {
     updateActiveJob((j) => ({
       ...j,
@@ -1681,7 +1705,7 @@ function App() {
                       <caption className="sr-only">{t('ws3.caption')} {activeJob.otNumber}</caption>
                       <thead>
                         <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)] font-medium bg-[var(--bg-layer-2)]/60 hover:bg-[var(--bg-layer-2)] transition-colors">
-                          <th scope="col" className="py-3 px-4">Ref. OEM</th>
+                          <th scope="col" className="py-3 px-4 hidden min-[560px]:table-cell">Ref. OEM</th>
                           <th scope="col" className="py-3 px-4">{t('ws.thConcept')}</th>
                           <th scope="col" className="py-3 px-4">{t('ws.thPartStatus')}</th>
                           <th scope="col" className="py-3 px-4 text-center">{t('pdf.thQty')}</th>
@@ -1699,7 +1723,7 @@ function App() {
                               key={item.id}
                               className="hover:bg-[var(--bg-layer-2)]/70 transition"
                             >
-                              <td className="py-3.5 px-4 font-mono-num text-[var(--ink-secondary)] whitespace-nowrap">
+                              <td className="py-3.5 px-4 font-mono-num text-[var(--ink-secondary)] whitespace-nowrap hidden min-[560px]:table-cell">
                                 {item.officialBuyUrl ? (
                                   <a
                                     href={item.officialBuyUrl}
@@ -1773,7 +1797,14 @@ function App() {
                                   type="button"
                                   aria-label={t('ws3.deleteLine')}
                                   onClick={() => {
-                                    if (window.confirm(t('ws3.confirmDeleteLine'))) handleQtyChange(item.id, -item.qty);
+                                    if (!window.confirm(t('ws3.confirmDeleteLine'))) return;
+                                    deletedLineRef.current = {
+                                      jobId: activeJob.id,
+                                      item,
+                                      index: activeJob.items.findIndex((x) => x.id === item.id),
+                                    };
+                                    handleQtyChange(item.id, -item.qty);
+                                    notify(`${t('nt.lineDeleted')} ${item.name}`);
                                   }}
                                   className="text-[var(--ink-muted)] hover:text-red-500 transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center"
                                   title={t('ws3.deleteLine')}

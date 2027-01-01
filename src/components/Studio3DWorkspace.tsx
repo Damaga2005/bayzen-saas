@@ -40,7 +40,7 @@ import type {
   SpoilerType,
   WheelStyle,
 } from '../types/workshop';
-import { Car3DViewport, type Car3DViewportHandle } from './Car3DViewport';
+import { Car3DViewport, preloadCarGlb, type Car3DViewportHandle } from './Car3DViewport';
 import { BrandLogo } from './BrandLogo';
 
 interface Studio3DWorkspaceProps {
@@ -101,16 +101,20 @@ const ModelRow = React.memo(function ModelRow({
   model,
   isSelected,
   onSelect,
+  onPreload,
 }: {
   model: CarModelSpec;
   isSelected: boolean;
   onSelect: (model: CarModelSpec) => void;
+  onPreload?: (model: CarModelSpec) => void;
 }) {
   return (
     <button
       type="button"
       aria-current={isSelected ? 'true' : undefined}
       onClick={() => onSelect(model)}
+      onMouseEnter={() => onPreload?.(model)}
+      onFocus={() => onPreload?.(model)}
       className={`active:scale-[0.98] w-full h-14 text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
         isSelected
           ? 'bg-[#FFF7F4] border-[#C84B24] shadow-xs'
@@ -234,6 +238,9 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   const handleSelectRow = useCallback((model: CarModelSpec) => {
     setVariantIdx(0);
     onSelectRef.current(model, true);
+  }, []);
+  const handlePreloadRow = useCallback((model: CarModelSpec) => {
+    if (model.hasExactGlb !== false && model.glbUrl) preloadCarGlb(model.glbUrl);
   }, []);
   useEffect(() => {
     const el = listRef.current;
@@ -425,6 +432,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                       model={row.model as CarModelSpec}
                       isSelected={(row.model as CarModelSpec).id === activeModel.id}
                       onSelect={handleSelectRow}
+                      onPreload={handlePreloadRow}
                     />
                   </div>
                 )

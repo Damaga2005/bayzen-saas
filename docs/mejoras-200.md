@@ -352,3 +352,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] El aside del Taller ahora es sticky en lg con altura dvh acotada y scroll interno de la cola (max-h 420px en móvil): la cola permanece visible mientras se desplaza la hoja de trabajo.
 - [x] Cabecera/misc traducidos: saltar al contenido, navegación atrás/adelante (+aria), seleccionar sede, cola de vehículos, copiar matrícula y VIN, y fallbacks de ErrorBoundary (panel/almacén).
 - Verificado CDP con 60 coches sembrados: arriba 15 montadas (4920 MLK…), abajo 15 (S1039…S1053 XYZ), selección de la última fila OK.
+
+## Tanda 12 (precarga GLB + deshacer + foco) — 2027-01-01
+
+- [x] Precarga GLB al pasar el ratón/enfocar una fila de modelo en el Estudio (preloadCarGlb comparte caché y loader con el viewport; verificado: volkswagen-tiguan.glb se solicita al hover, sin click).
+- [x] Deshacer borrado de línea de orden con Ctrl/Cmd+Z (con guarda para no pisar el undo de texto): la línea se restaura en su índice y se avisa por toast.
+- [x] Columna Ref. OEM de la tabla de partidas oculta por debajo de 560px (la tabla respira en móvil).
+- [x] Restauración de foco al cerrar modales verificada por CDP (el hook useFocusTrap ya la implementaba: Escape devuelve el foco al botón de Ajustes).
