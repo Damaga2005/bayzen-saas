@@ -29,13 +29,19 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 - **Presupuestos correlativos (serie P)**: primer presupuesto asigna `P-AÑO-NNNN` reutilizable en reimpresiones; el cliente puede aprobarlo desde el portal y la aceptación queda registrada en la orden.
 - **Envío por email**: botón que abre el correo del cliente con asunto y resumen localizados (factura o presupuesto).
 
-### 4. Persistencia y sincronización entre equipos (sin backend)
-- **IndexedDB** para fotos, documentos y GLB importados (referencias `idb:`); el resto en `localStorage` con guardado con debounce y volcado en `pagehide` (nada se pierde al cerrar).
-- **Sincronización por carpeta compartida** (Dropbox, Drive, carpeta de red): vinculas una carpeta en Ajustes y todos los equipos leen/escriben la misma copia (`bayzen-backup.json` + `files/`), fotos incluidas.
-  - Pull inicial y **merge automático 3-way por entidad** (órdenes, inventario, agenda, modelos personalizados, ajustes campo a campo, contadores por máximo) contra la última copia sincronizada de cada equipo.
-  - Si ambos equipos tocaron lo mismo, **nada se sobrescribe**: Ajustes muestra el conflicto y eliges qué copia queda.
-  - Escritura automática unos segundos después de cada cambio; **exportación/importación de copia JSON** como red de seguridad.
-  - Nota: el selector de carpeta (`showDirectoryPicker`) requiere Chrome/Edge con gesto de usuario real; sin gesto (p. ej. Chrome headless) rechaza con `SecurityError`, que la app captura y avisa. En `file://` funciona con clic del usuario en Chrome/Edge.
+### 4. Datos locales y sincronización remota por carpeta (sin backend)
+
+Bayzen no tiene servidor: los datos viven en el navegador de cada equipo y, si quieres compartirlos entre equipos, en **una carpeta común sincronizada**. Detalle completo en [`docs/sincronizacion.md`](docs/sincronizacion.md).
+
+- **Modo local (sin carpeta vinculada, el predeterminado)**:
+  - **IndexedDB** para fotos, documentos y GLB importados (referencias `idb:`); el resto (órdenes, inventario, agenda, ajustes, contadores, idioma) en `localStorage`, con guardado con debounce y volcado en `pagehide` (nada se pierde al cerrar).
+  - Un navegador por equipo y por origen: cambiar de dominio/puerto presenta una base vacía (los datos no viajan entre orígenes). Sirve la app desde un único origen estable por equipo.
+  - **Exportar/importar copia JSON** como migración manual entre equipos y red de seguridad; al importar se detectan huecos de numeración de factura.
+- **Modo remoto/compartido (carpeta vinculada en Ajustes)**:
+  - Vinculas una carpeta compartida (carpeta de red, Dropbox, Drive de escritorio…) y todos los equipos leen/escriben la misma copia: `bayzen-backup.json` + `files/` (fotos incluidas).
+  - **Pull inicial + merge automático 3-way por entidad** (órdenes, inventario, agenda, modelos personalizados, ajustes campo a campo, contadores por máximo) contra la última copia sincronizada de cada equipo, con **escritura automática** unos segundos después de cada cambio.
+  - Si ambos equipos tocaron lo mismo, **nada se sobrescribe**: Ajustes muestra el conflicto y eliges qué copia queda. Una **factura duplicada offline es siempre conflicto manual**, nunca fusión silenciosa.
+  - Nota: el selector de carpeta (`showDirectoryPicker`) requiere Chrome/Edge con gesto de usuario real y contexto seguro (`https`/`localhost`; en `file://` funciona con clic del usuario en Chrome/Edge); sin gesto (p. ej. Chrome headless) rechaza con `SecurityError`, que la app captura y avisa. No edites `bayzen-backup.json` a mano: romperías la base del merge.
 
 ### 5. Almacén (`Almacén`) — por compatibilidad
 - Inventario organizado **por compatibilidad**: cada referencia declara para qué coche sirve (etiquetas «Marca Modelo» o «Universal») y el filtro **«Para qué coche»** muestra las piezas de un modelo concreto, universales incluidas.
@@ -67,7 +73,7 @@ Se puede usar tal cual abriendo **`dist/bayzen.html`** (HTML único de ~9,5 MB, 
 ### 10. Temas, acabado y accesibilidad
 - **Estilo único shadcn** (zinc neutro, bordes finos, radios contenidos) sobre la base tonal de la app. Tipografía IBM Plex Sans/Mono, rejilla de 8 pt, sombras ambientales, fílm grain al 2%.
 - Accesibilidad auditada: skip-link «Saltar al contenido», modales con trampa de foco y Escape, lightbox cerrable con Escape, landmarks etiquetados, `aria-pressed` en toggles, `aria-live` en avisos, contraste **AA** en el tema único, `prefers-reduced-motion`, iconos decorativos ocultos a lectores de pantalla y **0 campos sin etiqueta**. Lighthouse corre en CI como job informativo (artefacto): accesibilidad **100**, buenas prácticas **96**.
-- **Idiomas ES/EN/CA** en la cabecera (selector persistente + `<html lang>`): navegación principal y acciones traducidas y verificadas; las vistas interiores siguen en español y la cobertura se amplía añadiendo claves al diccionario (`src/i18n.ts`, con test de completitud).
+- **Idiomas ES/EN/CA** en la cabecera (selector persistente + `<html lang>`): toda la interfaz visible traducida (cabecera, Panel, Taller, Almacén, Agenda, OEM, marca, Estudio 3D, portal, alta, Ajustes, dossier, diagnósticos, PDF, WhatsApp y avisos), con formatos de moneda y fecha por idioma vía `Intl` (`src/i18n.ts`, con test de completitud). Los valores de datos (estados, categorías) se traducen solo al mostrarse, nunca se altera el dato guardado.
 
 ---
 
@@ -94,14 +100,14 @@ Solo se integran GLB con licencia comercialmente utilizable (CC BY/CC0 o equival
 - **Frontend**: React 19 + TypeScript + Vite 8 + Tailwind CSS v4
 - **3D / WebGL**: Three.js (`GLTFLoader`, `DRACOLoader`, `MeshoptDecoder`, `OrbitControls`, `PMREMGenerator`)
 - **Iconografía**: Lucide React
-- **Tests**: Vitest + Testing Library (137 casos: finanzas, VIN, sync, catálogo, componentes e i18n) · **Lint**: oxlint · **CI**: GitHub Actions (test/lint/build) + Lighthouse informativo · **PWA**: manifest + HTML único (`vite-plugin-singlefile`)
+- **Tests**: Vitest + Testing Library (147 casos: finanzas, VIN, sync, catálogo, componentes e i18n) · **Lint**: oxlint · **CI**: GitHub Actions (test/lint/build) + Lighthouse informativo · **PWA**: manifest + HTML único (`vite-plugin-singlefile`)
 
 ## Scripts
 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo Vite |
-| `npm test` | Tests Vitest (137 casos: finanzas, VIN, ITV/garantía, CSV/PDF, saneadores, merge de sync, contadores, catálogo, componentes e i18n) |
+| `npm test` | Tests Vitest (147 casos: finanzas, VIN, ITV/garantía, CSV/PDF, saneadores, merge de sync, contadores, catálogo, componentes e i18n) |
 | `npm run lint` | oxlint |
 | `npm run build` | `tsc -b` + build dividido (con chequeo de tipos) |
 | `npm run build:single` | Solo HTML único (`dist/index.html` autónomo) |
@@ -113,7 +119,7 @@ Solo se integran GLB con licencia comercialmente utilizable (CC BY/CC0 o equival
 ```bash
 npm install
 npm run dev        # desarrollo
-npm test           # verificar (137 tests)
+npm test           # verificar (147 tests)
 npm run lint
 npm run build      # tipos + build
 npm run build:all  # genera dist/bayzen.html listo para abrir en file://
@@ -155,6 +161,5 @@ src/
 - Un navegador por equipo: la «autoridad» de contadores es por escaneo + merge, no central. Dos equipos emitiendo el mismo número offline se detecta como conflicto manual, nunca se fusiona en silencio.
 - La sincronización por carpeta es por fichero compartido (no multiusuario en tiempo real) y el picker real requiere Chrome/Edge con clic del usuario.
 - 180 de 623 modelos se muestran como silueta a escala por no existir GLB con licencia libre utilizable (60 más localizados en Sketchfab a la espera de token de API).
-- Las traducciones EN/CA cubren la cabecera; las vistas interiores siguen en español.
-- Un solo navegador por equipo: no hay multiusuario en tiempo real (la carpeta compartida hace de «servidor»).
+- Sin backend/tiempo real: la carpeta compartida hace de «servidor» por fichero (ver §4 y `docs/sincronizacion.md`); el portal del cliente no devuelve datos al taller fuera de la sesión local.
 - Roadmap: **`docs/mejoras-200.md`** lista 200 mejoras identificadas por área; las aplicadas en cada tanda quedan marcadas.
