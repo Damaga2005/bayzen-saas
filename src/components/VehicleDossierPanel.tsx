@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ResolvedImage } from './ResolvedImage';
 import {
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   Eye,
   EyeOff,
@@ -58,6 +60,16 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
   const [docAmount, setDocAmount] = useState('');
   const [lightboxPhoto, setLightboxPhoto] = useState<UploadedPhoto | null>(null);
   const [dragPhotoIdx, setDragPhotoIdx] = useState<number | null>(null);
+  const movePhoto = (from: number, dir: 1 | -1) => {
+    const to = from + dir;
+    if (to < 0 || to >= photos.length) return;
+    onUpdateJob((j) => {
+      const nextPhotos = [...(j.photos ?? [])];
+      const [moved] = nextPhotos.splice(from, 1);
+      nextPhotos.splice(to, 0, moved);
+      return { ...j, photos: nextPhotos };
+    });
+  };
 
   const photos = job.photos ?? [];
   const documents = job.documents ?? [];
@@ -200,6 +212,26 @@ export const VehicleDossierPanel: React.FC<VehicleDossierPanelProps> = ({
                     <div className="text-[11px] text-[var(--ink-muted)]">{photoCatLabel(ph.category)}</div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      aria-label={t('dos.moveUp')}
+                      title={t('dos.moveUp')}
+                      disabled={pi === 0}
+                      onClick={() => movePhoto(pi, -1)}
+                      className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-9 min-h-9 inline-flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none"
+                    >
+                      <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t('dos.moveDown')}
+                      title={t('dos.moveDown')}
+                      disabled={pi === photos.length - 1}
+                      onClick={() => movePhoto(pi, 1)}
+                      className="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors active:scale-[0.98] min-w-9 min-h-9 inline-flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none"
+                    >
+                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
                     <button
                       type="button"
                       onClick={() =>

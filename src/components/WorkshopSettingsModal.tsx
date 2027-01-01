@@ -183,7 +183,7 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     rows={2}
                     value={draft.whatsappTemplate ?? ''}
                     onChange={(e) => setDraft({ ...draft, whatsappTemplate: e.target.value })}
-                    placeholder="Hola {nombre}, tu coche ({matricula}) está en {box}. Total: {total}."
+                    placeholder={t('set.waTemplatePh')}
                     className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl text-xs focus:outline-none focus:border-[#C84B24] resize-y"
                     aria-label={t('set.waTemplate')}
                   />

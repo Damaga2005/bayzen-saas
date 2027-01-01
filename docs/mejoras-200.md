@@ -497,3 +497,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Botones Marcar listo / Avisar por WhatsApp traducidos (solo se ven con el coche listo/en curso: cazados al verificar el flujo).
 - [x] Auditoría GLB en CI: UA de navegador + fallback GET; el 403 de Poly Pizza desde runners se reporta SKIP (el GET del visor funciona; verificado en navegador). El script restaurado tras un fallo de edición (buildInvoiceMailto/quoteExpiry repuestos íntegros; tsc --force caza estos errores).
 - [x] docs/hosting.md: cabeceras recomendadas nginx/Apache, caché, CSP y nota de origen único para la persistencia.
+
+## Tanda 34 (reordenar fotos táctil/teclado) — 2027-01-01
+
+- [x] Botones Subir/Bajar foto en cada tarjeta del dossier (el drag&drop HTML5 no funciona en táctil): deshabilitados en los extremos, con aria-label localizada. Verificado por CDP con subida real de 2 fotos: bajar la primera intercambia el orden y el nuevo primero queda con Subir deshabilitado.
+- [x] Placeholder de la plantilla WhatsApp en Ajustes localizado (set.waTemplatePh).
