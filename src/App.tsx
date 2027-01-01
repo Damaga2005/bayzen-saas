@@ -58,7 +58,7 @@ import type {
 import {
   buildWhatsAppLink,
   cleanInvoiceSeries,
-  computeOrderFinancials, findInvoiceGaps, buildInvoiceMailto,
+  computeOrderFinancials, findInvoiceGaps, buildInvoiceMailto, quoteExpiry,
   computeVehicleHealthScore,
   creditNotesOf,
   decodeVin,
@@ -1203,6 +1203,7 @@ function App() {
 
   const portalJob = portalJobId ? jobs.find((j) => j.id === portalJobId) ?? null : null;
   const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName, lang);
+  const quoteInfo = quoteExpiry(activeJob);
 
   const statusLabel = (st: VehicleJob['status']) =>
     st === 'ready' ? 'Listo' : st === 'waiting_parts' ? 'Faltan piezas' : 'En box';
@@ -1707,6 +1708,16 @@ function App() {
                   <Printer className="w-3.5 h-3.5 text-[var(--ink-secondary)]" aria-hidden="true" />
                   {t('ws.quoteBtn')}
                 </button>
+                {quoteInfo && (
+                  <span
+                    role="status"
+                    className={`text-[11px] font-medium ${quoteInfo.expired ? 'text-amber-500' : 'text-[var(--ink-muted)]'}`}
+                  >
+                    {quoteInfo.expired
+                      ? t('ws3.quoteExpired')
+                      : `${t('ws3.quoteValidUntil')} ${quoteInfo.expiresAt.toLocaleDateString(lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES')}`}
+                  </span>
+                )}
                 <a
                   href={buildInvoiceMailto(activeJob, settings, lang)}
                   className="spring-btn px-3 py-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] hover:border-[var(--border-strong)] text-xs font-medium text-[var(--ink-primary)] flex items-center gap-1.5 transition-colors"

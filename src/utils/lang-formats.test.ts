@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildInvoiceMailto, buildWhatsAppLink, formatEUR, formatRelativeTime } from './workshopUtils';
+import { buildInvoiceMailto, buildWhatsAppLink, formatEUR, formatRelativeTime, quoteExpiry } from './workshopUtils';
 import type { CarModelSpec, VehicleJob, WorkshopSettings } from '../types/workshop';
 
 const job = {
@@ -94,5 +94,26 @@ describe('buildInvoiceMailto', () => {
   it('leaves the recipient empty when the client has no email', () => {
     const noMail = { ...mailJob, techSheet: {} } as unknown as VehicleJob;
     expect(buildInvoiceMailto(noMail, settings, 'es').startsWith('mailto:?subject=')).toBe(true);
+  });
+});
+
+describe('quoteExpiry (30-day validity)', () => {
+  const quoted = { quoteNumber: 'P-2027-0001', quoteIssuedAt: '01/01/2027' } as unknown as VehicleJob;
+
+  it('is valid within 30 days of issuance', () => {
+    const r = quoteExpiry(quoted, new Date(2027, 0, 15));
+    expect(r?.expired).toBe(false);
+    expect(r?.expiresAt.getFullYear()).toBe(2027);
+    expect(r?.expiresAt.getMonth()).toBe(0);
+    expect(r?.expiresAt.getDate()).toBe(31);
+  });
+
+  it('is expired after 30 days', () => {
+    expect(quoteExpiry(quoted, new Date(2027, 1, 15))?.expired).toBe(true);
+  });
+
+  it('returns null without a quote or with an unparseable date', () => {
+    expect(quoteExpiry({} as VehicleJob, new Date())).toBeNull();
+    expect(quoteExpiry({ quoteNumber: 'P-2027-0001', quoteIssuedAt: 'nope' } as unknown as VehicleJob, new Date())).toBeNull();
   });
 });

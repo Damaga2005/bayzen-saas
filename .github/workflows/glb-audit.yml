@@ -1,0 +1,26 @@
+name: GLB link audit
+
+# Weekly (Mondays 06:00 UTC) + manual dispatch. Informational: reports dead
+# GLB links without blocking merges (continue-on-error at job level).
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Audit all catalog GLB links
+        run: npm run check:glb -- --concurrency 16

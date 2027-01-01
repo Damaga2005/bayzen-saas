@@ -479,3 +479,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] ItemsTableRow extraída y memoizada en App: handlers estables con useCallback + refs (activeJobId/notify/t), así teclear en el formulario de alta rápida o correr el cronómetro ya no re-renderiza todas las filas de la tabla.
 - [x] El borrado de línea conserva el Ctrl+Z (handleDeleteLine centraliza confirmación + captura para deshacer).
 - [x] Concepto de partida truncado a 160px en móvil (con title completo al pasar el ratón), junto a la columna Ref. ya oculta <560px. Verificado a 390px: overflow de página 0.
+
+## Tanda 31 (vigencia de presupuesto + workflow GLB) — 2027-01-01
+
+- [x] Vigencia de presupuesto de 30 días: badge Válido hasta <fecha localizada> junto al botón, o Presupuesto caducado en ámbar si venció (quoteExpiry con tests: válido, caducado, sin presupuesto, fecha inválida). Verificado por CDP en ambos estados.
+- [x] Workflow glb-audit (cron semanal lunes 06:00 UTC + manual): ejecuta check:glb completo en CI de forma informativa.

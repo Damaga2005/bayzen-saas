@@ -257,6 +257,20 @@ export function buildWhatsAppLink(job: VehicleJob, model: CarModelSpec, vatPct =
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
+/** Quotes are valid for 30 days from issuance; returns expiry + flag. */
+export function quoteExpiry(
+  job: VehicleJob,
+  now: Date = new Date()
+): { expiresAt: Date; expired: boolean } | null {
+  if (!job.quoteNumber || !job.quoteIssuedAt) return null;
+  const m = job.quoteIssuedAt.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const issued = m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date(job.quoteIssuedAt);
+  if (Number.isNaN(issued.getTime())) return null;
+  const expiresAt = new Date(issued);
+  expiresAt.setDate(expiresAt.getDate() + 30);
+  return { expiresAt, expired: now.getTime() > expiresAt.getTime() };
+}
+
 /** mailto link carrying a plain-text invoice/quote summary (subject + body).
  * Browsers cannot attach the PDF via mailto, so the body carries the total
  * and document reference; the PDF itself goes through the print action. */
