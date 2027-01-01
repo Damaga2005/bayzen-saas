@@ -244,16 +244,40 @@ export function decodePortalSnapshot(hash: string): PortalSnapshot | null {
   }
 }
 
-export function buildWhatsAppLink(job: VehicleJob, model: CarModelSpec, vatPct = 21, shopName = 'Bayzen Taller', lang: Lang = 'es'): string {
+export function buildWhatsAppLink(
+  job: VehicleJob,
+  model: CarModelSpec,
+  vatPct = 21,
+  shopName = 'Bayzen Taller',
+  lang: Lang = 'es',
+  template?: string
+): string {
   const phone = normalizeWhatsAppPhone(job.client.phone);
   const fin = computeOrderFinancials(job, vatPct);
   const total = formatEUR(fin.totalConIva, 2, lang);
+  const docRef = job.invoiceNumber ?? job.quoteNumber ?? job.otNumber;
+  const custom = template?.trim();
+  const customText = custom
+    ? custom
+        .replaceAll('{nombre}', job.client.name)
+        .replaceAll('{tienda}', shopName)
+        .replaceAll('{marca}', model.brandName)
+        .replaceAll('{modelo}', model.modelName)
+        .replaceAll('{matricula}', job.plate)
+        .replaceAll('{ot}', job.otNumber)
+        .replaceAll('{box}', job.bay)
+        .replaceAll('{estado}', job.bay)
+        .replaceAll('{entrega}', job.etd)
+        .replaceAll('{docRef}', docRef)
+        .replaceAll('{total}', total)
+    : null;
   const text =
-    lang === 'en'
+    customText ??
+    (lang === 'en'
       ? `Hello ${job.client.name}, writing from ${shopName} about your ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Current status: ${job.bay} (${job.etd}). Estimated total incl. VAT: ${total}. You can view photos and approve extras in your live portal.`
       : lang === 'ca'
         ? `Hola ${job.client.name}, t'escrivim de ${shopName} sobre el teu ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Estat actual: ${job.bay} (${job.etd}). Total estimat amb IVA: ${total}. Pots veure fotos i aprovar extres al teu portal en viu.`
-        : `Hola ${job.client.name}, te escribimos de ${shopName} sobre tu ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Estado actual: ${job.bay} (${job.etd}). Total estimado IVA incl.: ${total}. Puedes ver fotos y aprobar extras en tu portal en vivo.`;
+        : `Hola ${job.client.name}, te escribimos de ${shopName} sobre tu ${model.brandName} ${model.modelName} (${job.plate} · ${job.otNumber}). Estado actual: ${job.bay} (${job.etd}). Total estimado IVA incl.: ${total}. Puedes ver fotos y aprobar extras en tu portal en vivo.`);
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 

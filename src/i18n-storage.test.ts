@@ -8,8 +8,16 @@ describe('i18n persistence', () => {
     document.documentElement.lang = '';
   });
 
-  it('defaults to es when nothing is stored', () => {
+  it('defaults to es when nothing is stored and the browser is neither en nor ca', () => {
+    Object.defineProperty(window.navigator, 'language', { value: 'fr-FR', configurable: true });
     expect(detectLang()).toBe('es');
+  });
+
+  it('falls back to the browser language on first visit', () => {
+    Object.defineProperty(window.navigator, 'language', { value: 'en-US', configurable: true });
+    expect(detectLang()).toBe('en');
+    Object.defineProperty(window.navigator, 'language', { value: 'ca-ES', configurable: true });
+    expect(detectLang()).toBe('ca');
   });
 
   it('saveLang persists the choice and sets <html lang>', () => {
@@ -20,6 +28,7 @@ describe('i18n persistence', () => {
   });
 
   it('ignores an invalid stored value', () => {
+    Object.defineProperty(window.navigator, 'language', { value: 'fr-FR', configurable: true });
     window.localStorage.setItem('bayzen-lang', 'xx');
     expect(detectLang()).toBe('es');
   });

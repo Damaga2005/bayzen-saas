@@ -438,6 +438,8 @@ export const UI_STRINGS = {
   'set.importJson': { es: 'Importar copia…', en: 'Import backup…', ca: 'Importa la còpia…' },
   'set.importJsonAria': { es: 'Importar copia de seguridad JSON', en: 'Import JSON backup', ca: 'Importa la còpia de seguretat JSON' },
   'set.save': { es: 'Guardar configuración', en: 'Save settings', ca: 'Desa la configuració' },
+  'set.waTemplate': { es: 'Plantilla de WhatsApp (vacío = mensaje por defecto)', en: 'WhatsApp template (empty = default message)', ca: 'Plantilla de WhatsApp (buit = missatge per defecte)' },
+  'set.waTemplateHint': { es: 'Tokens disponibles:', en: 'Available tokens:', ca: 'Tokens disponibles:' },
   'ws2.vin': { es: 'Bastidor (VIN)', en: 'VIN', ca: 'Bastidor (VIN)' },
   'ws2.notRegistered': { es: 'No registrado', en: 'Not recorded', ca: 'No registrat' },
   'ws2.motStatus': { es: 'Estado ITV', en: 'MOT status', ca: 'Estat de la ITV' },
@@ -539,6 +541,8 @@ export const UI_STRINGS = {
   'pdf.quote': { es: 'PRESUPUESTO', en: 'QUOTE', ca: 'PRESSUPOST' },
   'ws.quoteBtn': { es: 'Imprimir presupuesto', en: 'Print quote', ca: 'Imprimeix el pressupost' },
   'ws3.emailInvoice': { es: 'Enviar por email', en: 'Send by email', ca: 'Envia per correu' },
+  'ws3.notifyWhatsApp': { es: 'Avisar por WhatsApp', en: 'Notify via WhatsApp', ca: 'Avisa per WhatsApp' },
+  'ws3.markReady': { es: 'Marcar listo', en: 'Mark ready', ca: 'Marca com a llest' },
   'ws3.quoteValidUntil': { es: 'Válido hasta', en: 'Valid until', ca: 'Vàlid fins al' },
   'ws3.quoteExpired': { es: 'Presupuesto caducado', en: 'Quote expired', ca: 'Pressupost caducat' },
   'nt.quoteIssued': { es: 'Presupuesto emitido:', en: 'Quote issued:', ca: 'Pressupost emès:' },
@@ -643,6 +647,13 @@ export function detectLang(): Lang {
     if (saved === 'es' || saved === 'en' || saved === 'ca') return saved;
   } catch {
     /* storage unavailable (file/private mode) */
+  }
+  try {
+    const nav = (typeof navigator !== 'undefined' ? navigator.language : '')?.toLowerCase();
+    if (nav.startsWith('en')) return 'en';
+    if (nav.startsWith('ca')) return 'ca';
+  } catch {
+    /* no navigator (tests/SSR) */
   }
   return 'es';
 }

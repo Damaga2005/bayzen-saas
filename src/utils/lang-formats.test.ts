@@ -43,6 +43,12 @@ describe('buildWhatsAppLink by lang', () => {
     expect(text).toContain("t'escrivim de Mi Taller");
     expect(text).toContain('Total estimat amb IVA: 121,00 €');
   });
+
+  it('uses the shop WhatsApp template with token substitution when provided', () => {
+    const tpl = 'Hola {nombre}, tu coche ({matricula}) está en {box}. Total: {total}. Doc: {docRef}.';
+    const text = decodeURIComponent(buildWhatsAppLink(job, model, 21, 'Mi Taller', 'es', tpl).split('?text=')[1] ?? '');
+    expect(text).toBe('Hola Ana Pérez, tu coche (1234ABC) está en Box 2. Total: 121,00 €. Doc: OT-7.');
+  });
 });
 
 describe('formatRelativeTime', () => {

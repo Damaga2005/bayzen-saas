@@ -31,12 +31,21 @@ console.log(`Checking ${list.length} unique GLB urls (concurrency ${concurrency}
 
 let cursor = 0;
 let ok = 0;
+let skipped = 0;
 const failures = [];
+// Some CDNs (Poly Pizza/Cloudflare) 403 datacenter IPs on both HEAD and GET
+// while serving browsers fine — report those as SKIP, not failures.
+const SKIP_HOSTS = ['static.poly.pizza'];
+const HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  Accept: '*/*',
+};
 async function worker() {
   while (cursor < list.length) {
     const url = list[cursor++];
     try {
-      const res = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(15000) });
+      const res = await fetch(url, { method: 'HEAD', headers: HEADERS, redirect: 'follow', signal: AbortSignal.timeout(15000) });
       if (res.ok) {
         ok++;
       } else {
@@ -44,12 +53,15 @@ async function worker() {
         // viewer only ever GETs, so verify with a 1-byte range request.
         const ranged = await fetch(url, {
           method: 'GET',
-          headers: { Range: 'bytes=0-0' },
+          headers: { ...HEADERS, Range: 'bytes=0-0' },
           redirect: 'follow',
           signal: AbortSignal.timeout(15000),
         });
         if (ranged.ok || ranged.status === 206) ok++;
-        else failures.push(`${res.status}/${ranged.status} ${url}`);
+        else if (SKIP_HOSTS.some((h) => url.includes(h)) && res.status === 403 && ranged.status === 403) {
+          skipped++;
+          console.log(`SKIP (bot-blocked host) ${url}`);
+        } else failures.push(`${res.status}/${ranged.status} ${url}`);
         await ranged.body?.cancel().catch(() => undefined);
       }
     } catch (e) {
@@ -58,6 +70,6 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
-console.log(`OK ${ok}/${list.length}`);
+console.log(`OK ${ok}/${list.length}${skipped ? ` (skipped ${skipped})` : ''}`);
 for (const f of failures) console.log('FAIL', f);
 process.exit(failures.length ? 1 : 0);

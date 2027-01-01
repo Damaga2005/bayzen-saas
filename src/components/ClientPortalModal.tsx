@@ -33,6 +33,7 @@ interface ClientPortalModalProps {
   onCopyLink?: () => void;
   lang?: Lang;
   onAcceptQuote?: () => void;
+  whatsappTemplate?: string;
 }
 
 export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
@@ -48,6 +49,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
   onCopyLink,
   lang = 'es',
   onAcceptQuote,
+  whatsappTemplate,
 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const avgProgress = Math.round(
@@ -59,7 +61,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
     (p) => p.extraCost > 0 && !p.approvedByClient && !rejectedIds.includes(p.id)
   );
   const clientPhotos = (job.photos ?? []).filter((p) => p.visibleToClient);
-  const waUrl = buildWhatsAppLink(job, model, vatPct, shopName, lang);
+  const waUrl = buildWhatsAppLink(job, model, vatPct, shopName, lang, whatsappTemplate);
   const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
 
   return (

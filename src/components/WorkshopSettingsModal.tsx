@@ -174,6 +174,23 @@ export const WorkshopSettingsModal: React.FC<WorkshopSettingsModalProps> = ({
                     className="w-full px-3 py-2 font-mono-num bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl" aria-label={t('set.series')} />
                   <p id="invoice-series-hint" className="text-[10px] text-[#66625C] mt-1">{t('set.seriesHint')}</p>
                 </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold uppercase text-[#66625C] mb-1">
+                    {t('set.waTemplate')}
+                  </label>
+                  <textarea
+                    name="whatsappTemplate"
+                    rows={2}
+                    value={draft.whatsappTemplate ?? ''}
+                    onChange={(e) => setDraft({ ...draft, whatsappTemplate: e.target.value })}
+                    placeholder="Hola {nombre}, tu coche ({matricula}) está en {box}. Total: {total}."
+                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl text-xs focus:outline-none focus:border-[#C84B24] resize-y"
+                    aria-label={t('set.waTemplate')}
+                  />
+                  <p className="text-[10px] text-[#66625C] mt-1">
+                    {t('set.waTemplateHint')} {'{nombre} {tienda} {marca} {modelo} {matricula} {ot} {box} {entrega} {estado} {docRef} {total}'}
+                  </p>
+                </div>
               </div>
 
               <div className="bg-[#FAF8F5] rounded-2xl border border-[#ECE7DF] p-3.5 flex items-center justify-between">

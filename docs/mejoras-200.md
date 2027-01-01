@@ -489,3 +489,11 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] OemPartRow extraída y memoizada con handler estable (ref+useCallback): teclear en el filtro OEM ya no re-renderiza todas las filas; precio localizado con formatEUR.
 - [x] Auditoría GLB: fallback GET con Range cuando HEAD devuelve 403/405 (Poly Pizza rechaza HEAD desde runners de CI pero sirve el GLB por GET, que es lo que usa el visor). La primera corrida semanal cazó el falso positivo (486/487 por un 403 de HEAD); con fallback, 487/487 en local.
+
+## Tanda 33 (idioma del navegador + plantilla WhatsApp + hosting) — 2027-01-01
+
+- [x] Primera visita en el idioma del navegador (en/ca por navigator.language; es por defecto si no coincide o si hay valor guardado): verificado con perfil en-US (arranca en inglés, html lang=en).
+- [x] Plantilla WhatsApp editable en Ajustes (tokens {nombre} {tienda} {marca} {modelo} {matricula} {ot} {box} {entrega} {estado} {docRef} {total}); vacía = plantilla por idioma. Verificado E2E: guardar plantilla → Marcar listo → el href wa.me lleva el texto sustituido.
+- [x] Botones Marcar listo / Avisar por WhatsApp traducidos (solo se ven con el coche listo/en curso: cazados al verificar el flujo).
+- [x] Auditoría GLB en CI: UA de navegador + fallback GET; el 403 de Poly Pizza desde runners se reporta SKIP (el GET del visor funciona; verificado en navegador). El script restaurado tras un fallo de edición (buildInvoiceMailto/quoteExpiry repuestos íntegros; tsc --force caza estos errores).
+- [x] docs/hosting.md: cabeceras recomendadas nginx/Apache, caché, CSP y nota de origen único para la persistencia.

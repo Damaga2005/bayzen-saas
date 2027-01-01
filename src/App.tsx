@@ -1202,7 +1202,7 @@ function App() {
   );
 
   const portalJob = portalJobId ? jobs.find((j) => j.id === portalJobId) ?? null : null;
-  const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName, lang);
+  const waUrl = buildWhatsAppLink(activeJob, activeModel, settings.vatPct, settings.shopName, lang, settings.whatsappTemplate);
   const quoteInfo = quoteExpiry(activeJob);
 
   const statusLabel = (st: VehicleJob['status']) =>
@@ -1739,7 +1739,7 @@ function App() {
                     rel="noopener noreferrer"
                     className="spring-btn accent-btn px-4 py-1.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5"
                   >
-                    Avisar por WhatsApp
+                    {t('ws3.notifyWhatsApp')}
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
                 ) : (
@@ -1749,7 +1749,7 @@ function App() {
                     className="spring-btn accent-btn px-4 py-1.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--bg-layer-2)] transition-colors"
                   >
                     <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    Marcar listo
+                    {t('ws3.markReady')}
                   </button>
                 )}
               </div>
@@ -2261,6 +2261,7 @@ function App() {
           vatPct={settings.vatPct}
           shopName={settings.shopName}
           shopPhone={settings.phone}
+          whatsappTemplate={settings.whatsappTemplate}
           onClose={() => setPortalJobId(null)}
           onApprovePin={(pinId) => handleApprovePin(portalJob.id, pinId)}
           onAcceptQuote={() => {
