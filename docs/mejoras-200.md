@@ -2,7 +2,7 @@
 
 Lista de trabajo por áreas (20 por área). `[x]` = aplicada en la tanda del 2027-01-01 (verificada con tests/build y, donde aplica, en Chrome); `[ ]` = roadmap priorizado para siguientes tandas.
 
-**Aplicadas en esta tanda: 27 · En roadmap: 173**
+**Aplicadas: 38 · En roadmap: 162** (27 de la tanda base + 11 de la tanda de animación/fluidez React+Three.js, listadas al final)
 
 
 ## 1 · Rendimiento
@@ -16,7 +16,7 @@ Lista de trabajo por áreas (20 por área). `[x]` = aplicada en la tanda del 202
 - [ ] 7. Reescalar fotos subidas a máx. 1600 px antes de IndexedDB
 - [ ] 8. manualChunks para Three.js en el build dividido
 - [ ] 9. Servir miniaturas WebP cuando la fuente las ofrezca
-- [ ] 10. Pausar el render 3D con visibilitychange
+- [x] 10. Pausar el render 3D con visibilitychange (+ IntersectionObserver e idle-skip, ver tanda final)
 - [ ] 11. Auditar el peso de los 9 GLB embebidos de España
 - [ ] 12. Presupuestos INP/LCP en el job de Lighthouse
 - [ ] 13. Lazy-load de DiagnosticsProPanel
@@ -238,3 +238,36 @@ Lista de trabajo por áreas (20 por área). `[x]` = aplicada en la tanda del 202
 ---
 Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin errores, `npm run build:all` y revisión en Chrome del Estudio 3D, la página de marca y el cambio de idioma.
 
+
+## Tanda animación y fluidez (React + Three.js) — 2027-01-01
+
+- [x] Render bajo demanda en Car3DViewport: se omite el render cuando cámara/elevador/entrada están asentados y nada lo solicita (hash de cámara + flags de interacción).
+- [x] Mapa de sombras bajo demanda (shadowMap.autoUpdate=false; needsUpdate solo al mover elevador, cambiar entorno/pintura o redimensionar).
+- [x] Resolución adaptativa: pixelRatio se reduce si la media EMA supera 26 ms y sube si hay margen (revisión cada 2 s).
+- [x] Damping de OrbitControls independiente de los Hz (factor escalado por dt a referencia 60 Hz).
+- [x] Luces del preset solo se aplican al cambiar de preset (sin color.set por frame).
+- [x] Pausa de render fuera de pantalla (IntersectionObserver) además de document.hidden.
+- [x] Progreso de carga GLB con throttle (pasos ≥2%) para no re-renderizar el subárbol por chunk.
+- [x] Pinturas del coche con coalescing por rAF: máximo un recorrido de materiales por frame ante sliders.
+- [x] CSS: animate-rise 420→300ms; reduced-motion conserva fundido (opacity) sin desplazamiento.
+- [x] SpotlightCard: hover solo con (hover:hover) y (pointer:fine) — sin falsos hovers táctiles.
+- [x] Backdrop modal con la curva --ease-out del sistema.
+- [x] Objetivo de refresco real: se detectan los Hz de la pantalla (rAF, ~40 muestras) y la resolución adaptativa persigue ese presupuesto (p. ej. 3,3 ms a 300 Hz), con suelo de escala 0.6 en paneles ≥120 Hz; data-refresh-hz / data-render-scale visibles en el contenedor del canvas.
+
+## Tanda smooth + responsive — 2027-01-01 (hasta las 15:40)
+
+- [x] OrbitControls: zoomToCursor y screenSpacePanning=false (pan sobre el suelo).
+- [x] Sombra adaptativa: al bajar la escala se reduce el shadow map 2048→1024.
+- [x] data-frame-ms en el contenedor del canvas (EMA de frame, diagnóstico).
+- [x] Resumen de cámara por teclado en el viewport 3D (flechas giran, +/- zoom), con foco y etiqueta accesible.
+- [x] Presets de cámara sin desplazamiento con prefers-reduced-motion (salto directo).
+- [x] Estudio responsive: canvas primero en móvil (order-first), paneles con max-h en dvh (55/70dvh) y canvas min-h 320px en pantallas pequeñas.
+- [x] Cabecera compacta <600px: texto de Nueva entrada oculto (icono + aria-label), selector de sede oculto <sm, nav con flex-1/min-w-0 (pestañas visibles y deslizables), selector truncado.
+- [x] Píldora de ayuda del canvas adaptada a táctil (pointer:coarse) y truncada sin colisión.
+- [x] Almacén: fila de filtros con wrap y select acotado en móvil (contador ya no se corta).
+- [x] Página de marca: grid 2xl a 4 columnas y tarjetas con content-visibility (cv-card).
+- [x] Fotos de marca: fundido al cargar y guarda anti-bucle ante URLs cacheadas rotas.
+- [x] BrandLogo memoizado (menos re-renders en rejillas).
+- [x] scroll-behavior suave solo sin reduced-motion; contención layout/paint en el canvas.
+- [x] Alturas dvh en modales y paneles (barras del navegador móvil).
+- Auditoría responsive medida: overflow horizontal de página = 0 en Panel/Taller/OEM/Almacén/Agenda/Estudio/Marca a 390, 834, 1024, 1366 y 1920 px.

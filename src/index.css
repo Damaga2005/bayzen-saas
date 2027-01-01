@@ -8,6 +8,12 @@
     min-height: 100%;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent, #3b82f6);
     outline-offset: 2px;
@@ -307,7 +313,7 @@
 
 /* Modal backdrop fade-in */
 .modal-backdrop-enter {
-  animation: bayzen-fade 200ms ease both;
+  animation: bayzen-fade 200ms var(--ease-out) both;
 }
 
 /* Staggered entrance for action-queue rows (40ms per row via inline delay) */
@@ -330,6 +336,12 @@
 .cv-auto {
   content-visibility: auto;
   contain-intrinsic-size: auto 480px;
+}
+
+/* Brand model cards: similar size, remembered after first paint */
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -717,7 +729,7 @@ button {
   }
 }
 .animate-rise {
-  animation: bayzen-rise 420ms var(--ease-out) both;
+  animation: bayzen-rise 300ms var(--ease-out) both;
 }
 
 /* Spotlight hover (react-bits SpotlightCard pattern, native) */
@@ -738,13 +750,16 @@ button {
   transition: opacity 220ms ease;
   pointer-events: none;
 }
-.spotlight-card:hover::before {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card:hover::before {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-rise {
-    animation: none;
+    /* Keep the opacity bridge, drop the movement. */
+    animation: bayzen-fade 150ms ease both;
   }
 }
 

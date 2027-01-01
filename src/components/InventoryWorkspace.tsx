@@ -222,15 +222,15 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <label className="flex items-center gap-2 min-w-0">
               <span className="text-[11px] text-[#76716A] whitespace-nowrap">Para qué coche</span>
               <select
                 name="compatFilter"
                 aria-label="Filtrar por coche compatible"
                 value={compatFilter}
                 onChange={(e) => setCompatFilter(e.target.value)}
-                className="px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-lg focus:outline-none focus:border-[#C84B24] max-w-[210px]"
+                className="px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-lg focus:outline-none focus:border-[#C84B24] max-w-[150px] sm:max-w-[210px]"
               >
                 <option value="all">Todos los coches</option>
                 {compatOptions.map((c) => (

@@ -924,7 +924,7 @@ export function App() {
 
       {/* TOP NAVIGATION BAR (8pt grid, tonal layer-1, specular bottom hairline) */}
       <header className="sticky top-0 z-30 h-14 bg-[var(--bg-layer-1)] border-b border-[var(--border-hairline)] px-4 lg:px-6 xl:px-8 2xl:px-10 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-6 h-full min-w-0">
+        <div className="flex items-center gap-3 lg:gap-6 h-full min-w-0">
           <div className="flex items-center gap-3 shrink-0">
             <div className="flex items-center gap-1" role="group" aria-label="Navegación atrás y adelante">
               <button
@@ -960,12 +960,12 @@ export function App() {
               />
               Bayzen
             </button>
-            <span className="text-[var(--border-strong)]">/</span>
+            <span className="hidden sm:inline text-[var(--border-strong)]">/</span>
             <select name="seleccionarsede"
               value={sedeId}
               onChange={(e) => setSedeId(e.target.value)}
               aria-label="Seleccionar sede"
-              className="bg-transparent text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] rounded cursor-pointer"
+              className="hidden sm:block bg-transparent text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] rounded cursor-pointer max-w-44 truncate"
             >
               {SEDES.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -975,7 +975,7 @@ export function App() {
             </select>
           </div>
 
-          <nav aria-label={t('nav.aria')} className="no-scrollbar flex items-center gap-1 h-full overflow-x-auto">
+          <nav aria-label={t('nav.aria')} className="no-scrollbar flex flex-1 min-w-0 items-center gap-1 h-full overflow-x-auto">
             {(
               [
                 { id: 'overview', label: t('nav.overview') },
@@ -1012,11 +1012,12 @@ export function App() {
         <div className="flex items-center gap-2 shrink-0 relative">
           <button
             type="button"
+            aria-label={t('action.newEntry')}
             onClick={() => setShowAddVehicle(true)}
             className="spring-btn accent-btn px-3.5 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5 hover:bg-[var(--bg-layer-2)] transition-colors"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            {t('action.newEntry')}
+            <span className="hidden min-[600px]:inline">{t('action.newEntry')}</span>
           </button>
           <select
             aria-label={t('action.language')}

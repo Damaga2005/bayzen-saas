@@ -161,7 +161,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full">
       {/* LEFT: Brand Packs Catalog */}
-      <div className="lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 flex flex-col max-h-[calc(100vh-112px)]">
+      <div className="lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 flex flex-col max-h-[55dvh] lg:max-h-[calc(100dvh-112px)]">
         <div className="flex items-center justify-between mb-2.5">
           <div className="flex items-center gap-2">
             <Package className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />
@@ -326,7 +326,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
       </div>
 
       {/* CENTER: Large Interactive 3D Viewport */}
-      <div className="lg:col-span-6 flex flex-col gap-3">
+      <div className="lg:col-span-6 flex flex-col gap-3 order-first lg:order-none">
         <div className="bg-white rounded-2xl border border-[#E9E4DC] p-3.5 flex flex-col flex-1">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -390,7 +390,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
           )}
 
           {/* 3D Canvas */}
-          <div className="relative rounded-xl overflow-hidden border border-[#E6E0D6] flex-1 min-h-[400px]">
+          <div className="relative rounded-xl overflow-hidden border border-[#E6E0D6] flex-1 min-h-[320px] sm:min-h-[400px] [contain:layout_paint]">
             <Car3DViewport
               ref={viewportRef}
               model={activeModel}
@@ -401,13 +401,16 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 onAddPinAt(pos);
                 setPinMode(false);
               }}
-              className="w-full h-full min-h-[400px]"
+              className="w-full h-full min-h-[320px] sm:min-h-[400px]"
             />
 
             {/* Top Left Floating Hint */}
             <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1.5">
-              <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full">
-                Arrastra: girar 360° · Clic der.: mover · Rueda: zoom
+              <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full max-w-[52vw] truncate [@media(pointer:coarse)]:hidden">
+                Arrastra para girar · Rueda: zoom
+              </span>
+              <span className="hidden bg-black/60 backdrop-blur-md text-white text-[10px] font-medium px-2.5 py-1 rounded-full max-w-[52vw] truncate [@media(pointer:coarse)]:inline">
+                Arrastra para girar · Pellizca para zoom
               </span>
             </div>
 
@@ -505,7 +508,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
       </div>
 
       {/* RIGHT: Live 3D Customizer & Modifiers */}
-      <div tabIndex={0} className="modal-scroll lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 space-y-4 overflow-y-auto max-h-[calc(100vh-112px)]">
+      <div tabIndex={0} className="modal-scroll lg:col-span-3 bg-white rounded-2xl border border-[#E9E4DC] p-3.5 space-y-4 overflow-y-auto max-h-[70dvh] lg:max-h-[calc(100dvh-112px)]">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sliders className="w-4 h-4 text-[#B13E1B]" aria-hidden="true" />

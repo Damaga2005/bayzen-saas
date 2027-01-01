@@ -11,7 +11,7 @@ interface BrandLogoProps {
  * Official brand logo (site favicon service at 128px). Falls back to a
  * monogram tile when the brand has no usable official favicon.
  */
-export const BrandLogo: React.FC<BrandLogoProps> = ({ packId, packName, className = 'w-10 h-10' }) => {
+export const BrandLogo: React.FC<BrandLogoProps> = React.memo(function BrandLogo({ packId, packName, className = 'w-10 h-10' }) {
   const [failed, setFailed] = useState(false);
   const src = logoUrlFor(packId, packName);
   const isFaviconService = src.includes('google.com/s2/favicons');
@@ -48,4 +48,4 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ packId, packName, classNam
       className={`${className} object-contain shrink-0`}
     />
   );
-};
+});

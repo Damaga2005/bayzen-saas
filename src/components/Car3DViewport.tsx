@@ -676,6 +676,11 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
     const pinsRef = useRef<DamagePin[]>(pins);
     const configRef = useRef<Car3DConfig>(config);
     const forcePinProjectRef = useRef<boolean>(true);
+    // Frame-skip bookkeeping: render only when something actually changed.
+    const needsRenderRef = useRef<boolean>(true);
+    const interactingRef = useRef<boolean>(false);
+    const forceShadowRef = useRef<boolean>(true);
+    const paintRafRef = useRef<number | null>(null);
 
     const [projectedPins, setProjectedPins] = useState<ProjectedPin[]>([]);
     const [loadingPct, setLoadingPct] = useState<number | null>(null);
@@ -686,11 +691,21 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
 
     useEffect(() => {
       forcePinProjectRef.current = true;
+      needsRenderRef.current = true;
     }, [pins]);
 
     useImperativeHandle(ref, () => ({
       setCameraPreset(preset: CameraPreset) {
         const p = CAMERA_PRESETS[preset];
+        // Reduced motion: jump straight to the preset, no camera glide.
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+          cameraRef.current?.position.set(...p.pos);
+          controlsRef.current?.target.set(...p.target);
+          targetCamPosRef.current = null;
+          targetLookAtRef.current = null;
+          needsRenderRef.current = true;
+          return;
+        }
         targetCamPosRef.current = new THREE.Vector3(...p.pos);
         targetLookAtRef.current = new THREE.Vector3(...p.target);
       },
@@ -698,6 +713,14 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
         const liftY = configRef.current.liftHeight;
         const target = new THREE.Vector3(point[0], point[1] + liftY, point[2]);
         const dir = new THREE.Vector3(point[0] >= 0 ? 1.9 : -1.9, 0.85, point[2] >= 0 ? 2.1 : -2.1);
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+          cameraRef.current?.position.copy(target.clone().add(dir));
+          controlsRef.current?.target.copy(target);
+          targetCamPosRef.current = null;
+          targetLookAtRef.current = null;
+          needsRenderRef.current = true;
+          return;
+        }
         targetLookAtRef.current = target;
         targetCamPosRef.current = target.clone().add(dir);
       },
@@ -734,6 +757,11 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      // Shadow map re-renders only on demand (lift/entrance/env changes):
+      // the car+light rig is static between those, so per-frame 2048² shadow
+      // passes are pure waste.
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.18;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -805,6 +833,10 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.055;
+      // Zoom toward the cursor (feels precise at any panel size) and keep
+      // panning on the ground plane instead of drifting into space.
+      controls.zoomToCursor = true;
+      controls.screenSpacePanning = false;
       controls.rotateSpeed = 0.72;
       controls.zoomSpeed = 0.85;
       controls.panSpeed = 0.65;
@@ -818,8 +850,15 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       const onControlStart = () => {
         targetCamPosRef.current = null;
         targetLookAtRef.current = null;
+        interactingRef.current = true;
+        needsRenderRef.current = true;
+      };
+      const onControlEnd = () => {
+        interactingRef.current = false;
+        needsRenderRef.current = true;
       };
       controls.addEventListener('start', onControlStart);
+      controls.addEventListener('end', onControlEnd);
 
       const envGroup = new THREE.Group();
       scene.add(envGroup);
@@ -847,6 +886,8 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
           cameraRef.current.updateProjectionMatrix();
           rendererRef.current.setSize(w, h);
           forcePinProjectRef.current = true;
+          needsRenderRef.current = true;
+          forceShadowRef.current = true;
         }
       });
       resizeObserver.observe(container);
@@ -854,6 +895,33 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       let rafId = 0;
       let lastTime = performance.now();
       let lastCamHash = '';
+      let lastRenderedHash = '';
+      let lastPreset = '';
+      let isVisible = true;
+      // Adaptive resolution: step pixelRatio down when frames run long,
+      // back up when there is headroom (checked every 2 s, EMA-smoothed).
+      const maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      let pixelRatio = maxPixelRatio;
+      let emaMs = 16.7;
+      let prevFrameNow = performance.now();
+      let lastAdaptAt = performance.now();
+      // Display-refresh detection (rAF deltas over the first ~40 valid
+      // vsync intervals, snapped to common panel rates). The adaptive
+      // resolution below then targets THIS panel's frame budget instead of
+      // a fixed 60 Hz assumption — e.g. a 300 Hz panel gets ~3.3 ms.
+      let refreshHz = 60;
+      let hzSamples = 0;
+      let hzAccum = 0;
+      let hzLocked = false;
+      container.dataset.renderScale = pixelRatio.toFixed(2);
+      const visObserver = new IntersectionObserver(
+        ([entry]) => {
+          isVisible = entry.isIntersecting;
+          if (isVisible) needsRenderRef.current = true;
+        },
+        { threshold: 0.05 }
+      );
+      visObserver.observe(container);
       const projVec = new THREE.Vector3();
 
       const animate = (now: number) => {
@@ -864,6 +932,61 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
         }
 
         // Delta-time independent smoothing (consistent at 60Hz, 120Hz, 144Hz)
+        const rawMs = now - prevFrameNow;
+        prevFrameNow = now;
+        if (rawMs > 0 && rawMs < 500) emaMs = emaMs * 0.95 + rawMs * 0.05;
+        if (!hzLocked && rawMs >= 2 && rawMs <= 20) {
+          hzAccum += rawMs;
+          hzSamples++;
+          if (hzSamples >= 40) {
+            const measured = 1000 / (hzAccum / hzSamples);
+            const common = [60, 75, 90, 100, 120, 144, 165, 180, 200, 240, 300, 360, 480];
+            refreshHz = common.reduce(
+              (best, c) => (Math.abs(c - measured) < Math.abs(best - measured) ? c : best),
+              60
+            );
+            hzLocked = true;
+            emaMs = 1000 / refreshHz;
+            lastAdaptAt = now;
+            container.dataset.refreshHz = String(refreshHz);
+          }
+        }
+        if (now - lastAdaptAt > 2000) {
+          lastAdaptAt = now;
+          container.dataset.frameMs = emaMs.toFixed(1);
+          const w0 = container.clientWidth;
+          const h0 = container.clientHeight;
+          const budgetMs = 1000 / refreshHz;
+          // On fast panels allow true dynamic resolution below 1.0 (the
+          // canvas upscales in CSS) — the only way a mid GPU can hold a
+          // 3.3 ms budget at 2K. On 60 Hz panels keep the 1.0 floor for
+          // crispness, since the budget there is easy to meet natively.
+          const floorPR = refreshHz >= 120 ? 0.6 : 1;
+          if (emaMs > budgetMs * 1.5 + 1 && pixelRatio > floorPR && w0 > 0 && h0 > 0) {
+            pixelRatio = Math.max(floorPR, pixelRatio * 0.85);
+            renderer.setPixelRatio(pixelRatio);
+            renderer.setSize(w0, h0);
+            container.dataset.renderScale = pixelRatio.toFixed(2);
+            // Once resolution is already low, shrink the (expensive) shadow
+            // map too: 2048² → 1024² roughly quarters that pass cost.
+            const shadow = keyLightRef.current?.shadow;
+            if (shadow && pixelRatio <= 1.25 && shadow.mapSize.x > 1024) {
+              shadow.mapSize.set(1024, 1024);
+              shadow.map?.dispose();
+              shadow.map = null;
+              forceShadowRef.current = true;
+            }
+            needsRenderRef.current = true;
+            emaMs = budgetMs;
+          } else if (emaMs < budgetMs * 0.85 && pixelRatio < maxPixelRatio && w0 > 0 && h0 > 0) {
+            pixelRatio = Math.min(maxPixelRatio, pixelRatio * 1.12);
+            renderer.setPixelRatio(pixelRatio);
+            renderer.setSize(w0, h0);
+            container.dataset.renderScale = pixelRatio.toFixed(2);
+            needsRenderRef.current = true;
+            emaMs = budgetMs;
+          }
+        }
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
         lastTime = now;
         const liftDamp = 1 - Math.exp(-8.5 * dt);
@@ -907,20 +1030,30 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
             (targetUnder - underLightRef.current.intensity) * liftDamp;
         }
 
+        const liftMoving = Math.abs(targetLift - currentLiftRef.current) > 0.0004;
+        if (liftMoving || entranceProgressRef.current < 1 || forceShadowRef.current) {
+          renderer.shadowMap.needsUpdate = true;
+          forceShadowRef.current = false;
+        }
+
         if (keyLightRef.current && rimLightRef.current) {
           const preset = configRef.current.lightingPreset ?? 'daylight';
-          if (preset === 'swirls') {
-            keyLightRef.current.color.set('#EFF6FF');
-            keyLightRef.current.intensity = 3.35;
-            rimLightRef.current.intensity = 1.9;
-          } else if (preset === 'warm-showroom') {
-            keyLightRef.current.color.set('#FFE8CE');
-            keyLightRef.current.intensity = 2.65;
-            rimLightRef.current.intensity = 1.35;
-          } else {
-            keyLightRef.current.color.set('#FFF9F2');
-            keyLightRef.current.intensity = 2.75;
-            rimLightRef.current.intensity = 1.5;
+          if (preset !== lastPreset) {
+            lastPreset = preset;
+            needsRenderRef.current = true;
+            if (preset === 'swirls') {
+              keyLightRef.current.color.set('#EFF6FF');
+              keyLightRef.current.intensity = 3.35;
+              rimLightRef.current.intensity = 1.9;
+            } else if (preset === 'warm-showroom') {
+              keyLightRef.current.color.set('#FFE8CE');
+              keyLightRef.current.intensity = 2.65;
+              rimLightRef.current.intensity = 1.35;
+            } else {
+              keyLightRef.current.color.set('#FFF9F2');
+              keyLightRef.current.intensity = 2.75;
+              rimLightRef.current.intensity = 1.5;
+            }
           }
         }
 
@@ -939,9 +1072,29 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
 
         controls.autoRotate = configRef.current.autoRotate;
         controls.autoRotateSpeed = 0.85;
+        // Frame-rate-independent damping: OrbitControls applies its factor
+        // per update, so scale it to match a 60 Hz reference at any refresh.
+        controls.dampingFactor = 1 - Math.pow(1 - 0.055, dt * 60);
         controls.update();
 
-        renderer.render(scene, camera);
+        // Idle-skip: when the camera, lift and entrance have all settled and
+        // nothing requested a render, keep the last frame instead of
+        // re-rendering an identical scene at full refresh rate.
+        const settled =
+          entranceProgressRef.current >= 1 &&
+          !liftMoving &&
+          !targetCamPosRef.current &&
+          !configRef.current.autoRotate &&
+          !interactingRef.current;
+        const renderHash = `${Math.round(camera.position.x * 500)},${Math.round(camera.position.y * 500)},${Math.round(camera.position.z * 500)},${Math.round(controls.target.x * 500)},${Math.round(controls.target.y * 500)},${Math.round(currentLiftRef.current * 500)},${Math.round(configRef.current.rideHeight * 500)}`;
+        if (
+          isVisible &&
+          (needsRenderRef.current || !settled || renderHash !== lastRenderedHash)
+        ) {
+          renderer.render(scene, camera);
+          lastRenderedHash = renderHash;
+          needsRenderRef.current = false;
+        }
 
         // Only project pins & trigger React state if pins exist AND camera/lift actually moved
         if (pinsRef.current.length > 0 && container) {
@@ -980,8 +1133,11 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
 
       return () => {
         cancelAnimationFrame(rafId);
+        if (paintRafRef.current !== null) cancelAnimationFrame(paintRafRef.current);
         resizeObserver.disconnect();
+        visObserver.disconnect();
         controls.removeEventListener('start', onControlStart);
+        controls.removeEventListener('end', onControlEnd);
         controls.dispose();
         shadowTex.dispose();
         envTex.dispose();
@@ -994,6 +1150,8 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       const scene = sceneRef.current;
       const envGroup = envGroupRef.current;
       if (!scene || !envGroup) return;
+      needsRenderRef.current = true;
+      forceShadowRef.current = true;
 
       while (envGroup.children.length > 0) {
         const c = envGroup.children[0];
@@ -1171,6 +1329,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       }
 
       setLoadingPct(5);
+      let lastEmittedPct = 5;
       gltfLoader.load(
         model.glbUrl,
         (gltf) => {
@@ -1181,7 +1340,13 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
         (xhr) => {
           if (cancelled) return;
           if (xhr.total > 0) {
-            setLoadingPct(Math.min(99, Math.round((xhr.loaded / xhr.total) * 100)));
+            // Throttle progress state updates: ≥2% steps only, otherwise each
+            // network chunk re-renders the whole viewport subtree.
+            const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+            if (Math.abs(pct - lastEmittedPct) >= 2) {
+              lastEmittedPct = pct;
+              setLoadingPct(pct);
+            }
           }
         },
         (err) => {
@@ -1198,10 +1363,17 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
     }, [model.id, model.glbUrl, model.hasExactGlb]);
 
     // Update live paint, finish, wheel/caliper & wireframe without re-downloading GLB or rebuilding lift!
+    // Coalesce slider ticks: at most one full material pass per frame.
     useEffect(() => {
-      if (loadedCarRef.current) {
-        applyLiveMaterialsToGLB(loadedCarRef.current, config);
-      }
+      needsRenderRef.current = true;
+      forceShadowRef.current = true;
+      if (paintRafRef.current !== null) cancelAnimationFrame(paintRafRef.current);
+      paintRafRef.current = requestAnimationFrame(() => {
+        paintRafRef.current = null;
+        if (loadedCarRef.current) {
+          applyLiveMaterialsToGLB(loadedCarRef.current, configRef.current);
+        }
+      });
     }, [
       config.bodyColor,
       config.useOriginalPaint,
@@ -1216,6 +1388,7 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
     useEffect(() => {
       const pinGroup = pinMeshesRef.current;
       if (!pinGroup) return;
+      needsRenderRef.current = true;
       while (pinGroup.children.length > 0) {
         const c = pinGroup.children[0];
         disposeObject3D(c);
@@ -1264,8 +1437,52 @@ export const Car3DViewport = React.forwardRef<Car3DViewportHandle, Car3DViewport
       }
     };
 
+    // Keyboard orbit/zoom when the viewport has focus (arrow keys rotate,
+    // +/- dolly). Direct spherical edits: instant, no glide needed.
+    const handleViewportKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const cam = cameraRef.current;
+      const ctl = controlsRef.current;
+      if (!cam || !ctl) return;
+      const sph = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target));
+      let handled = true;
+      switch (e.key) {
+        case 'ArrowLeft':
+          sph.theta -= 0.15;
+          break;
+        case 'ArrowRight':
+          sph.theta += 0.15;
+          break;
+        case 'ArrowUp':
+          sph.phi = Math.max(0.15, sph.phi - 0.1);
+          break;
+        case 'ArrowDown':
+          sph.phi = Math.min(Math.PI / 2 - 0.025, sph.phi + 0.1);
+          break;
+        case '+':
+        case '=':
+          sph.radius = Math.max(2.8, sph.radius * 0.9);
+          break;
+        case '-':
+        case '_':
+          sph.radius = Math.min(15.5, sph.radius * 1.1);
+          break;
+        default:
+          handled = false;
+      }
+      if (!handled) return;
+      e.preventDefault();
+      targetCamPosRef.current = null;
+      targetLookAtRef.current = null;
+      cam.position.copy(ctl.target.clone().add(new THREE.Vector3().setFromSpherical(sph)));
+      needsRenderRef.current = true;
+    };
+
     return (
       <div
+        tabIndex={0}
+        role="region"
+        aria-label="Vista 3D del vehículo. Flechas para girar, más y menos para zoom."
+        onKeyDown={handleViewportKeyDown}
         className={`relative overflow-hidden select-none ${
           pinPlacementMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
         } ${className}`}

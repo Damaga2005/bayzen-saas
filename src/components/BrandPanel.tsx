@@ -60,7 +60,9 @@ function cachePreview(id: string, url: string | null): void {
  */
 const CarPreviewImage: React.FC<{ model: CarModelSpec }> = ({ model }) => {
   const [src, setSrc] = useState<string | null>(() => previewCache.get(model.id) ?? null);
+  const [loaded, setLoaded] = useState(false);
   const wrapRef = React.useRef<HTMLDivElement | null>(null);
+  const failedRef = React.useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (src) return;
@@ -73,7 +75,9 @@ const CarPreviewImage: React.FC<{ model: CarModelSpec }> = ({ model }) => {
         observer.disconnect();
         loadRealPhoto(model)
           .then((url) => {
-            if (!cancelled && url) setSrc(url);
+            // Never retry a URL that already failed in this mount (broken
+            // cached hit would otherwise loop load→error→load forever).
+            if (!cancelled && url && !failedRef.current.has(url)) setSrc(url);
           })
           .catch(() => undefined);
       },
@@ -94,8 +98,12 @@ const CarPreviewImage: React.FC<{ model: CarModelSpec }> = ({ model }) => {
           alt={`${model.brandName} ${model.modelName}`}
           loading="lazy"
           decoding="async"
-          onError={() => setSrc(null)}
-          className="h-full w-full object-cover object-center"
+          onLoad={() => setLoaded(true)}
+          onError={() => {
+            if (src) failedRef.current.add(src);
+            setSrc(null);
+          }}
+          className={`h-full w-full object-cover object-center transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       ) : (
         <div
@@ -549,14 +557,14 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
         <h2 className="text-base font-semibold text-[var(--ink-primary)] border-b border-[var(--border-hairline)] pb-2 animate-rise">
           Todos los coches de la marca
         </h2>
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
           {pack.models.map((model, i) => {
             const kitOpen = expandedKitId === model.id;
             return (
               <article
                 key={model.id}
                 onMouseMove={onSpotlightMove}
-                className="spotlight-card animate-rise rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] p-4 space-y-3 overflow-hidden"
+                className="spotlight-card cv-card animate-rise rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] p-4 space-y-3 overflow-hidden"
                 style={{ animationDelay: `${Math.min(i, 12) * 45}ms` }}
               >
                 {/* Preview rendered from the model's own GLB (or its silhouette) */}
