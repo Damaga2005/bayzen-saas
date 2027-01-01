@@ -114,6 +114,12 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
   const [selectedBrandId, setSelectedBrandId] = useState<BrandPackId>(activeModel.brandId);
   const [selectedModel, setSelectedModel] = useState<CarModelSpec>(activeModel);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState<number>(0);
+  const [compareIdxs, setCompareIdxs] = useState<number[]>([]);
+  const toggleCompare = (idx: number) => {
+    setCompareIdxs((prev) =>
+      prev.includes(idx) ? prev.filter((x) => x !== idx) : prev.length >= 2 ? [prev[1], idx] : [...prev, idx]
+    );
+  };
   const [partSearch, setPartSearch] = useState('');
   const deferredPartSearch = useDeferredValue(partSearch);
 
@@ -147,6 +153,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
     if (!m) return;
     setSelectedModel(m);
     setSelectedVariantIdx(0);
+    setCompareIdxs([]);
     onSelectModel(m);
   };
 
@@ -316,7 +323,27 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
                         : 'hover:bg-[var(--bg-layer-2)]/70'
                     }`}
                   >
-                    <td className="py-2.5 px-4 font-medium text-[var(--ink-primary)]">{v.name}</td>
+                    <td className="py-2.5 px-4 font-medium text-[var(--ink-primary)]">
+                      <span className="inline-flex items-center gap-2">
+                        {v.name}
+                        <button
+                          type="button"
+                          aria-pressed={compareIdxs.includes(idx)}
+                          aria-label={`${t('oem.compare')} ${v.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleCompare(idx);
+                          }}
+                          className={`active:scale-[0.98] px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors ${
+                            compareIdxs.includes(idx)
+                              ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-transparent'
+                              : 'border-[var(--border-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          {t('oem.compare')}
+                        </button>
+                      </span>
+                    </td>
                     <td className="py-2.5 px-3 font-mono-num text-[var(--ink-secondary)]">
                       {v.power}
                     </td>
@@ -334,6 +361,33 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
               </tbody>
             </table>
           </div>
+          {compareIdxs.length === 2 &&
+            (() => {
+              const [a, b] = compareIdxs.map((i) => variants[i]);
+              if (!a || !b) return null;
+              const rows: [string, string, string][] = [
+                [t('oem.thPower'), a.power, b.power],
+                ['0–100', a.accel0100, b.accel0100],
+                [t('oem.thWltp'), a.consumptionOrRange, b.consumptionOrRange],
+                [t('oem.thPriceFrom'), `${a.priceFromEur.toLocaleString(locale)} €`, `${b.priceFromEur.toLocaleString(locale)} €`],
+              ];
+              return (
+                <div className="animate-rise border-t border-[var(--border-hairline)] px-5 py-3.5" role="table" aria-label={t('oem.compareTitle')}>
+                  <div className="grid grid-cols-[110px_1fr_1fr] gap-2 pb-1.5 text-[11px] font-semibold text-[var(--ink-primary)]">
+                    <span>{t('oem.compareTitle')}</span>
+                    <span className="truncate">{a.name}</span>
+                    <span className="truncate">{b.name}</span>
+                  </div>
+                  {rows.map(([label, av, bv]) => (
+                    <div key={label} className="grid grid-cols-[110px_1fr_1fr] gap-2 py-1.5 text-[11px] border-t border-[var(--border-hairline)]">
+                      <span className="text-[var(--ink-muted)]">{label}</span>
+                      <span className={`font-mono-num px-1.5 py-0.5 rounded ${av !== bv ? 'bg-[var(--bg-layer-3)] font-semibold text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'}`}>{av}</span>
+                      <span className={`font-mono-num px-1.5 py-0.5 rounded ${av !== bv ? 'bg-[var(--bg-layer-3)] font-semibold text-[var(--ink-primary)]' : 'text-[var(--ink-secondary)]'}`}>{bv}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
         </div>
       </div>
 

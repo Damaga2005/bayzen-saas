@@ -185,6 +185,8 @@ export const UI_STRINGS = {
   'oem.thPower': { es: 'Potencia', en: 'Power', ca: 'Potència' },
   'oem.thWltp': { es: 'WLTP / Consumo', en: 'WLTP / Consumption', ca: 'WLTP / Consum' },
   'oem.thPriceFrom': { es: 'PVP desde', en: 'Price from', ca: 'PVP des de' },
+  'oem.compare': { es: 'Comparar', en: 'Compare', ca: 'Compara' },
+  'oem.compareTitle': { es: 'Comparativa de variantes', en: 'Variant comparison', ca: 'Comparativa de variants' },
   'oem.partsFor': { es: 'Recambios originales para', en: 'Original parts for', ca: 'Recanvis originals per a' },
   'oem.partsSubtitle': { es: 'Añade cualquier pieza directamente a la orden activa', en: 'Add any part directly to the active job', ca: "Afegeix qualsevol peça directament a l'ordre activa" },
   'oem.partsSearchPh': { es: 'Filtrar por ref. OEM o pieza...', en: 'Filter by OEM ref. or part...', ca: 'Filtra per ref. OEM o peça...' },

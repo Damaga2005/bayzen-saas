@@ -554,3 +554,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - Pasada completa: tsc --force limpio, 143/143 tests (inicio 15:25:12), lint 0 errores, build:all y build:analyze (872.695 bytes) correctos, auditoría GLB 487/487.
 - A 2560px: overflow horizontal 0 en las seis pestañas; scroll-padding-top computado 85,5px (4,5rem × raíz 19px) para que el skip-link no quede bajo la cabecera fija.
 - scroll-padding-top: 4.5rem añadido al CSS base.
+
+## Tanda 38 (comparador de variantes OEM) — 2027-01-01
+
+- [x] Comparar dos variantes en Recambios OEM: botón Comparar por fila (máx. 2, con aria-pressed) y panel con ambas columnas y diferencias resaltadas (potencia, 0–100, WLTP y PVP localizado). Al cambiar de modelo se limpia la selección.
+- Verificado por CDP: Life vs R-Line muestra las 4 filas; al desmarcar una, el panel se oculta.
