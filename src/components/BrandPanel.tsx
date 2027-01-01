@@ -643,7 +643,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                     onMouseEnter={() => { if (model.hasExactGlb !== false) preloadCarGlb(model.glbUrl); }}
                     onFocus={() => { if (model.hasExactGlb !== false) preloadCarGlb(model.glbUrl); }}
                     aria-label={`${t('brand.view')} ${model.brandName} ${model.modelName} ${t('brand.in3dStudio')}`}
-                    className="px-3 py-1.5 rounded-lg bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors hover:opacity-85 active:scale-[0.98]"
+                    className="px-3 py-1.5 min-h-11 rounded-lg bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors hover:opacity-85 active:scale-[0.98]"
                   >
                     <Box className="w-3.5 h-3.5" aria-hidden="true" /> {t('brand.view3d')}
                   </button>
@@ -653,7 +653,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
                     aria-expanded={kitOpen}
                     aria-controls={`car-kit-${model.id}`}
                     aria-label={`${kitOpen ? t('brand.close') : t('brand.open')} ${t('st.kitTitle')} ${model.brandName} ${model.modelName}`}
-                    className="px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors active:scale-[0.98]"
+                    className="px-3 py-1.5 min-h-11 rounded-lg border border-[var(--border-hairline)] text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1.5 transition-colors active:scale-[0.98]"
                   >
                     <Wrench className="w-3.5 h-3.5" aria-hidden="true" /> {t('brand.kitBtn')}
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform ${kitOpen ? 'rotate-180' : ''}`} aria-hidden="true" />

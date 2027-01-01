@@ -522,3 +522,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - Responsive final: overflow horizontal de página 0 en todas las vistas a 390/834/1024/1366/1920; cola del Taller a 390 con scroll interno (420px, 12 filas montadas de 20, scroll al fondo OK).
 - Cadena CI: todos los runs de la jornada en success (check 11-22s + Lighthouse 51-71s por commit).
 - Fuera de alcance por decisión expresa: VeriFactu. Pendientes grandes documentados: backend multiusuario, VeriFactu, presupuestos con retorno remoto.
+
+## Última tanda pre-cierre (dianas en marca + re-auditoría responsive) — 2027-01-01
+
+- [x] Botones Ver en 3D / Kit de piezas de la tarjeta de marca con min-h-11 (39px medidos a raíz 14px en móvil; 44px a raíz estándar).
+- [x] Re-auditoría responsive final: desborde horizontal de página 0 en Panel/Taller/OEM/Almacén/Agenda/Estudio a 390 y 834px, y en la página de marca a 390px.
