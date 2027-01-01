@@ -1,7 +1,8 @@
-import React, { useDeferredValue, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, Plus, Search } from 'lucide-react';
 import { BRAND_PACKS, getBrandPackById } from '../data/carPacks';
 import { translate, type Lang, type UiKey } from '../i18n';
+import { formatEUR } from '../utils/workshopUtils';
 import type {
   BrandPackId,
   CarModelSpec,
@@ -42,6 +43,58 @@ const PRIORITY_WORKSHOP_BRANDS = [
   'volvo',
 ];
 
+/** One OEM parts row. Memoized: typing in the parts filter (deferred) or
+ * switching variants no longer re-renders untouched rows; the add handler
+ * is stabilized through a ref in the parent. */
+const OemPartRow = React.memo(function OemPartRow({
+  part,
+  lang,
+  onAdd,
+}: {
+  part: OemSparePart;
+  lang: Lang;
+  onAdd: (p: OemSparePart) => void;
+}) {
+  const t = (k: UiKey) => translate(lang, k);
+  return (
+    <tr className="cv-auto hover:bg-[var(--bg-layer-2)]/70 transition">
+      <td className="py-3.5 px-4 font-mono-num font-medium text-[var(--ink-primary)] whitespace-nowrap">
+        {part.oemCode}
+      </td>
+      <td className="py-3.5 px-4">
+        <div className="font-medium text-[var(--ink-primary)]">{part.name}</div>
+        <div className="text-[11px] text-[var(--ink-muted)]">{part.supplierLabel}</div>
+      </td>
+      <td className="py-3.5 px-4 text-[var(--ink-secondary)] hidden sm:table-cell">{part.stockStatus}</td>
+      <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
+        {formatEUR(part.priceEur, 2, lang)}
+      </td>
+      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+        <div className="inline-flex items-center gap-3">
+          <a
+            href={part.officialBuyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
+          >
+            Portal
+            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+          </a>
+          <button
+            type="button"
+            aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('oem.addToOrder')}`}
+            onClick={() => onAdd(part)}
+            className="spring-btn accent-btn px-2.5 py-1 rounded-[7px] text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-layer-2)] transition-colors"
+          >
+            <Plus className="w-3 h-3" aria-hidden="true" />
+            {t('oem.addBtn')}
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+});
+
 export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
   activeModel,
   activeBayLabel,
@@ -52,6 +105,11 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
   lang = 'es',
 }) => {
   const t = (k: UiKey) => translate(lang, k);
+  const addPartRef = useRef(onAddPartToOrder);
+  useEffect(() => {
+    addPartRef.current = onAddPartToOrder;
+  }, [onAddPartToOrder]);
+  const handleAddPart = useCallback((part: OemSparePart) => addPartRef.current(part), []);
   const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const [selectedBrandId, setSelectedBrandId] = useState<BrandPackId>(activeModel.brandId);
   const [selectedModel, setSelectedModel] = useState<CarModelSpec>(activeModel);
@@ -319,41 +377,7 @@ export const OemPartsWorkspace: React.FC<OemPartsWorkspaceProps> = ({
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
                 {filteredParts.map((part) => (
-                  <tr key={part.oemCode} className="cv-auto hover:bg-[var(--bg-layer-2)]/70 transition">
-                    <td className="py-3.5 px-4 font-mono-num font-medium text-[var(--ink-primary)] whitespace-nowrap">
-                      {part.oemCode}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-medium text-[var(--ink-primary)]">{part.name}</div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">{part.supplierLabel}</div>
-                    </td>
-                    <td className="py-3.5 px-4 text-[var(--ink-secondary)] hidden sm:table-cell">{part.stockStatus}</td>
-                    <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-[var(--ink-primary)]">
-                      {part.priceEur} €
-                    </td>
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-3">
-                        <a
-                          href={part.officialBuyUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1"
-                        >
-                          Portal
-                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                        </a>
-                        <button
-                          type="button"
-                          aria-label={`${t('oem.addBtn')} ${part.oemCode} ${t('oem.addToOrder')}`}
-                          onClick={() => onAddPartToOrder(part)}
-                          className="spring-btn accent-btn px-2.5 py-1 rounded-[7px] text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--bg-layer-2)] transition-colors"
-                        >
-                          <Plus className="w-3 h-3" aria-hidden="true" />
-                          {t('oem.addBtn')}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                  <OemPartRow key={part.oemCode} part={part} lang={lang} onAdd={handleAddPart} />
                 ))}
               </tbody>
             </table>

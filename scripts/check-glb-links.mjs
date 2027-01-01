@@ -37,8 +37,21 @@ async function worker() {
     const url = list[cursor++];
     try {
       const res = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(15000) });
-      if (res.ok) ok++;
-      else failures.push(`${res.status} ${url}`);
+      if (res.ok) {
+        ok++;
+      } else {
+        // Some CDNs reject HEAD (403/405) while serving GET fine — the
+        // viewer only ever GETs, so verify with a 1-byte range request.
+        const ranged = await fetch(url, {
+          method: 'GET',
+          headers: { Range: 'bytes=0-0' },
+          redirect: 'follow',
+          signal: AbortSignal.timeout(15000),
+        });
+        if (ranged.ok || ranged.status === 206) ok++;
+        else failures.push(`${res.status}/${ranged.status} ${url}`);
+        await ranged.body?.cancel().catch(() => undefined);
+      }
     } catch (e) {
       failures.push(`ERR ${e?.cause?.code ?? e?.name ?? 'fetch'} ${url}`);
     }

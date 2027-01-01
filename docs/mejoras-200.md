@@ -484,3 +484,8 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] Vigencia de presupuesto de 30 días: badge Válido hasta <fecha localizada> junto al botón, o Presupuesto caducado en ámbar si venció (quoteExpiry con tests: válido, caducado, sin presupuesto, fecha inválida). Verificado por CDP en ambos estados.
 - [x] Workflow glb-audit (cron semanal lunes 06:00 UTC + manual): ejecuta check:glb completo en CI de forma informativa.
+
+## Tanda 32 (filas OEM memoizadas + fallback HEAD en auditoría) — 2027-01-01
+
+- [x] OemPartRow extraída y memoizada con handler estable (ref+useCallback): teclear en el filtro OEM ya no re-renderiza todas las filas; precio localizado con formatEUR.
+- [x] Auditoría GLB: fallback GET con Range cuando HEAD devuelve 403/405 (Poly Pizza rechaza HEAD desde runners de CI pero sirve el GLB por GET, que es lo que usa el visor). La primera corrida semanal cazó el falso positivo (486/487 por un 403 de HEAD); con fallback, 487/487 en local.
