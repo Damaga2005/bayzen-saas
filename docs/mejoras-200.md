@@ -332,3 +332,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Ficha técnica inline del Taller traducida: VIN/estado ITV/aceite/par y neumáticos/resguardo/salud; sección Kit de reparaciones (cabecera, tabla Dónde/Añadir, comprar, añadir a la orden) reutilizando claves del Estudio/OEM.
 - [x] Bloque de pago de la orden: opciones Pagada Tarjeta/TPV y Señal pagada solo en texto visible (valores de datos intactos) + botón Emitir factura.
 - Verificado CDP EN: Ajustes completo (Workshop staff/Team sync/Save settings), ficha (VIN/MOT status/Deposit receipt/Overall health/Repair kit + Where/Add) y botón Brand & parts.
+
+## Tanda 10 (avisos notify + chip Hz/ms) — 2027-01-01
+
+- [x] Chip de rendimiento en el viewport 3D: muestra los Hz detectados y los ms de frame (desde data-refresh-hz/data-frame-ms del contenedor, refresco cada 1 s).
+- [x] Los 42 avisos notify() de App y el de captura del Estudio traducidos ES/EN/CA (+37 claves nt.*), incluidos sincronización, facturación/pagos, cronómetro, portal y ajustes.
+- Verificado CDP: chip visible (60 Hz en headless), toast Settings saved en EN; la plantilla de sincronización localizada usa la fecha en el locale activo.

@@ -179,6 +179,17 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
   const [pinMode, setPinMode] = useState(false);
   const [activeCam, setActiveCam] = useState<CameraPreset>('exterior34');
   const [variantIdx, setVariantIdx] = useState(0);
+  const [perfInfo, setPerfInfo] = useState<{ hz: string; ms: string } | null>(null);
+  useEffect(() => {
+    const read = () => {
+      const el = document.querySelector('[data-refresh-hz]');
+      const hz = el?.getAttribute('data-refresh-hz');
+      if (hz) setPerfInfo({ hz, ms: el?.getAttribute('data-frame-ms') ?? '' });
+    };
+    read();
+    const iv = setInterval(read, 1000);
+    return () => clearInterval(iv);
+  }, []);
   const finishLabel = (id: PaintFinish) =>
     id === 'gloss' ? t('st.finGloss') : id === 'metallic' ? t('st.finMetallic') : id === 'satin' ? t('st.finSatin') : id === 'matte' ? t('st.finMatte') : t('st.finChrome');
   const wheelLabel = (id: WheelStyle) => (id === 'sport5' ? t('st.wheelSport5') : id === 'turbine' ? 'Aero' : id === 'mesh' ? 'Mesh Y' : 'Forged');
@@ -284,7 +295,7 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
     link.href = dataUrl;
     link.download = `bayzen-3d-${activeModel.id}-${new Date().toISOString().slice(0, 10)}.png`;
     link.click();
-    onNotify(`Captura 3D guardada: ${activeModel.brandName} ${activeModel.modelName}`);
+    onNotify(`${t('nt.snapshotSaved')} ${activeModel.brandName} ${activeModel.modelName}`);
   };
 
   return (
@@ -573,6 +584,11 @@ export const Studio3DWorkspace: React.FC<Studio3DWorkspaceProps> = ({
                 </button>
               ))}
             </div>
+          {perfInfo && (
+            <div className="pointer-events-none absolute bottom-3 right-3 bg-black/55 backdrop-blur-md text-white/90 px-2.5 py-1 rounded-full text-[10px] font-mono-num" aria-hidden="true">
+              {perfInfo.hz} Hz{perfInfo.ms ? ` · ${perfInfo.ms} ms` : ''}
+            </div>
+          )}
           </div>
 
           {/* Spec Strip (Live from Selected Variant) */}

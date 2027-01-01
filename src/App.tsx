@@ -405,7 +405,7 @@ function App() {
   const raiseSyncConflict = () => {
     setConflict(true);
     markSyncDirty(true);
-    notify('Conflicto de sincronización: otro equipo guardó cambios. Revísalo en Ajustes.');
+    notify(t('nt.syncConflict'));
   };
 
   const applySyncData = (data: MergeableData) => {
@@ -453,42 +453,42 @@ function App() {
   const handleLinkSyncFolder = async () => {
     const handle = await pickSyncDirectory();
     if (!handle) {
-      notify('No se pudo vincular: elige una carpeta con Chrome o Edge');
+      notify(t('nt.linkFail'));
       return;
     }
     syncHandleRef.current = handle;
     setSyncHandle(handle);
     try {
       const payload = await pushSyncData(handle, localSnapshot());
-      notify(`Sincronizado (${payload.files.length} fichero(s) incluidos)`);
+      notify(`${t('nt.syncedPre')}${payload.files.length} ${t('nt.filesIncluded')}`);
     } catch {
-      notify('Error al escribir en la carpeta de sincronización');
+      notify(t('nt.writeErr'));
     }
   };
 
   const handleSyncNow = async () => {
     const handle = syncHandleRef.current;
     if (!handle) {
-      notify('Primero vincula una carpeta de sincronización');
+      notify(t('nt.linkFirst'));
       return;
     }
     if (!(await ensureSyncPermission(handle, true))) {
-      notify('Permiso de carpeta denegado: vuelve a vincularla para sincronizar');
+      notify(t('nt.permDenied'));
       return;
     }
     try {
       const backup = await readBackupFromFolder(handle);
       if (!backup) {
-        notify('No se encontró copia en la carpeta vinculada');
+        notify(t('nt.noBackupFolder'));
         return;
       }
       if (await applyRemoteBackup(backup)) {
-        notify('Datos de la carpeta compartida aplicados');
+        notify(t('nt.folderApplied'));
       } else {
-        notify('La copia de la carpeta no es válida');
+        notify(t('nt.invalidBackup'));
       }
     } catch {
-      notify('Error al leer la carpeta de sincronización');
+      notify(t('nt.readErr'));
     }
   };
 
@@ -497,14 +497,14 @@ function App() {
     if (!handle) return;
     setConflict(false);
     if (!(await ensureSyncPermission(handle, true))) {
-      notify('Permiso de carpeta denegado: vuelve a vincularla para sincronizar');
+      notify(t('nt.permDenied'));
       return;
     }
     try {
       const payload = await pushSyncData(handle, localSnapshot());
-      notify(`Sincronizado (${payload.files.length} fichero(s) incluidos)`);
+      notify(`${t('nt.syncedPre')}${payload.files.length} ${t('nt.filesIncluded')}`);
     } catch {
-      notify('Error al escribir en la carpeta de sincronización');
+      notify(t('nt.writeErr'));
     }
   };
 
@@ -522,27 +522,27 @@ function App() {
     a.download = `bayzen-copia-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    notify('Copia exportada en JSON');
+    notify(t('nt.exported'));
   };
 
   const handleImportBackupJson = async (file: File) => {
     try {
       const parsed = JSON.parse(await file.text()) as BackupData;
       if (!parsed || parsed.app !== 'bayzen' || !Array.isArray(parsed.jobs)) {
-        notify('El fichero no es una copia válida de Bayzen');
+        notify(t('nt.invalidFile'));
         return;
       }
       const data = sanitizeRemoteData(parsed);
       if (data.jobs.length === 0) {
-        notify('El fichero no es una copia válida de Bayzen');
+        notify(t('nt.invalidFile'));
         return;
       }
       applySyncData(data);
       persistSyncBase(data);
       markSyncDirty(true);
-      notify('Copia importada');
+      notify(t('nt.imported'));
     } catch {
-      notify('No se pudo leer el fichero de copia');
+      notify(t('nt.unreadable'));
     }
   };
 
@@ -573,14 +573,14 @@ function App() {
           if (cancelled) return;
           applySyncData(merged.data);
           await pushSyncData(handle, merged.data, backup.files);
-          if (!cancelled) notify('Datos fusionados con la carpeta compartida');
+          if (!cancelled) notify(t('nt.mergedFolder'));
           return;
         }
       }
       if (decision === 'conflict') {
         raiseSyncConflict();
       } else if (await applyRemoteBackup(backup)) {
-        notify('Datos sincronizados desde la carpeta compartida');
+        notify(t('nt.syncedFromFolder'));
       }
     })();
     return () => {
@@ -616,7 +616,7 @@ function App() {
               await restoreBackupFiles(remote.files);
               applySyncData(merged.data);
               await pushSyncData(handle, merged.data, remote.files);
-              notify('Cambios fusionados con los del otro equipo');
+              notify(t('nt.changesMerged'));
               return;
             }
           }
@@ -788,7 +788,7 @@ function App() {
     };
     setCustomModels((prev) => ({ ...prev, [id]: customSpec }));
     handleSelectModelInStudio(customSpec, true);
-    notify(`Modelo 3D cargado: ${file.name}`);
+    notify(`${t('nt.modelLoaded')} ${file.name}`);
   };
 
   const handleAddPinAt = (position: [number, number, number]) => {
@@ -803,7 +803,7 @@ function App() {
       approvedByClient: false,
     };
     updateActiveJob((j) => ({ ...j, pins: [...j.pins, newPin] }));
-    notify(`Marca añadida en ${newPin.area}`);
+    notify(`${t('nt.pinAdded')} ${newPin.area}`);
   };
 
   const handleApprovePin = (jobId: string, pinId: string) => {
@@ -831,7 +831,7 @@ function App() {
         };
       })
     );
-    notify('Extra aprobado por el cliente y sumado a la orden');
+    notify(t('nt.extraApproved'));
   };
 
   const handleAddOemPartToActiveOrder = (part: OemSparePart) => {
@@ -847,7 +847,7 @@ function App() {
       partStatus: 'Pendiente pedir',
     };
     updateActiveJob((j) => ({ ...j, items: [...j.items, newItem] }));
-    notify(`Añadido ${part.oemCode} a ${activeJob.plate}`);
+    notify(`${t('nt.addedPre')} ${part.oemCode} ${t('nt.to')} ${activeJob.plate}`);
   };
 
   const handleApplyOemPaint = (paint: OemPaintOption) => {
@@ -856,7 +856,7 @@ function App() {
       finish: paint.finish,
       useOriginalPaint: false,
     });
-    notify(`Color OEM aplicado en Estudio 3D: ${paint.code} ${paint.name}`);
+    notify(`${t('nt.paintApplied')} ${paint.code} ${paint.name}`);
   };
 
   const handleApplyServicePack = (packId: string) => {
@@ -867,7 +867,7 @@ function App() {
       id: `pack-${packId}-${Date.now()}-${idx}`,
     }));
     updateActiveJob((j) => ({ ...j, items: [...j.items, ...added] }));
-    notify(`Añadido: ${pack.name}`);
+    notify(`${t('nt.addedColon')} ${pack.name}`);
   };
 
   const handleToggleStopwatch = () => {
@@ -880,10 +880,10 @@ function App() {
         timerRunning: false,
         hoursSpent: Number((j.hoursSpent + addedHours).toFixed(2)),
       }));
-      notify(`Cronómetro pausado (${Math.floor(secs / 60)}m ${secs % 60}s)`);
+      notify(`${t('nt.timerPaused')} (${Math.floor(secs / 60)}m ${secs % 60}s)`);
     } else {
       updateActiveJob((j) => ({ ...j, timerRunning: true }));
-      notify(`Cronómetro en marcha (${settings.hourlyRateEur} €/h)`);
+      notify(`${t('nt.timerRun')} (${settings.hourlyRateEur} €/h)`);
     }
   };
 
@@ -924,7 +924,7 @@ function App() {
     updateActiveJob((j) => ({ ...j, items: [...j.items, item] }));
     setNewItemName('');
     setAddingItem(false);
-    notify(`Partida añadida: ${item.name}`);
+    notify(`${t('nt.itemAdded')} ${item.name}`);
   };
 
   const handleMarkReady = () => {
@@ -933,7 +933,7 @@ function App() {
       status: 'ready',
       etd: 'Listo para recoger',
     }));
-    notify(`${activeJob.plate} marcado como listo para entrega`);
+    notify(`${activeJob.plate} ${t('nt.markedReadySuffix')}`);
   };
 
   const activeFinancials = computeOrderFinancials(activeJob, settings.vatPct);
@@ -1135,7 +1135,7 @@ function App() {
             onAddPartToOrder={handleAddOemPartToActiveOrder}
             onApplyToBay={() => {
               setActiveTab('boxes');
-              notify(`Configuración aplicada a ${activeJob.plate}`);
+              notify(`${t('nt.configApplied')} ${activeJob.plate}`);
             }}
             onNotify={notify}
           />
@@ -1194,7 +1194,7 @@ function App() {
               inventory={inventory}
               onAddScheduleSlot={(slot) => {
                 setSchedule((prev) => [slot, ...prev]);
-                notify(`Cita guardada: ${slot.car}`);
+                notify(`${t('nt.slotSaved')} ${slot.car}`);
               }}
               onOpenJobInBoxes={(id) => {
                 setActiveJobId(id);
@@ -1216,7 +1216,7 @@ function App() {
             vatPct={settings.vatPct}
             onAddScheduleSlot={(slot) => {
               setSchedule((prev) => [slot, ...prev]);
-              notify(`Cita guardada: ${slot.car}`);
+              notify(`${t('nt.slotSaved')} ${slot.car}`);
             }}
             onOpenJobInBoxes={(id) => {
               setActiveJobId(id);
@@ -1328,7 +1328,7 @@ function App() {
                       navigator.clipboard?.writeText(
                         `${activeJob.plate} ${activeJob.techSheet?.vin ?? ''}`.trim()
                       );
-                      notify(`Copiado ${activeJob.plate}`);
+                      notify(`${t('nt.copied')} ${activeJob.plate}`);
                     }}
                     className="spring-btn p-1.5 rounded-[6px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-layer-2)] min-w-8 min-h-8 inline-flex items-center justify-center transition-colors"
                     title="Copiar matrícula y VIN"
@@ -1804,7 +1804,7 @@ function App() {
                             const max = remainingCreditableEur(activeJob, activeFinancials.totalConIva);
                             const amount = creditAmount.trim() ? parseLocalizedNumber(creditAmount) : max;
                             if (!Number.isFinite(amount) || amount <= 0 || amount > max + 0.005) {
-                              notify(`Importe no válido: debe estar entre 0 y ${max.toFixed(2)} €`);
+                              notify(`${t('nt.invalidAmountPre')} ${formatEUR(max, 2, lang)}`);
                               return;
                             }
                             updateActiveJob((j) => ({ ...j, ...issueDocument(activeJob, 'credit', Math.round(amount * 100) / 100) }));
@@ -2005,7 +2005,7 @@ function App() {
             setActiveTab('boxes');
             setSheetTab('work');
             setShowAddVehicle(false);
-            notify(`Entrada registrada: ${newJob.plate} en ${newJob.bay}`);
+            notify(`${t('nt.entryRegistered')} ${newJob.plate} ${t('nt.inBay')} ${newJob.bay}`);
           }}
         />
       )}
@@ -2028,17 +2028,17 @@ function App() {
                   : j
               )
             );
-            notify('Extra rechazado por el cliente');
+            notify(t('nt.extraRejected'));
           }}
           onRate={(stars) => {
             setJobs((prev) =>
               prev.map((j) => (j.id === portalJob.id ? { ...j, clientRating: stars } : j))
             );
-            notify(`Valoración guardada: ${stars}/5`);
+            notify(`${t('nt.ratingSaved')} ${stars}/5`);
           }}
           onCopyLink={() => {
             navigator.clipboard?.writeText(window.location.href);
-            notify('Enlace copiado');
+            notify(t('nt.linkCopied'));
           }}
         />
       )}
@@ -2049,17 +2049,17 @@ function App() {
           settings={settings}
           onSave={(next) => {
             setSettings(next);
-            notify('Configuración guardada');
+            notify(t('nt.settingsSaved'));
           }}
           onResetDemo={() => {
-            if (!window.confirm('¿Seguro? Se restaurarán los datos demo y se perderán los cambios actuales.')) return;
+            if (!window.confirm(t('nt.resetConfirm'))) return;
             localStorage.removeItem(LS_JOBS_KEY);
             localStorage.removeItem(LS_SCHEDULE_KEY);
             setJobs(INITIAL_JOBS);
             setSchedule(SCHEDULE_SLOTS as ScheduleSlot[]);
             setActiveJobId(INITIAL_JOBS[0].id);
             setShowSettings(false);
-            notify('Datos restaurados');
+            notify(t('nt.demoRestored'));
           }}
           onClose={() => setShowSettings(false)}
           syncSupported={isSyncSupported()}
