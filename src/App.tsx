@@ -2179,6 +2179,11 @@ function App() {
           shopPhone={settings.phone}
           onClose={() => setPortalJobId(null)}
           onApprovePin={(pinId) => handleApprovePin(portalJob.id, pinId)}
+          onAcceptQuote={() => {
+            const when = new Date().toLocaleString(lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES');
+            setJobs((prev) => prev.map((j) => (j.id === portalJob.id ? { ...j, quoteAcceptedAt: when } : j)));
+            notify(t('nt.quoteAccepted'));
+          }}
           onRejectPin={(pinId) => {
             setJobs((prev) =>
               prev.map((j) =>

@@ -32,6 +32,7 @@ interface ClientPortalModalProps {
   onRate?: (stars: number) => void;
   onCopyLink?: () => void;
   lang?: Lang;
+  onAcceptQuote?: () => void;
 }
 
 export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
@@ -46,6 +47,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
   onRate,
   onCopyLink,
   lang = 'es',
+  onAcceptQuote,
 }) => {
   const t = (k: UiKey) => translate(lang, k);
   const avgProgress = Math.round(
@@ -150,6 +152,31 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Quote acceptance (numbered quote issued from the workshop) */}
+          {job.quoteNumber && (
+            <div className="bg-white rounded-2xl border border-[#E9E4DC] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-bold text-[#1A1918]">
+                  {t('portal.quoteTitlePre')} {job.quoteNumber}
+                </div>
+                {job.quoteAcceptedAt && (
+                  <div className="text-xs text-emerald-700 font-medium mt-0.5">
+                    {t('portal.quoteAcceptedPre')} {job.quoteAcceptedAt}
+                  </div>
+                )}
+              </div>
+              {!job.quoteAcceptedAt && onAcceptQuote && (
+                <button
+                  type="button"
+                  onClick={onAcceptQuote}
+                  className="px-3.5 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition active:scale-[0.98]"
+                >
+                  {t('portal.acceptQuote')}
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Killer Feature: 1-Click Approval of Detected Extras */}
           {pendingPins.length > 0 ? (

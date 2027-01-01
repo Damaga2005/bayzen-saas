@@ -400,3 +400,9 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] VehicleJob.quoteNumber/quoteIssuedAt en el tipo (viajan en backup/sync como el resto de la orden).
 - [x] Categorías de foto/documento del dossier traducidas al mostrarse (por valor, sin tocar el dato guardado).
 - Verificado: test jsdom del PDF presupuesto EN; CDP con window.open simulado — se almacena P-2027-0001, toast Quote issued y el segundo click reutiliza el número.
+
+## Tanda 18 (aceptación de presupuesto en portal) — 2027-01-01
+
+- [x] El portal del cliente muestra el presupuesto numerado (serie P) cuando existe y permite aprobarlo: quoteAcceptedAt queda registrado en la orden (y viaja en backup/sync) con sello de fecha localizada; el aviso nt.quoteAccepted confirma la acción.
+- [x] Verificado E2E por CDP: emitir presupuesto (P-2027-0001) → portal muestra el banner → Aprobar → distintivo Quote approved on + persistencia en localStorage.
+- Nota: la aceptación funciona en el navegador/taller (sin backend no hay devolución desde el enlace compartido del cliente; el enlace sigue siendo de solo lectura salvo pins en la misma sesión).

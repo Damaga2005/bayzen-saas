@@ -346,6 +346,7 @@ export interface VehicleJob {
   invoiceIssuedAt?: string;
   quoteNumber?: string;
   quoteIssuedAt?: string;
+  quoteAcceptedAt?: string;
   /** Credit note (rectificativa) issued against this invoice, own correlative series (e.g. AR-2026-0001). Legacy single-note fields, superseded by creditNotes[]. */
   creditNoteNumber?: string;
   creditNoteFor?: string;
