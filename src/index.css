@@ -795,6 +795,10 @@ button {
     transform: scaleY(1);
   }
 }
+/* Spec-sheet photo: keep the car in frame inside the wide header */
+.spec-photo img {
+  object-position: center 35%;
+}
 .chart-bar {
   transform-origin: bottom;
   animation: bayzen-grow-y 620ms var(--ease-out) both;

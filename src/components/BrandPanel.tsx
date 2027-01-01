@@ -769,7 +769,7 @@ export const BrandPanel: React.FC<BrandPanelProps> = ({ pack, jobs, onBack, onOp
           />
           <div className="modal-enter relative flex max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-layer-1)] shadow-2xl">
             {/* Header photo */}
-            <div className="relative h-40 sm:h-56 shrink-0 bg-[var(--bg-layer-2)]">
+            <div className="spec-photo relative w-full aspect-[16/8] sm:aspect-[21/10] max-h-[300px] shrink-0 overflow-hidden bg-[var(--bg-layer-2)]">
               <CarPreviewImage model={specModel} priority />
               <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 to-transparent pointer-events-none" />
               <button
