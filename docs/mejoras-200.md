@@ -534,3 +534,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] README: bullet de fluidez adaptativa en el Estudio; CHANGELOG: bullet de resolución adaptativa a Hz reales.
 - [x] Verificación a 2560px: fuente raíz 19px, overflow horizontal 0 en Panel y Estudio; dataset del canvas con renderScale/frameMs presentes.
 - Pasada final completa verde: 143/143 tests, lint 0, tsc --force limpio, build:all + build:analyze (872.695 bytes), auditoría GLB 487/487.
+
+## Verificación final (15:19 local)
+
+- CI del commit e2f7d74 (run 53150466897): completed success (check 36s + lighthouse 55s).
+- Suite: 143/143 tests (inicio 15:19:01), lint 0 errores, tsc --force limpio.
+- Auditoría GLB completa: 487/487 OK (concurrencia 16).
+- Barrido responsive final: overflow horizontal 0 en las seis pestañas a 390 y 834px; página de marca a 390px también 0; botones de acción de marca a 39px (min-h-11 a raíz 14px móvil).
