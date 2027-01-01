@@ -342,6 +342,7 @@ export const UI_STRINGS = {
   'av.cancel': { es: 'Cancelar', en: 'Cancel', ca: 'Cancel·la' },
   'av.next': { es: 'Siguiente paso', en: 'Next step', ca: 'Pas següent' },
   'av.create': { es: 'Registrar Entrada y Abrir box', en: 'Register Check-in & Open Bay', ca: "Registra l'entrada i obre el box" },
+  'av.discardConfirm': { es: '¿Descartar la entrada sin registrar? Se perderán los cambios del formulario.', en: 'Discard this check-in without registering? Form changes will be lost.', ca: "Descartes l'entrada sense registrar? Es perdran els canvis del formulari." },
   'pdf.invoice': { es: 'FACTURA', en: 'INVOICE', ca: 'FACTURA' },
   'pdf.deposit': { es: 'RESGUARDO DE DEPÓSITO', en: 'DEPOSIT RECEIPT', ca: 'RESGUARD DE DIPÒSIT' },
   'pdf.receipt': { es: 'Resguardo', en: 'Receipt', ca: 'Resguard' },

@@ -72,7 +72,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
     v === 'Desgaste Pastillas' ? t('av.wlPads') : v === 'Presión Neumáticos' ? t('av.wlTire') : v === 'Aviso Servicio' ? t('av.wlService') : v === 'Batería HV / 12V' ? t('av.wlBattery') : v;
   const inventoryLabel = (v: string) =>
     v === 'Documentación original' ? t('av.inv0') : v === 'Llave antirrobo ruedas' ? t('av.inv1') : v === '2ª Llave' ? t('av.inv2') : v === 'Baliza V16 / Triángulos' ? t('av.inv3') : v === 'Kit pinchazos / Rueda' ? t('av.inv4') : v;
-  const trapRef = useFocusTrap<HTMLDivElement>(true, onClose);
+  const trapRef = useFocusTrap<HTMLDivElement>(true, requestClose);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
   // Step 1: Vehicle & Technical Sheet
@@ -162,6 +162,21 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [photoCat, setPhotoCat] = useState<UploadedPhoto['category']>('Pieza Dañada');
   const [documents, setDocuments] = useState<UploadedDocument[]>([]);
+
+  // Guard against losing a half-filled reception sheet: every close path
+  // (backdrop, X, Escape, Cancel) funnels through requestClose.
+  const isDirty =
+    plate !== '6814 MNP' ||
+    vin !== 'WVWZZZCD6PW219844' ||
+    clientName !== 'Daniela Ortega' ||
+    photos.length > 0 ||
+    documents.length > 0 ||
+    customParts.length > 0 ||
+    Object.values(selectedOemCodes).some(Boolean);
+  function requestClose() {
+    if (isDirty && !window.confirm(t('av.discardConfirm'))) return;
+    onClose();
+  }
   const [docCat, setDocCat] = useState<UploadedDocument['docCategory']>('Factura Proveedor');
   const [docAmount, setDocAmount] = useState('');
 
@@ -422,7 +437,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onClick={requestClose}>
       <div ref={trapRef} role="dialog" aria-modal="true" aria-label={t('av.aria')} onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl border border-[#E9E4DC] shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#EAE5DC] flex items-center justify-between bg-[#FAF8F5]">
@@ -443,7 +458,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
             type="button"
             aria-label={t('av.closeAria')}
             title={t('av.close')}
-            onClick={onClose}
+            onClick={requestClose}
             className="p-1.5 rounded-lg hover:bg-[#EAE5DC] text-[#66625C] min-w-11 min-h-11 inline-flex items-center justify-center transition-colors active:scale-[0.98]"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -1140,7 +1155,7 @@ export const AddVehicleModal: React.FC<AddVehicleModalProps> = ({ onClose, onAdd
         <div className="px-5 py-3.5 bg-[#FAF8F5] border-t border-[#EAE5DC] flex items-center justify-between">
           <button
             type="button"
-            onClick={() => (step > 1 ? setStep((step - 1) as 1 | 2 | 3 | 4) : onClose())}
+            onClick={() => (step > 1 ? setStep((step - 1) as 1 | 2 | 3 | 4) : requestClose())}
             className="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#4A4640] hover:bg-[#EAE5DC] flex items-center gap-1 transition-colors active:scale-[0.98]"
           >
             <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />

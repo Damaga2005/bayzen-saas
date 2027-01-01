@@ -386,3 +386,10 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] Car3DViewport con prop lang (aria de carga y mensaje de error GLB traducidos; cableado desde Estudio y Portal).
 - [x] Testigos del cuadro del alta traducidos al mostrarse (Desgaste Pastillas/Presión Neumáticos/Aviso Servicio/Batería HV), sin alterar los valores guardados.
 - Verificado CDP EN: página Mazda completa y testigos (Worn Pads/Tire Pressure/Service Due/HV-12V Battery) en el paso 1 del alta.
+
+## Tanda 16 (bundle visualizer + descarte seguro + foco) — 2027-01-01
+
+- [x] rollup-plugin-visualizer: npm run build:analyze genera bundle-stats.html (ignorado en git); el job check de CI lo construye y sube como artefacto bundle-stats (informativo).
+- [x] Confirmación al descartar el alta sin registrar (todos los cierres pasan por requestClose con detección de cambios) — verificado por CDP: cancelar conserva el formulario, aceptar cierra, y sin cambios cierra directo sin diálogo.
+- [x] useFocusTrap detiene la propagación del Escape (el modal es dueño de la decisión); sin esto el handler global de App cerraba el modal igualmente, saltándose la confirmación (bug cazado por CDP y corregido).
+- [x] Import sin uso en ErrorBoundary eliminado (TS6133 cazado por CI; tsc --force limpio en local).

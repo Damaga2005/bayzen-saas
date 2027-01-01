@@ -25,6 +25,10 @@ export function useFocusTrap<T extends HTMLElement>(active: boolean, onEscape?: 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && onEscapeRef.current) {
         e.preventDefault();
+        // Stop the event here: the modal owns the decision (it may confirm
+        // before discarding). Without this, app-level Escape handlers also
+        // close the modal and defeat any confirm-guard.
+        e.stopPropagation();
         onEscapeRef.current();
         return;
       }

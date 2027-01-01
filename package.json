@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "build:single": "vite build --mode single",
-    "build:all": "vite build && vite build --mode single && node --input-type=commonjs -e \"require('fs').copyFileSync('dist/index.html','dist/bayzen.html')\""
+    "build:all": "vite build && vite build --mode single && node --input-type=commonjs -e \"require('fs').copyFileSync('dist/index.html','dist/bayzen.html')\"",
+    "build:analyze": "vite build --mode analyze"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -35,6 +36,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
     "oxlint": "^1.98.0",
+    "rollup-plugin-visualizer": "^7.3.0",
     "typescript": "~7.1.2",
     "vite": "^8.4.5",
     "vite-plugin-singlefile": "^2.3.4",

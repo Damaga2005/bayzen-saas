@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
-import { translate, type Lang, type UiKey } from '../i18n';
+import { translate, type Lang } from '../i18n';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;

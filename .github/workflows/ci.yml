@@ -26,6 +26,16 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
+      - name: Bundle analysis (informational)
+        if: always()
+        continue-on-error: true
+        run: npm run build:analyze
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bundle-stats
+          path: bundle-stats.html
+          if-no-files-found: ignore
 
   lighthouse:
     runs-on: ubuntu-latest
