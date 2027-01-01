@@ -390,9 +390,10 @@ export function parseLocalizedNumber(raw: string): number {
 }
 
 /** Shared EUR formatting (es-ES locale, tabular-friendly). Non-finite renders as 0. */
-export function formatEUR(n: number, decimals = 2): string {
+export function formatEUR(n: number, decimals = 2, lang: 'es' | 'en' | 'ca' = 'es'): string {
   const v = Number.isFinite(n) ? n : 0;
-  return `${v.toLocaleString('es-ES', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`;
+  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
+  return `${v.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} €`;
 }
 
 function escapeHtml(value: unknown): string {

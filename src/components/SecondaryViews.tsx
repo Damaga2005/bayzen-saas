@@ -172,15 +172,15 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
         <section aria-label={t('panel.summary')} className="flex flex-wrap gap-x-10 gap-y-3 text-sm text-[var(--ink-secondary)]">
           <span>
             {t('panel.invoicing')}{' '}
-            <CountUp value={totalConIva} format={formatEUR} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={totalConIva} format={(n) => formatEUR(n, 2, lang)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
           </span>
           <span>
             {t('panel.netProfit')}{' '}
-            <CountUp value={totalNetProfit} format={formatEUR} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={totalNetProfit} format={(n) => formatEUR(n, 2, lang)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
           </span>
           <span>
             {t('panel.unpaid')}{' '}
-            <CountUp value={unpaidTotal} format={formatEUR} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
+            <CountUp value={unpaidTotal} format={(n) => formatEUR(n, 2, lang)} className="font-mono-num font-semibold text-[var(--ink-primary)]" />
           </span>
           <span>
             {t('panel.workshops')}{' '}
@@ -364,10 +364,10 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
           <Calendar className="w-5 h-5 text-[#B13E1B]" aria-hidden="true" />
           <div>
             <h2 className="font-display font-bold text-base text-[#1A1918]">
-              Agenda Diaria de Boxes · Hoy
+              {t('sched.title')}
             </h2>
             <p className="text-xs text-[#76716A]">
-              Planificación por elevador y técnico especialista
+              {t('sched.subtitle')}
             </p>
           </div>
         </div>
@@ -376,7 +376,7 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
           onClick={() => setAddingSlot((v) => !v)}
           className="px-3 py-1.5 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold flex items-center gap-1 transition-colors active:scale-[0.98]"
         >
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Nueva Cita
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {t('sched.new')}
         </button>
       </div>
 
@@ -398,13 +398,13 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
           }}
           className="grid grid-cols-2 sm:grid-cols-6 gap-2 bg-[#FAF8F5] p-3 rounded-2xl border border-[#ECE7DF] text-xs"
         >
-          <input name="box" value={slotBay} onChange={(e) => setSlotBay(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Box" aria-label="Box" />
-          <input name="hora" value={slotTime} onChange={(e) => setSlotTime(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Hora" aria-label="Hora" />
-          <input name="vehículo" value={slotCar} onChange={(e) => setSlotCar(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Vehículo" aria-label="Vehículo" />
-          <input name="matrícula" value={slotPlate} onChange={(e) => setSlotPlate(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg font-mono-num" placeholder="Matrícula" aria-label="Matrícula" />
-          <input name="trabajo" value={slotTask} onChange={(e) => setSlotTask(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder="Trabajo" aria-label="Trabajo" />
+          <input name="box" value={slotBay} onChange={(e) => setSlotBay(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder={t('sched.lbBox')} aria-label={t('sched.lbBox')} />
+          <input name="hora" value={slotTime} onChange={(e) => setSlotTime(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder={t('sched.lbTime')} aria-label={t('sched.lbTime')} />
+          <input name="vehículo" value={slotCar} onChange={(e) => setSlotCar(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder={t('sched.lbVehicle')} aria-label={t('sched.lbVehicle')} />
+          <input name="matrícula" value={slotPlate} onChange={(e) => setSlotPlate(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg font-mono-num" placeholder={t('sched.lbPlate')} aria-label={t('sched.lbPlate')} />
+          <input name="trabajo" value={slotTask} onChange={(e) => setSlotTask(e.target.value)} className="px-2.5 py-1.5 bg-white border border-[#E6E0D6] rounded-lg" placeholder={t('sched.lbTask')} aria-label={t('sched.lbTask')} />
           <button type="submit" className="px-3 py-1.5 rounded-lg bg-[#C84B24] text-white font-semibold hover:bg-[#B13E1B] transition-colors active:scale-[0.98]">
-            Guardar cita
+            {t('sched.save')}
           </button>
         </form>
       )}
@@ -442,10 +442,10 @@ export const SecondaryViews: React.FC<SecondaryViewsProps> = ({
               >
                 <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                 {slot.status === 'active'
-                  ? 'En curso'
+                  ? t('sched.active')
                   : slot.status === 'waiting'
-                  ? 'Esperando pieza'
-                  : 'Confirmado'}
+                  ? t('sched.waiting')
+                  : t('sched.confirmed')}
               </span>
             </div>
           </div>

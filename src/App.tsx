@@ -1158,6 +1158,7 @@ function App() {
           <ErrorBoundary fallbackTitle="El almacén falló al cargar" resetKey="inventory">
             <React.Suspense fallback={<div className="bento-tile p-5 h-96 animate-pulse" aria-hidden="true" aria-busy="true" />}>
               <InventoryWorkspace
+                lang={lang}
                 items={inventory}
                 onAddItem={(item) => setInventory((prev) => [item, ...prev])}
                 onDeleteItem={(id) => setInventory((prev) => prev.filter((it) => it.id !== id))}

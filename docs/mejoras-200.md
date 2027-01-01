@@ -293,3 +293,11 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 - [x] QueueJobRow memoizada en el Taller (props estables: job/selected/statusText/onSelect con useCallback) — el tick del cronómetro y la edición no re-renderizan filas intactas.
 - [x] Panel traducido ES/EN/CA (flujo, dinero, marcas, acciones Entregar/Revisar extras/Ver piezas/Continuar, aria de apertura) vía prop lang en SecondaryViews.
 - Verificado CDP: EN muestra Workshop flow + etiquetas de dinero y acciones en inglés; click en tarjeta abre el Taller; click en fila de cola cambia el vehículo activo.
+
+## Tanda 5 (i18n Agenda + Almacén + moneda/fechas por idioma) — 2027-01-01
+
+- [x] Agenda traducida ES/EN/CA (título, nueva cita, formulario y estados) vía prop lang ya cableada.
+- [x] Almacén traducido ES/EN/CA (cabecera, estadísticas, banner de stock mínimo, filtros, formulario de alta, lista, movimientos y avisos) con prop lang.
+- [x] formatEUR acepta lang (es-ES/en-GB/ca-ES) y se usa en Panel y Almacén; fechas de movimientos localizadas por lang.
+- [x] +41 claves i18n nuevas con test de completitud.
+- Verificado CDP: EN Agenda/Inventory completos (moneda 3,633.20 €, pcs., +In/−Out) y CA Agenda/Magatzem.

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Package, Plus, Search, Trash2 } from 'lucide-react';
 import type { InventoryItem, InventoryMovement } from '../types/workshop';
 import { formatEUR } from '../utils/workshopUtils';
+import { translate, type Lang, type UiKey } from '../i18n';
 
 interface InventoryWorkspaceProps {
   items: InventoryItem[];
@@ -9,6 +10,7 @@ interface InventoryWorkspaceProps {
   onDeleteItem: (id: string) => void;
   onRegisterMovement: (itemId: string, movement: InventoryMovement) => void;
   onNotify: (msg: string) => void;
+  lang?: Lang;
 }
 
 const CATEGORIES: InventoryItem['category'][] = [
@@ -27,7 +29,10 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
   onDeleteItem,
   onRegisterMovement,
   onNotify,
+  lang = 'es',
 }) => {
+  const t = (k: UiKey) => translate(lang, k);
+  const locale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
   const [query, setQuery] = useState('');
   const [compatFilter, setCompatFilter] = useState<string>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -60,7 +65,7 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
   const register = (item: InventoryItem, kind: InventoryMovement['kind']) => {
     const qty = Math.max(1, Math.floor(Number(moveQty[item.id]) || 1));
     if (kind === 'salida' && qty > item.stock) {
-      onNotify(`No hay ${qty} uds. disponibles de ${item.name}`);
+      onNotify(`${t('inv.noStock')} ${qty} ${t('inv.units')} ${t('inv.noStockAvail')} ${item.name}`);
       return;
     }
     onRegisterMovement(item.id, {
@@ -71,12 +76,12 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
       unitCostEur: item.unitCostEur,
     });
     setMoveQty((prev) => ({ ...prev, [item.id]: '' }));
-    onNotify(`${kind === 'entrada' ? 'Entrada' : 'Salida'} registrada: ${item.name}`);
+    onNotify(`${kind === 'entrada' ? t('inv.inBtn') : t('inv.outBtn')} ${t('inv.registeredSuffix')} ${item.name}`);
   };
 
   const handleAdd = () => {
     if (!draft.name.trim()) {
-      onNotify('Escribe el nombre de la referencia');
+      onNotify(t('inv.nameRequired'));
       return;
     }
     onAddItem({
@@ -107,9 +112,9 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
         <div>
           <h2 className="font-display font-bold text-lg text-[#1A1918] flex items-center gap-2">
             <Package className="w-5 h-5 text-[#B13E1B]" aria-hidden="true" />
-            Almacén
+            {t('inv.title')}
           </h2>
-          <p className="text-xs text-[#76716A]">Para qué coches sirve cada pieza, stock y movimientos.</p>
+          <p className="text-xs text-[#76716A]">{t('inv.subtitle')}</p>
         </div>
         <button
           type="button"
@@ -119,25 +124,25 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition-colors active:scale-[0.98]"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          Nueva referencia
+          {t('inv.newRef')}
         </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bento-tile p-4">
-          <div className="text-xs text-[#76716A] font-medium">Referencias</div>
+          <div className="text-xs text-[#76716A] font-medium">{t('inv.refsCount')}</div>
           <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">{items.length}</div>
         </div>
         <div className={`bento-tile p-4 ${lowStock.length > 0 ? 'border-red-200' : ''}`}>
-          <div className="text-xs text-[#76716A] font-medium">Bajo stock mínimo</div>
+          <div className="text-xs text-[#76716A] font-medium">{t('inv.lowStock')}</div>
           <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">
             {lowStock.length}
-            {lowStock.length > 0 && <span className="text-xs font-normal text-red-500 ml-2">reponer</span>}
+            {lowStock.length > 0 && <span className="text-xs font-normal text-red-500 ml-2">{t('inv.restock')}</span>}
           </div>
         </div>
         <div className="bento-tile p-4">
-          <div className="text-xs text-[#76716A] font-medium">Valor en stock</div>
-          <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">{formatEUR(stockValue)}</div>
+          <div className="text-xs text-[#76716A] font-medium">{t('inv.stockValue')}</div>
+          <div className="font-display font-extrabold text-2xl text-[#1A1918] mt-1 font-mono-num">{formatEUR(stockValue, 2, lang)}</div>
         </div>
       </div>
 
@@ -145,7 +150,7 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 flex items-start gap-2" role="alert">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>
-            <strong>Stock mínimo:</strong>{' '}
+            <strong>{t('inv.lowStockBanner')}</strong>{' '}
             {lowStock.map((it) => `${it.name} (${it.stock}/${it.minStock})`).join(' · ')}
           </span>
         </div>
@@ -153,10 +158,10 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
 
       {showAdd && (
         <div id="inventory-add-form" className="bento-tile p-4 space-y-3">
-          <div className="font-bold text-xs text-[#1A1918]">Nueva referencia</div>
+          <div className="font-bold text-xs text-[#1A1918]">{t('inv.newRef')}</div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Nombre</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">{t('inv.fName')}</span>
               <input name="pastillasdefreno" className={inputCls} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Pastillas de freno…" />
             </label>
             <label className="block">
@@ -164,33 +169,33 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
               <input name="5q0698151h" className={inputCls} value={draft.sku} onChange={(e) => setDraft({ ...draft, sku: e.target.value })} placeholder="5Q0 698 151 H" />
             </label>
             <label className="block">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Categoría</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">{t('inv.fCategory')}</span>
               <select name="categoría" className={inputCls} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as InventoryItem['category'] })} aria-label="Categoría">
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </label>
             <label className="block">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Stock inicial</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">{t('inv.fStock')}</span>
               <input className={inputCls} type="number" name="stock" min="0" inputMode="numeric" value={draft.stock} onChange={(e) => setDraft({ ...draft, stock: e.target.value })} />
             </label>
             <label className="block">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Stock mínimo</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">{t('inv.fMinStock')}</span>
               <input className={inputCls} type="number" name="minStock" min="0" inputMode="numeric" value={draft.minStock} onChange={(e) => setDraft({ ...draft, minStock: e.target.value })} />
             </label>
             <label className="block">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Coste unitario (€)</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">{t('inv.fCost')}</span>
               <input className={inputCls} type="number" name="unitCostEur" min="0" step="0.01" inputMode="decimal" value={draft.unitCostEur} onChange={(e) => setDraft({ ...draft, unitCostEur: e.target.value })} />
             </label>
             <label className="block">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Proveedor</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">{t('inv.fSupplier')}</span>
               <input className={inputCls} name="supplier" value={draft.supplier} onChange={(e) => setDraft({ ...draft, supplier: e.target.value })} />
             </label>
             <label className="block">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Ubicación</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">{t('inv.fLocation')}</span>
               <input className={inputCls} name="location" value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} />
             </label>
             <label className="block sm:col-span-2">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">Para qué coches sirve</span>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#76716A] mb-1">{t('inv.fCompat')}</span>
               <input
                 className={inputCls}
                 name="compatibleWith"
@@ -201,7 +206,7 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
             </label>
           </div>
           <button type="button" onClick={handleAdd} className="px-4 py-2 rounded-xl bg-[#C84B24] hover:bg-[#B13E1B] text-white text-xs font-semibold transition-colors active:scale-[0.98]">
-            Guardar referencia
+            {t('inv.saveRef')}
           </button>
         </div>
       )}
@@ -216,15 +221,15 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
               enterKeyHint="search"
               spellCheck={false}
               className="w-full pl-8 pr-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-lg focus:outline-none focus:border-[#C84B24]"
-              placeholder="Buscar por ref., nombre, proveedor o ubicación"
-              aria-label="Buscar en el almacén"
+              placeholder={t('inv.searchPh')}
+              aria-label={t('inv.searchAria')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <label className="flex items-center gap-2 min-w-0">
-              <span className="text-[11px] text-[#76716A] whitespace-nowrap">Para qué coche</span>
+              <span className="text-[11px] text-[#76716A] whitespace-nowrap">{t('inv.forCar')}</span>
               <select
                 name="compatFilter"
                 aria-label="Filtrar por coche compatible"
@@ -232,19 +237,19 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
                 onChange={(e) => setCompatFilter(e.target.value)}
                 className="px-2.5 py-2 text-xs bg-[#FAF8F5] border border-[#E6E0D6] rounded-lg focus:outline-none focus:border-[#C84B24] max-w-[150px] sm:max-w-[210px]"
               >
-                <option value="all">Todos los coches</option>
+                <option value="all">{t('inv.allCars')}</option>
                 {compatOptions.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
-                <option value="none">Sin asignar</option>
+                <option value="none">{t('inv.unassigned')}</option>
               </select>
             </label>
-            <span className="text-[11px] text-[#76716A] whitespace-nowrap" aria-live="polite">{filtered.length} referencias</span>
+            <span className="text-[11px] text-[#76716A] whitespace-nowrap" aria-live="polite">{filtered.length} {t('inv.refsSuffix')}</span>
           </div>
         </div>
 
         {filtered.length === 0 ? (
-          <p className="px-4 py-10 text-center text-xs text-[#76716A]">Sin referencias para este criterio.</p>
+          <p className="px-4 py-10 text-center text-xs text-[#76716A]">{t('inv.empty')}</p>
         ) : (
           <div className="divide-y divide-[#F0ECE5]">
             {filtered.map((item) => {
@@ -278,39 +283,39 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
                             </span>
                           ))
                         ) : (
-                          <span className="text-[10px] text-[#B8B2A7] italic">Sin asignar a ningún coche</span>
+                          <span className="text-[10px] text-[#B8B2A7] italic">{t('inv.noCompat')}</span>
                         )}
                       </span>
                     </button>
                     <span className={`text-xs font-mono-num font-bold px-2 py-1 rounded-lg ${low ? 'bg-red-100 text-red-700' : 'bg-[#F5F3EF] text-[#4A4640]'}`}>
-                      {item.stock} uds.
+                      {item.stock} {t('inv.units')}
                     </span>
-                    <span className="text-xs text-[#76716A] font-mono-num">{formatEUR(item.unitCostEur)}/ud.</span>
+                    <span className="text-xs text-[#76716A] font-mono-num">{formatEUR(item.unitCostEur, 2, lang)}{t('inv.perUnit')}</span>
                     <label className="flex items-center gap-1">
-                      <span className="sr-only">Cantidad para {item.name}</span>
+                      <span className="sr-only">{t('inv.qtyFor')} {item.name}</span>
                       <input name="cant"
                         className="w-16 px-2 py-1.5 text-xs bg-white border border-[#E6E0D6] rounded-lg font-mono-num focus:outline-none focus:border-[#C84B24]"
                         type="number" min="1" inputMode="numeric" placeholder="Cant."
-                        aria-label={`Cantidad para ${item.name}`}
+                        aria-label={`${t('inv.qtyFor')} ${item.name}`}
                         value={moveQty[item.id] ?? ''}
                         onChange={(e) => setMoveQty((prev) => ({ ...prev, [item.id]: e.target.value }))}
                       />
                     </label>
-                    <button type="button" aria-label={`Registrar entrada de ${item.name}`} onClick={() => register(item, 'entrada')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
-                      + Entrada
+                    <button type="button" aria-label={`${t('inv.inAria')} ${item.name}`} onClick={() => register(item, 'entrada')} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
+                      + {t('inv.inBtn')}
                     </button>
-                    <button type="button" aria-label={`Registrar salida de ${item.name}`} onClick={() => register(item, 'salida')} className="px-2.5 py-1.5 rounded-lg bg-[#1A1918] hover:bg-[#33312E] text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
-                      − Salida
+                    <button type="button" aria-label={`${t('inv.outAria')} ${item.name}`} onClick={() => register(item, 'salida')} className="px-2.5 py-1.5 rounded-lg bg-[#1A1918] hover:bg-[#33312E] text-white text-[11px] font-semibold transition-colors active:scale-[0.98]">
+                      − {t('inv.outBtn')}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
-                        if (!window.confirm(`¿Eliminar ${item.name} del almacén?`)) return;
+                        if (!window.confirm(`${t('inv.deleteQ')} ${item.name} ${t('inv.deleteFrom')}`)) return;
                         onDeleteItem(item.id);
-                        onNotify('Referencia eliminada del almacén');
+                        onNotify(t('inv.deletedNotify'));
                       }}
-                      aria-label={`Eliminar ${item.name}`}
-                      title="Eliminar referencia"
+                      aria-label={`${t('inv.deleteQ')} ${item.name}`}
+                      title={t('inv.deleteQ')}
                       className="p-2 rounded-lg text-[#76716A] hover:text-red-600 hover:bg-red-50 transition-colors active:scale-[0.98] min-w-8 min-h-8 inline-flex items-center justify-center"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -319,14 +324,14 @@ export const InventoryWorkspace: React.FC<InventoryWorkspaceProps> = ({
                   {expanded && (
                     <div className="px-4 pb-3 text-[11px] text-[#76716A]">
                       {item.movements.length === 0 ? (
-                        'Sin movimientos registrados.'
+                        t('inv.noMovements')
                       ) : (
                         <ul className="space-y-1">
                           {[...item.movements].reverse().slice(0, 8).map((m) => (
                             <li key={m.id} className="flex gap-2">
-                              <span className="font-mono-num shrink-0">{new Date(m.timestamp).toLocaleString('es-ES')}</span>
-                              <span className={m.kind === 'entrada' ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'}>{m.kind}</span>
-                              <span>{m.qty} uds.</span>
+                              <span className="font-mono-num shrink-0">{new Date(m.timestamp).toLocaleString(locale)}</span>
+                              <span className={m.kind === 'entrada' ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'}>{m.kind === 'entrada' ? t('inv.inBtn') : t('inv.outBtn')}</span>
+                              <span>{m.qty} {t('inv.units')}</span>
                               {m.note && <span>· {m.note}</span>}
                             </li>
                           ))}
