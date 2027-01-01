@@ -514,3 +514,11 @@ Verificación de la tanda: `npm test` (suite ampliada), `npm run lint` sin error
 
 - [x] BrandLogo con fundido de entrada (opacity 0→1 en 300ms al cargar, reset al cambiar de marca; el fallback a monograma por favicon diminuto se mantiene intacto) + test con naturalWidth simulado. Verificado por CDP: opacity en tránsito 0,7 con transition-duration 0,3s.
 - [x] README: conteos a 143 tests y mención del carrusel de fotos en el Taller; CHANGELOG con bullets de presupuestos/email/carrusel.
+
+## Cierre de la jornada (15:40) — estado final verificado
+
+- Suite completa verde: 143/143 tests, lint 0 errores, tsc --force limpio, build:all y build:analyze (bundle-stats.html 872.695 bytes) correctos.
+- Auditoría GLB: 487/487 enlaces OK (completa) y 60/60 en la pasada final; workflow semanal verificado en GitHub (dispatch manual en success).
+- Responsive final: overflow horizontal de página 0 en todas las vistas a 390/834/1024/1366/1920; cola del Taller a 390 con scroll interno (420px, 12 filas montadas de 20, scroll al fondo OK).
+- Cadena CI: todos los runs de la jornada en success (check 11-22s + Lighthouse 51-71s por commit).
+- Fuera de alcance por decisión expresa: VeriFactu. Pendientes grandes documentados: backend multiusuario, VeriFactu, presupuestos con retorno remoto.
